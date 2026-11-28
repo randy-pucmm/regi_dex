@@ -1,7 +1,9 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:regi_dex/app/providers.dart';
 import 'package:regi_dex/app/routes.dart';
+import 'package:regi_dex/core/database/app_database.dart';
 import 'package:regi_dex/core/error/failure.dart';
 import 'package:regi_dex/features/team_builder/domain/battle_stat.dart';
 import 'package:regi_dex/features/team_builder/domain/nature.dart';
@@ -379,6 +381,108 @@ void main() {
         find.text('«Surf» no lo aprende este Pokémon en Champions.'),
         findsOneWidget,
       );
+      await disposeTeamBuilder(tester);
+    });
+  });
+
+  group('movimientos con tipo y PP', () {
+    Future<TeamBuilderHost> openWithMoveData(WidgetTester tester) async {
+      final host = await pumpTeamBuilder(tester, size: _tall);
+      await host.db.referenceDao.upsertReferenceData(
+        types: [
+          TypesCompanion.insert(
+            id: const Value(10),
+            name: 'fire',
+            nameEs: const Value('Fuego'),
+          ),
+          TypesCompanion.insert(
+            id: const Value(13),
+            name: 'ground',
+            nameEs: const Value('Tierra'),
+          ),
+        ],
+        moves: [
+          MovesCompanion.insert(
+            id: const Value(1),
+            name: 'earthquake',
+            typeId: const Value(13),
+            power: const Value(100),
+            accuracy: const Value(100),
+            pp: const Value(10),
+            damageClassId: const Value(2),
+          ),
+          MovesCompanion.insert(
+            id: const Value(2),
+            name: 'rock-slide',
+            typeId: const Value(13),
+            pp: const Value(10),
+          ),
+        ],
+      );
+      final id = await host.container
+          .read(teamRepositoryProvider)
+          .save(
+            const Team(
+              name: 'Mi equipo',
+              format: TeamFormat.doubles,
+              regulationId: 'M-B',
+              members: [
+                TeamMember(
+                  showdownId: 'garchomp',
+                  ability: 'Sand Veil',
+                  moves: ['Earthquake', 'Protect'],
+                ),
+              ],
+            ),
+          );
+      host.router.push(AppRoutes.teamMember(id.toString(), 1));
+      await tester.pumpAndSettle();
+      return host;
+    }
+
+    testWidgets('cada movimiento muestra su tipo, su resumen y sus PP', (
+      tester,
+    ) async {
+      await openWithMoveData(tester);
+
+      expect(find.text('TIERRA'), findsOneWidget);
+      expect(find.text('Físico · Pot. 100 · Prec. 100'), findsOneWidget);
+      expect(find.text('10'), findsWidgets);
+      expect(find.byIcon(Icons.terrain), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(
+          RegExp(r'Earthquake, tipo Tierra, PP 10, Físico'),
+        ),
+        findsOneWidget,
+      );
+      await disposeTeamBuilder(tester);
+    });
+
+    testWidgets('un movimiento sin datos de PokéAPI sigue mostrándose', (
+      tester,
+    ) async {
+      await openWithMoveData(tester);
+
+      // «Protect» no está en la referencia de prueba.
+      expect(find.text('Protect'), findsOneWidget);
+      expect(find.byIcon(Icons.help_outline), findsOneWidget);
+      await disposeTeamBuilder(tester);
+    });
+
+    testWidgets('el selector ofrece el tipo de cada movimiento', (
+      tester,
+    ) async {
+      await openWithMoveData(tester);
+
+      await tester.tap(_hex('Agregar movimiento'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Rock Slide'), findsOneWidget);
+      // «Earthquake» ya está en el equipo: el selector solo trae los demás.
+      expect(find.byIcon(Icons.terrain), findsNWidgets(2));
+      await tester.tap(find.text('Rock Slide'));
+      await tester.pumpAndSettle();
+      expect(find.text('Movimientos (3 de 4)'), findsOneWidget);
       await disposeTeamBuilder(tester);
     });
   });

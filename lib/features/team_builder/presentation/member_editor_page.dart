@@ -5,10 +5,12 @@ import 'package:go_router/go_router.dart';
 import '../../../app/image_providers.dart';
 import '../../../app/providers.dart';
 import '../../../ui/components/hub_buttons.dart';
+import '../../../ui/components/move_tile.dart';
 import '../../../ui/components/pokemon_image.dart';
 import '../../../ui/components/type_chip.dart';
 import '../../../ui/tokens/regi_colors.dart';
 import '../domain/battle_stat.dart';
+import '../domain/move_info.dart';
 import '../domain/name_key.dart';
 import '../domain/nature.dart';
 import '../domain/team.dart';
@@ -56,6 +58,7 @@ class _MemberEditorPageState extends ConsumerState<MemberEditorPage> {
     TeamMember member,
     Set<String> learnable,
     UsageSuggestions usage,
+    MoveInfoIndex info,
   ) async {
     final taken = {for (final m in member.moves) normalizeName(m)};
     final percent = {
@@ -74,7 +77,8 @@ class _MemberEditorPageState extends ConsumerState<MemberEditorPage> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (context) => _MovePicker(options: options, percent: percent),
+      builder: (context) =>
+          _MovePicker(options: options, percent: percent, info: info),
     );
     if (picked != null) {
       _update((m) => m.copyWith(moves: [...m.moves, picked]));
@@ -134,6 +138,8 @@ class _MemberEditorPageState extends ConsumerState<MemberEditorPage> {
         if (issue.slot == widget.slot) issue,
     ];
     final learnable = draft.learnsets[member.showdownId] ?? const <String>{};
+    final moveInfo =
+        ref.watch(championsMoveInfoProvider).value ?? MoveInfoIndex.empty;
     if (!_itemLoaded) {
       _itemLoaded = true;
       _item.text = member.item;
@@ -315,11 +321,17 @@ class _MemberEditorPageState extends ConsumerState<MemberEditorPage> {
         const SizedBox(height: 8),
         if (member.moves.isEmpty) const Text('Aún no tiene movimientos.'),
         for (final (index, move) in member.moves.indexed)
-          Row(
-            children: [
-              Expanded(child: Text(move, style: text.bodyLarge)),
-              IconButton(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: MoveTile(
+              name: move,
+              typeKey: moveInfo.of(move)?.typeKey,
+              typeLabel: moveInfo.of(move)?.typeLabel,
+              detail: moveInfo.of(move)?.summary,
+              pp: moveInfo.of(move)?.pp,
+              trailing: IconButton(
                 tooltip: 'Quitar $move',
+                color: RegiInk.onShell,
                 constraints: const BoxConstraints.tightFor(
                   width: 48,
                   height: 48,
@@ -334,7 +346,7 @@ class _MemberEditorPageState extends ConsumerState<MemberEditorPage> {
                 ),
                 icon: const Icon(Icons.close),
               ),
-            ],
+            ),
           ),
         const SizedBox(height: 8),
         Align(
@@ -348,7 +360,7 @@ class _MemberEditorPageState extends ConsumerState<MemberEditorPage> {
                   member.moves.length >= regulation.moveSlots ||
                       learnable.isEmpty
                   ? null
-                  : () => _addMove(member, learnable, usage),
+                  : () => _addMove(member, learnable, usage, moveInfo),
             ),
           ),
         ),
@@ -466,10 +478,15 @@ class _MemberEditorPageState extends ConsumerState<MemberEditorPage> {
 }
 
 class _MovePicker extends StatefulWidget {
-  const _MovePicker({required this.options, required this.percent});
+  const _MovePicker({
+    required this.options,
+    required this.percent,
+    required this.info,
+  });
 
   final List<String> options;
   final Map<String, double?> percent;
+  final MoveInfoIndex info;
 
   @override
   State<_MovePicker> createState() => _MovePickerState();
@@ -507,12 +524,31 @@ class _MovePickerState extends State<_MovePicker> {
                     itemBuilder: (context, index) {
                       final move = shown[index];
                       final percent = widget.percent[normalizeName(move)];
-                      return ListTile(
-                        title: Text(move),
-                        trailing: percent == null
-                            ? null
-                            : Text('${percent.round()} %'),
-                        onTap: () => Navigator.of(context).pop(move),
+                      final data = widget.info.of(move);
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 4,
+                        ),
+                        child: MoveTile(
+                          name: move,
+                          typeKey: data?.typeKey,
+                          typeLabel: data?.typeLabel,
+                          detail: data?.summary,
+                          pp: data?.pp,
+                          onTap: () => Navigator.of(context).pop(move),
+                          trailing: percent == null
+                              ? null
+                              : Padding(
+                                  padding: const EdgeInsets.only(right: 12),
+                                  child: Text(
+                                    '${percent.round()} %',
+                                    style: const TextStyle(
+                                      color: RegiInk.onShell,
+                                    ),
+                                  ),
+                                ),
+                        ),
                       );
                     },
                   ),
