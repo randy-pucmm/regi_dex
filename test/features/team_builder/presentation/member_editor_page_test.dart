@@ -14,6 +14,7 @@ import 'package:regi_dex/features/team_builder/domain/usage_suggestions.dart';
 import 'package:regi_dex/features/team_builder/presentation/team_draft.dart';
 import 'package:regi_dex/ui/components/hub_buttons.dart';
 
+import '../../../helpers/ui_test_helpers.dart';
 import '../fake_champions_repository.dart';
 import 'team_builder_test_host.dart';
 
@@ -448,7 +449,10 @@ void main() {
       expect(find.text('TIERRA'), findsOneWidget);
       expect(find.text('Físico · Pot. 100 · Prec. 100'), findsOneWidget);
       expect(find.text('10'), findsWidgets);
-      expect(find.byIcon(Icons.terrain), findsOneWidget);
+      expect(
+        findAssetImage('assets/icons/types/light/ground.png'),
+        findsOneWidget,
+      );
       expect(
         find.bySemanticsLabel(
           RegExp(r'Earthquake, tipo Tierra, PP 10, Físico'),
@@ -479,7 +483,10 @@ void main() {
 
       expect(find.text('Rock Slide'), findsOneWidget);
       // «Earthquake» ya está en el equipo: el selector solo trae los demás.
-      expect(find.byIcon(Icons.terrain), findsNWidgets(2));
+      expect(
+        findAssetImage('assets/icons/types/light/ground.png'),
+        findsNWidgets(2),
+      );
       await tester.tap(find.text('Rock Slide'));
       await tester.pumpAndSettle();
       expect(find.text('Movimientos (3 de 4)'), findsOneWidget);
