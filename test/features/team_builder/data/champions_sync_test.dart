@@ -13,6 +13,7 @@ import 'package:regi_dex/features/team_builder/data/champions_local_source.dart'
 import 'package:regi_dex/features/team_builder/data/champions_remote_source.dart';
 import 'package:regi_dex/features/team_builder/data/champions_repository_impl.dart';
 import 'package:regi_dex/features/team_builder/data/champions_sync.dart';
+import 'package:regi_dex/features/team_builder/data/champions_usage_sync.dart';
 
 import '../../../core/database/database_test_helpers.dart';
 import '../../../core/sync/fake_time.dart';
@@ -27,6 +28,7 @@ void main() {
   late SyncCoordinator coordinator;
   late ChampionsLocalSource local;
   late ChampionsSync sync;
+  late ChampionsUsageSync usageSync;
   late List<http.Request> requests;
   late List<String> logs;
   late Future<http.Response> Function(http.Request) handler;
@@ -46,19 +48,25 @@ void main() {
     logs = [];
     handler = (_) async => indexResponse();
     local = ChampionsLocalSource(db);
+    final remote = ChampionsRemoteSource(
+      endpoint: Uri.parse('https://champions.test'),
+      client: MockClient((request) {
+        requests.add(request);
+        return handler(request);
+      }),
+      log: (_) {},
+    );
     sync = ChampionsSync(
-      remote: ChampionsRemoteSource(
-        endpoint: Uri.parse('https://champions.test'),
-        client: MockClient((request) {
-          requests.add(request);
-          return handler(request);
-        }),
-        log: (_) {},
-      ),
+      remote: remote,
       local: local,
       coordinator: coordinator,
       offload: _inline,
       log: logs.add,
+    );
+    usageSync = ChampionsUsageSync(
+      remote: remote,
+      local: local,
+      coordinator: coordinator,
     );
   });
   tearDown(() async {
@@ -273,7 +281,11 @@ void main() {
           isTrue,
         );
         await seedCatalog();
-        final repository = ChampionsRepositoryImpl(local: local, sync: sync);
+        final repository = ChampionsRepositoryImpl(
+          local: local,
+          sync: sync,
+          usageSync: usageSync,
+        );
 
         final pool = await repository.watchPool().first;
 
@@ -353,7 +365,11 @@ void main() {
 
   group('ChampionsRepositoryImpl', () {
     test('expone el pool, la versión de los datos y el aprendizaje', () async {
-      final repository = ChampionsRepositoryImpl(local: local, sync: sync);
+      final repository = ChampionsRepositoryImpl(
+        local: local,
+        sync: sync,
+        usageSync: usageSync,
+      );
       expect(await repository.watchInfo().first, isNull);
 
       await time.run(() => repository.refresh());
@@ -388,7 +404,11 @@ void main() {
     test(
       'con la caché cargada funciona aunque el servicio esté caído',
       () async {
-        final repository = ChampionsRepositoryImpl(local: local, sync: sync);
+        final repository = ChampionsRepositoryImpl(
+          local: local,
+          sync: sync,
+          usageSync: usageSync,
+        );
         await time.run(() => repository.refresh());
         handler = (_) async => http.Response('', 503);
         time.advance(const Duration(days: 3));

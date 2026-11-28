@@ -21,6 +21,20 @@ class JsonReader {
     _ => throw _invalid(key, 'un entero o null'),
   };
 
+  /// Entero que puede llegar vacío (`''`) o nulo, como los SP de Champions.
+  int? integerOrBlank(String key) => switch (json[key]) {
+    null || '' => null,
+    final int value => value,
+    _ => throw _invalid(key, 'un entero, vacío o null'),
+  };
+
+  /// Número (entero o decimal) o null si falta o vale null.
+  double? numberOrNull(String key) => switch (json[key]) {
+    null => null,
+    final num value => value.toDouble(),
+    _ => throw _invalid(key, 'un número o null'),
+  };
+
   String string(String key) => switch (json[key]) {
     final String value => value,
     _ => throw _invalid(key, 'un texto'),

@@ -1,7 +1,10 @@
 import '../../../core/database/app_database.dart';
 import '../domain/champions_info.dart';
 import '../domain/champions_pokemon.dart';
+import '../domain/team_format.dart';
+import '../domain/usage_suggestions.dart';
 import 'champions_mapper.dart';
+import 'champions_usage_mapper.dart';
 
 /// Resultado de contrastar los movimientos de Champions con el version group
 /// `champions` de PokéAPI.
@@ -72,6 +75,25 @@ class ChampionsLocalSource {
   /// Movimientos aprendibles de [showdownId] por nombre.
   Future<List<String>> learnableMoves(String showdownId) =>
       _db.championsDao.learnableMoveNames(showdownId);
+
+  /// Reemplaza el uso de [showdownId] en [format] por [record].
+  Future<void> replaceUsage(
+    String showdownId,
+    TeamFormat format,
+    ChampionsUsageRecord record,
+  ) => _db.championsDao.replaceUsage(showdownId, format.apiName, record.rows);
+
+  /// Uso guardado de [showdownId] en [format], como flujo. Es
+  /// [UsageSuggestions.empty] mientras no se haya consultado.
+  Stream<UsageSuggestions> watchUsage(String showdownId, TeamFormat format) =>
+      _db.championsDao
+          .watchUsage(showdownId, format.apiName)
+          .map(suggestionsFromRows);
+
+  /// Última vez que se descargó con éxito el uso de [key] (la clave de
+  /// `sync_metadata` del Pokémon y formato), o null si nunca.
+  Future<DateTime?> readUsageSyncedAt(String key) async =>
+      (await _db.syncMetadataDao.getEntry(key))?.lastSuccessAt;
 
   /// Relaciona con PokéAPI los Pokémon y movimientos que aún no tienen id,
   /// comparando nombres normalizados contra el catálogo local (los alias de
