@@ -223,6 +223,10 @@ El esquema v2 agrega `pokemon_move`, `evolution` y `pokemon_form`, además de la
 4. Solo **reemplaza** los datos, en una transacción, si cambió el `dataVersion`; si es el mismo, renueva la fecha de confirmación. Un fallo (sin red, 429, 5xx o respuesta inválida) deja la caché anterior intacta.
 5. El servicio no trae el número de la Pokédex (`dex` llega nulo), así que la relación con PokéAPI se hace por **nombre normalizado** (`raichualola` ↔ `raichu-alola`) con una tabla corta de alias; también se relacionan los movimientos. Lo que no se pueda relacionar usa la imagen de Champions. Se contrasta además con el version group `champions` (id 32) de PokéAPI y las diferencias solo se anotan en el registro.
 
+**Sugerencias y Showdown (RD-37).** Al editar un miembro, `ChampionsUsageSync` pide `GET /api/battle/{Singles|Doubles}/{showdownId}` **una vez por Pokémon y formato cada 24 h** (clave `champions-usage:{formato}:{id}` en `sync_metadata`) y reemplaza sus filas de `champions_usage` en una transacción. Trae los movimientos, objetos, habilidades, naturalezas, repartos de SP y compañeros más usados; se leen de la base, así que siguen disponibles sin conexión si se consultaron antes.
+
+El texto de **Pokémon Showdown** se genera y se lee en `ShowdownCodec` (Dart puro): cabecera `=== [Doubles] Nombre ===` y, por miembro, `Especie @ Objeto`, `Ability:`, `Level: 50`, `EVs:`, `Naturaleza Nature` y `- Movimiento`. Exportar y volver a importar devuelve el mismo equipo. Showdown no documenta cómo escribe los SP de Champions, así que se exportan en la línea `EVs:` con el valor de SP (0 a 32) y al importar se aceptan `EVs:` y `SPs:`; es una suposición pendiente de confirmar.
+
 **Búsqueda.** Se hace siempre sobre la base local, así que funciona sin conexión.
 
 1. El campo de la pantalla del catálogo espera **350 ms** desde la última tecla antes de consultar (`CatalogSearch`).
@@ -358,7 +362,7 @@ Aquí van completos los dos ADR que ya están implementados en el código del Av
 | [ADR-005](#adr-005--presupuesto-de-llamadas-a-pokéapi) | Presupuesto de llamadas a PokéAPI (≤ 90/h) | Randy | Implementado |
 | ADR-006 | Detección de alteraciones locales con hash de contenido | Randy | Parcial: el hash se calcula y se guarda; la verificación llega con RD-29 |
 | ADR-007 | Monitor de conectividad con health-check e histéresis | Randy | Implementado |
-| ADR-008 | Champions Battle Data como fuente secundaria | Randy | Parcial: índice y caché (RD-35); sugerencias y Showdown llegan con RD-37 |
+| ADR-008 | Champions Battle Data como fuente secundaria | Randy | Implementado |
 | ADR-009 | Sistema de diseño Regi sobre Material 3 | Rafael | Implementado |
 | ADR-010 | Simulador de caída de API e inspector de BD | Rafael | Planificado (RD-30) |
 | ADR-011 | Internacionalización con ARB (es/en) | Rafael | Planificado (RD-33) |
