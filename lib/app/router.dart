@@ -13,13 +13,16 @@ import '../features/trivia/presentation/trivia_page.dart';
 import 'app_shell.dart';
 import 'home_page.dart';
 import 'routes.dart';
+import 'unfocus_on_navigate.dart';
 
 /// Router raíz: un shell común y Inicio como pantalla de entrada.
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: AppRoutes.home,
+    observers: [UnfocusOnNavigate()],
     routes: [
       ShellRoute(
+        observers: [UnfocusOnNavigate()],
         builder: (context, state, child) => AppShell(child: child),
         routes: [
           GoRoute(
