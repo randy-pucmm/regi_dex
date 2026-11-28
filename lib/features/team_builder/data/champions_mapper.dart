@@ -5,7 +5,10 @@ import 'package:drift/drift.dart' show Value;
 
 import '../../../core/database/app_database.dart';
 import '../../../core/error/failure.dart';
+import '../domain/name_key.dart';
 import 'dto/champions_index_dto.dart';
+
+export '../domain/name_key.dart' show normalizeName;
 
 /// Índice de Champions ya validado y listo para guardar en Drift.
 class ChampionsIndexRecord {
@@ -88,12 +91,6 @@ ChampionsIndexRecord mapChampionsIndex(
     moves: moves,
   );
 }
-
-/// Deja solo letras y dígitos en minúsculas: `Raichu-Alola`, `raichualola` y
-/// `raichu-alola` dan la misma clave. Sirve para relacionar nombres de
-/// Champions con los de PokéAPI.
-String normalizeName(String name) =>
-    name.toLowerCase().replaceAll(RegExp('[^a-z0-9]'), '');
 
 /// Casos en que el `showdownId` no coincide con el nombre de PokéAPI una vez
 /// normalizado (clave: showdownId; valor: nombre de PokéAPI normalizado). Casi
