@@ -119,12 +119,15 @@ class TeamValidator {
         ),
       );
     }
-    final seen = <String>{};
+    final first = <String, String>{};
     final reported = <String>{};
     for (final move in moves) {
       final key = normalizeName(move);
-      if (!seen.add(key) && reported.add(key)) {
-        issues.add(DuplicateMove(slot: slot, subject: subject, move: move));
+      final original = first[key];
+      if (original == null) {
+        first[key] = move;
+      } else if (reported.add(key)) {
+        issues.add(DuplicateMove(slot: slot, subject: subject, move: original));
       }
     }
     final known = learnset?.call(member.showdownId);
