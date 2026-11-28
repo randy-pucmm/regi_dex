@@ -15,7 +15,6 @@ import '../../../ui/tokens/regi_colors.dart';
 import '../domain/champions_pokemon.dart';
 import '../domain/team.dart';
 import '../domain/team_format.dart';
-import 'champions_attribution.dart';
 import 'pokemon_picker.dart';
 import 'showdown_dialogs.dart';
 import 'team_draft.dart';
@@ -312,7 +311,6 @@ class _TeamEditorPageState extends ConsumerState<TeamEditorPage> {
                 child: Text('Equipo guardado.', style: text.bodyMedium),
               ),
             ),
-          const ChampionsAttribution(),
         ],
       ),
     );

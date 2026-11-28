@@ -229,7 +229,7 @@ El texto de **Pokémon Showdown** se genera y se lee en `ShowdownCodec` (Dart pu
 
 **Equipos (RD-38).** Los equipos son datos del usuario (`team`, `team_member` y `team_member_move`, esquema v5, sin FK): la sincronización de Champions nunca los toca y funcionan sin conexión con lo ya descargado.
 
-- **Lista** (`/team-builder`): equipos Singles y Dobles con filtro, crear, importar texto de Showdown, y duplicar, exportar o borrar (con confirmación) desde el menú de cada uno. Al abrirla se actualiza Champions en segundo plano; sin red se usan los datos guardados y se avisa. El pie muestra la atribución, el enlace y la fecha de los datos.
+- **Lista** (`/team-builder`): equipos Singles y Dobles con filtro, crear, importar texto de Showdown, y duplicar, exportar o borrar (con confirmación) desde el menú de cada uno. Al abrirla se actualiza Champions en segundo plano; sin red se usan los datos guardados y se avisa. La atribución de Champions, su enlace y la fecha de los datos ya no van en esta pantalla: están en **Acerca de** (icono ⓘ arriba a la izquierda de Inicio).
 - **Editor** (`/team-builder/:id`, `new` para uno nuevo): nombre, formato y hasta 6 miembros. Los problemas de `TeamValidator` se listan con su mensaje y mientras haya alguno no se puede guardar ni exportar. Salir con cambios pregunta antes de descartarlos.
 - **Miembro** (`/team-builder/:id/member/:slot`): habilidad, objeto, naturaleza y hasta 4 movimientos del aprendizaje de Champions, con las sugerencias de uso como atajos (objeto, naturaleza, movimientos y repartos populares).
 - **Movimientos:** cada uno se muestra como en Pokémon Champions, adaptado a vertical y al tema Regi: el icono de su tipo, nombre, tipo, categoría, potencia, precisión y PP. Champions solo publica los nombres, así que el tipo y los demás datos salen de la referencia de PokéAPI ya guardada (por nombre normalizado); si falta, la fila usa una placa genérica. El tipo se reconoce por icono, color y texto. Los iconos son pixel art de 38 px recortados de dos hojas (`assets/icons/source/`) con `python tools/crop_type_icons.py`, que genera `assets/icons/types/light/` (borde original, para la carcasa oscura) y `assets/icons/types/dark/` (contorno oscuro, para fondos claros) con un PNG por tipo.
@@ -241,6 +241,8 @@ Todas las pantallas son desplazables, usan zonas táctiles de 48 dp y se probaro
 ![Editor de equipo](docs/assets/TB02_equipo_editor.png)
 ![Reparto de SP](docs/assets/TB03_reparto_sp.png)
 ![Movimientos con su tipo](docs/assets/TB04_movimientos.png)
+
+**Interfaz global.** La app solo funciona en **vertical** (`lockPortrait`, `screenOrientation` en Android y orientaciones de `Info.plist`). Ninguna vista abre el teclado sola: `UnfocusOnNavigate` cierra el foco al entrar, salir o cerrar una ventana. La **barra inferior** de la carcasa lleva «Inicio» en el centro y, a cada lado, las acciones que cada pantalla publica con `ShellBarScope` (`ShellBarButton`); todos esos botones, y «Inicio», vibran levemente al tocarlos. En Inicio, el botón de los Pokémon se llama «Pokémon» y no lleva bordes.
 
 **Búsqueda.** Se hace siempre sobre la base local, así que funciona sin conexión.
 
@@ -408,6 +410,8 @@ Aquí van completos los dos ADR que ya están implementados en el código del Av
 ![Cronograma](docs/diagrams/D18_cronograma.png)
 
 ## Créditos y avisos
+
+Todo lo siguiente también se muestra dentro de la app, en **Acerca de** (Inicio, arriba a la izquierda), junto con la fecha de los datos de Champions.
 
 - Datos de Pokémon: [PokéAPI](https://pokeapi.co).
 - Battle data provided by [Pokémon Champions Battle Data](https://championsbattledata.com).

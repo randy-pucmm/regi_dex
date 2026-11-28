@@ -463,7 +463,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     await tester.scrollUntilVisible(
-      find.textContaining('Battle data provided'),
+      find.text('EXPORTAR'),
       200,
       scrollable: find.byType(Scrollable).first,
     );

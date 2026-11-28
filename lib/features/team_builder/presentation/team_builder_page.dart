@@ -11,7 +11,6 @@ import '../../../ui/components/regi_dialog.dart';
 import '../../../ui/tokens/regi_colors.dart';
 import '../domain/team.dart';
 import '../domain/team_format.dart';
-import 'champions_attribution.dart';
 import 'showdown_dialogs.dart';
 import 'team_tile.dart';
 
@@ -202,7 +201,6 @@ class _TeamBuilderPageState extends ConsumerState<TeamBuilderPage> {
                 onAction: (action) => _onAction(team, action),
               ),
             ),
-        const ChampionsAttribution(),
       ],
     );
   }

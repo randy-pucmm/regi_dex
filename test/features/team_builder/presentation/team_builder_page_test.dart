@@ -249,21 +249,6 @@ void main() {
   });
 
   group('datos de Champions', () {
-    testWidgets(
-      'el pie trae la atribución, el enlace y la fecha de los datos',
-      (tester) async {
-        await pumpTeamBuilder(tester);
-
-        expect(
-          find.text('Battle data provided by Pokémon Champions Battle Data'),
-          findsOneWidget,
-        );
-        expect(find.text('https://championsbattledata.com/'), findsOneWidget);
-        expect(find.textContaining('Datos del '), findsOneWidget);
-        await disposeTeamBuilder(tester);
-      },
-    );
-
     testWidgets('al abrir pide actualizar los datos', (tester) async {
       final host = await pumpTeamBuilder(tester);
 
@@ -283,7 +268,6 @@ void main() {
           find.textContaining('No hay datos de Champions guardados'),
           findsOneWidget,
         );
-        expect(find.text('Aún no hay datos descargados.'), findsOneWidget);
         for (final label in ['Nuevo Singles', 'Nuevo Dobles', 'Importar']) {
           expect(_enabled(tester, label), isFalse, reason: label);
         }
@@ -323,12 +307,6 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(tester.takeException(), isNull);
-    await tester.scrollUntilVisible(
-      find.textContaining('Battle data provided'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
     expect(tester.takeException(), isNull);
     await disposeTeamBuilder(tester);
   });
