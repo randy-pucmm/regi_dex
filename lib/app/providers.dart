@@ -44,6 +44,7 @@ import '../features/team_builder/data/champions_local_source.dart';
 import '../features/team_builder/data/champions_remote_source.dart';
 import '../features/team_builder/data/champions_repository_impl.dart';
 import '../features/team_builder/data/champions_sync.dart';
+import '../features/team_builder/data/champions_usage_sync.dart';
 import '../features/team_builder/domain/champions_repository.dart';
 import 'image_providers.dart';
 
@@ -202,11 +203,21 @@ final championsSyncProvider = Provider<ChampionsSync>(
   ),
 );
 
+/// Sincronización del uso por Pokémon y formato (24 h cada uno).
+final championsUsageSyncProvider = Provider<ChampionsUsageSync>(
+  (ref) => ChampionsUsageSync(
+    remote: ref.watch(championsRemoteSourceProvider),
+    local: ref.watch(championsLocalSourceProvider),
+    coordinator: ref.watch(syncCoordinatorProvider),
+  ),
+);
+
 /// Datos de Champions para el Team Builder.
 final championsRepositoryProvider = Provider<ChampionsRepository>(
   (ref) => ChampionsRepositoryImpl(
     local: ref.watch(championsLocalSourceProvider),
     sync: ref.watch(championsSyncProvider),
+    usageSync: ref.watch(championsUsageSyncProvider),
   ),
 );
 
