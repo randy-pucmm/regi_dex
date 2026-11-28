@@ -31,6 +31,7 @@ import 'package:regi_dex/ui/tokens/regi_palette.dart';
 import '../core/connectivity/connectivity_fakes.dart';
 import '../core/database/database_test_helpers.dart';
 import '../features/pokemon/fake_pokemon_repository.dart';
+import '../features/team_builder/fake_champions_repository.dart';
 import '../helpers/ui_test_helpers.dart';
 
 /// Destinos de Inicio que abren una pantalla (Ajustes abre una ventana).
@@ -87,6 +88,10 @@ Future<void> _pumpApp(
         pokemonRepositoryProvider.overrideWithValue(
           repository ?? FakePokemonRepository(),
         ),
+        championsRepositoryProvider.overrideWithValue(
+          FakeChampionsRepository(),
+        ),
+        teamsProvider.overrideWith((ref) => Stream.value(const [])),
         serviceStatusProvider.overrideWith(
           (ref) => connectivityStream ?? Stream.value(connectivity),
         ),
