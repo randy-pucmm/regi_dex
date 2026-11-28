@@ -45,7 +45,9 @@ import '../features/team_builder/data/champions_remote_source.dart';
 import '../features/team_builder/data/champions_repository_impl.dart';
 import '../features/team_builder/data/champions_sync.dart';
 import '../features/team_builder/data/champions_usage_sync.dart';
+import '../features/team_builder/data/team_repository_impl.dart';
 import '../features/team_builder/domain/champions_repository.dart';
+import '../features/team_builder/domain/team_repository.dart';
 import 'image_providers.dart';
 
 /// Base de datos local, única para toda la app. Las pruebas la sobrescriben
@@ -392,3 +394,8 @@ final pokemonDetailRefreshProvider = FutureProvider.family<bool, int>((
   }
   return true;
 });
+
+/// Equipos guardados del usuario.
+final teamRepositoryProvider = Provider<TeamRepository>(
+  (ref) => TeamRepositoryImpl(ref.watch(appDatabaseProvider)),
+);

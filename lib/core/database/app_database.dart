@@ -8,10 +8,12 @@ import 'daos/favorite_dao.dart';
 import 'daos/preference_dao.dart';
 import 'daos/reference_dao.dart';
 import 'daos/sync_metadata_dao.dart';
+import 'daos/team_dao.dart';
 import 'tables/catalog_tables.dart';
 import 'tables/champions_tables.dart';
 import 'tables/reference_tables.dart';
 import 'tables/sync_tables.dart';
+import 'tables/team_tables.dart';
 import 'tables/user_tables.dart';
 
 part 'app_database.g.dart';
@@ -44,6 +46,9 @@ part 'app_database.g.dart';
     ChampionsPokemons,
     ChampionsLearnableMoves,
     ChampionsUsages,
+    Teams,
+    TeamMembers,
+    TeamMemberMoves,
   ],
   daos: [
     CatalogDao,
@@ -53,6 +58,7 @@ part 'app_database.g.dart';
     PreferenceDao,
     SyncMetadataDao,
     ApiCallLogDao,
+    TeamDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -62,7 +68,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'regidex'));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -99,6 +105,12 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(championsPokemons);
         await m.createTable(championsLearnableMoves);
         await m.createTable(championsUsages);
+      }
+      if (from < 5) {
+        // v5 (RD-38): equipos del Team Builder.
+        await m.createTable(teams);
+        await m.createTable(teamMembers);
+        await m.createTable(teamMemberMoves);
       }
     },
     beforeOpen: (details) async {
