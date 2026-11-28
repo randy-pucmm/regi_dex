@@ -50,6 +50,7 @@ import '../features/team_builder/data/team_repository_impl.dart';
 import '../features/team_builder/domain/champions_info.dart';
 import '../features/team_builder/domain/champions_pokemon.dart';
 import '../features/team_builder/domain/champions_repository.dart';
+import '../features/team_builder/domain/move_info.dart';
 import '../features/team_builder/domain/regulation.dart';
 import '../features/team_builder/domain/team.dart';
 import '../features/team_builder/domain/team_format.dart';
@@ -468,4 +469,10 @@ final championsUsageRefreshProvider = FutureProvider.autoDispose
 /// Equipos guardados, el modificado más recientemente primero.
 final teamsProvider = StreamProvider<List<Team>>(
   (ref) => ref.watch(teamRepositoryProvider).watchTeams(),
+);
+
+/// Tipo, categoría y PP de los movimientos, desde la referencia de PokéAPI ya
+/// guardada. Vacío si aún no se descargó.
+final championsMoveInfoProvider = FutureProvider<MoveInfoIndex>(
+  (ref) => ref.watch(championsLocalSourceProvider).moveInfos(),
 );

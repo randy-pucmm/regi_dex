@@ -1,6 +1,8 @@
 import '../../../core/database/app_database.dart';
+import '../../pokemon/domain/pokemon_move.dart' show MoveCategory;
 import '../domain/champions_info.dart';
 import '../domain/champions_pokemon.dart';
+import '../domain/move_info.dart';
 import '../domain/team_format.dart';
 import '../domain/usage_suggestions.dart';
 import 'champions_mapper.dart';
@@ -75,6 +77,25 @@ class ChampionsLocalSource {
   /// Movimientos aprendibles de [showdownId] por nombre.
   Future<List<String>> learnableMoves(String showdownId) =>
       _db.championsDao.learnableMoveNames(showdownId);
+
+  /// Tipo, categoría, potencia, precisión y PP de los movimientos de PokéAPI,
+  /// por nombre normalizado. Vacío si la referencia aún no se descargó.
+  Future<MoveInfoIndex> moveInfos() async {
+    final types = {
+      for (final row in await _db.select(_db.types).get()) row.id: row,
+    };
+    return MoveInfoIndex({
+      for (final row in await _db.select(_db.moves).get())
+        normalizeName(row.name): MoveInfo(
+          typeKey: types[row.typeId]?.name,
+          typeLabel: types[row.typeId]?.nameEs ?? types[row.typeId]?.name,
+          category: MoveCategory.fromId(row.damageClassId),
+          power: row.power,
+          accuracy: row.accuracy,
+          pp: row.pp,
+        ),
+    });
+  }
 
   /// Reemplaza el uso de [showdownId] en [format] por [record].
   Future<void> replaceUsage(
