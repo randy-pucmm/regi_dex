@@ -7,7 +7,12 @@ part 'champions_dao.g.dart';
 
 /// Acceso a la caché de Champions Battle Data (D12).
 @DriftAccessor(
-  tables: [ChampionsMeta, ChampionsPokemons, ChampionsLearnableMoves],
+  tables: [
+    ChampionsMeta,
+    ChampionsPokemons,
+    ChampionsLearnableMoves,
+    ChampionsUsages,
+  ],
 )
 class ChampionsDao extends DatabaseAccessor<AppDatabase>
     with _$ChampionsDaoMixin {
@@ -92,4 +97,38 @@ class ChampionsDao extends DatabaseAccessor<AppDatabase>
       );
     }
   });
+
+  /// Reemplaza las estadísticas de uso de [showdownId] en [format] por [rows]
+  /// en una sola transacción: queda lo nuevo completo o lo anterior intacto.
+  Future<void> replaceUsage(
+    String showdownId,
+    String format,
+    List<ChampionsUsagesCompanion> rows,
+  ) => transaction(() async {
+    await (delete(championsUsages)..where(
+          (u) => u.showdownId.equals(showdownId) & u.format.equals(format),
+        ))
+        .go();
+    await batch(
+      (b) =>
+          b.insertAll(championsUsages, rows, mode: InsertMode.insertOrReplace),
+    );
+  });
+
+  /// Estadísticas de uso de [showdownId] en [format], como flujo.
+  Stream<List<ChampionsUsageRow>> watchUsage(
+    String showdownId,
+    String format,
+  ) =>
+      (select(championsUsages)..where(
+            (u) => u.showdownId.equals(showdownId) & u.format.equals(format),
+          ))
+          .watch();
+
+  /// Estadísticas de uso de [showdownId] en [format].
+  Future<List<ChampionsUsageRow>> getUsage(String showdownId, String format) =>
+      (select(championsUsages)..where(
+            (u) => u.showdownId.equals(showdownId) & u.format.equals(format),
+          ))
+          .get();
 }

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../../../core/network/champions_config.dart';
 import '../../../core/network/failure_mapper.dart';
+import '../domain/team_format.dart';
 
 /// Llamadas REST a Pokémon Champions Battle Data (ADR-008).
 ///
@@ -33,6 +34,13 @@ class ChampionsRemoteSource {
   /// Descarga el índice (`GET /api`) y devuelve el JSON sin interpretar. Lanza
   /// [Failure] si la red, el tiempo o el estado HTTP lo impiden.
   Future<Uint8List> fetchIndex() => _get('api', championsIndexTimeout);
+
+  /// Descarga el uso de [showdownId] en [format]
+  /// (`GET /api/battle/{formato}/{id}`) y devuelve el JSON sin interpretar.
+  Future<Uint8List> fetchUsage(TeamFormat format, String showdownId) => _get(
+    'api/battle/${format.apiName}/${Uri.encodeComponent(showdownId)}',
+    championsBattleTimeout,
+  );
 
   Future<Uint8List> _get(String path, Duration timeout) async {
     final uri = _endpoint.resolve(path);
