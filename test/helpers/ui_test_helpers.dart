@@ -48,3 +48,11 @@ void reduceMotion(WidgetTester tester) {
       const FakeAccessibilityFeatures(disableAnimations: true);
   addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
 }
+
+/// Las imágenes de assets cuya ruta es [path].
+Finder findAssetImage(String path) => find.byWidgetPredicate(
+  (widget) =>
+      widget is Image &&
+      widget.image is AssetImage &&
+      (widget.image as AssetImage).assetName == path,
+);

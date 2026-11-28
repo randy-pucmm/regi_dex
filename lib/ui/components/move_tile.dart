@@ -6,8 +6,7 @@ import '../tokens/regi_type_icons.dart';
 import 'hexagon_border.dart';
 
 /// Fila de un movimiento al estilo de Pokémon Champions, adaptada a pantalla
-/// vertical y al tema Regi: placa hexagonal del color de su tipo con su icono,
-/// el nombre, un resumen y los PP. Con [onTap] es un botón de al menos 48 dp;
+/// vertical y al tema Regi: el icono de su tipo, el nombre, un resumen y los PP. Con [onTap] es un botón de al menos 48 dp;
 /// [trailing] va al final (por ejemplo, un botón de quitar).
 class MoveTile extends StatelessWidget {
   const MoveTile({
@@ -54,7 +53,7 @@ class MoveTile extends StatelessWidget {
     final body = Row(
       spacing: 12,
       children: [
-        _TypeBadge(color: color, icon: RegiTypeIcons.of(typeKey)),
+        TypeIcon(typeKey: typeKey),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -139,27 +138,50 @@ class MoveTile extends StatelessWidget {
   }
 }
 
-/// Placa hexagonal con el icono del tipo.
-class _TypeBadge extends StatelessWidget {
-  const _TypeBadge({required this.color, required this.icon});
+/// Icono de un tipo Pokémon. Si el tipo no tiene icono (o no se conoce), una
+/// placa hexagonal gris con un signo de interrogación.
+class TypeIcon extends StatelessWidget {
+  const TypeIcon({super.key, required this.typeKey, this.size = 46});
 
-  final Color color;
-  final IconData icon;
+  /// Clave del tipo en PokéAPI (`fire`); null si no se conoce.
+  final String? typeKey;
+
+  /// Lado del icono en puntos lógicos.
+  final double size;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: ShapeDecoration(
-      color: color,
-      shape: const HexagonBorder(
-        side: BorderSide(color: RegiInk.onShell, width: 1.5),
+  Widget build(BuildContext context) {
+    final asset = RegiTypeIcons.assetOf(typeKey);
+    if (asset != null) {
+      return ExcludeSemantics(
+        child: Image.asset(
+          asset,
+          width: size,
+          height: size,
+          // Son pixel art de 38 px: se amplían sin borrarlos del todo.
+          filterQuality: FilterQuality.medium,
+        ),
+      );
+    }
+    final color = RegiTypeColors.of(typeKey ?? '');
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: color,
+        shape: const HexagonBorder(
+          side: BorderSide(color: RegiInk.onShell, width: 1.5),
+        ),
       ),
-    ),
-    child: SizedBox(
-      width: 44,
-      height: 50,
-      child: Icon(icon, size: 26, color: readableOn(color)),
-    ),
-  );
+      child: SizedBox(
+        width: size * .96,
+        height: size,
+        child: Icon(
+          Icons.help_outline,
+          size: size * .56,
+          color: readableOn(color),
+        ),
+      ),
+    );
+  }
 }
 
 /// Los PP del movimiento, en una cápsula como en Champions.

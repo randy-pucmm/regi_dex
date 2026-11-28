@@ -1,28 +1,39 @@
-import 'package:flutter/material.dart';
-
-/// Un icono por tipo Pokémon, para reconocerlo sin depender del color.
+/// Iconos de los 18 tipos Pokémon, recortados de la hoja de iconos de
+/// audreyeyeyeye (ver README) con `tools/crop_type_icons.py`.
+///
+/// Cada tipo tiene dos versiones del mismo icono: [light], con el borde claro
+/// original, que destaca sobre fondos oscuros como la carcasa Regi, y [dark],
+/// con contorno oscuro, para fondos claros.
 abstract final class RegiTypeIcons {
-  static const Map<String, IconData> byKey = {
-    'normal': Icons.radio_button_unchecked,
-    'fire': Icons.local_fire_department,
-    'water': Icons.water_drop,
-    'electric': Icons.bolt,
-    'grass': Icons.eco,
-    'ice': Icons.ac_unit,
-    'fighting': Icons.sports_martial_arts,
-    'poison': Icons.science,
-    'ground': Icons.terrain,
-    'flying': Icons.air,
-    'psychic': Icons.psychology,
-    'bug': Icons.bug_report,
-    'rock': Icons.diamond,
-    'ghost': Icons.theater_comedy,
-    'dragon': Icons.pets,
-    'dark': Icons.dark_mode,
-    'steel': Icons.settings,
-    'fairy': Icons.auto_awesome,
+  /// Claves de PokéAPI de los tipos que tienen icono.
+  static const keys = {
+    'normal',
+    'grass',
+    'fire',
+    'water',
+    'fighting',
+    'electric',
+    'flying',
+    'bug',
+    'poison',
+    'ice',
+    'rock',
+    'ground',
+    'steel',
+    'psychic',
+    'ghost',
+    'dark',
+    'fairy',
+    'dragon',
   };
 
-  /// Icono del tipo [key] (`fire`); uno genérico si no se conoce.
-  static IconData of(String? key) => byKey[key] ?? Icons.help_outline;
+  /// Lado en píxeles de cada icono: son pixel art y se ven nítidos a múltiplos
+  /// de este tamaño.
+  static const sourceSize = 38.0;
+
+  /// Ruta del icono del tipo [key] (`fire`), o null si ese tipo no tiene
+  /// (sombra, desconocido). Con [dark] es la versión de contorno oscuro.
+  static String? assetOf(String? key, {bool dark = false}) => keys.contains(key)
+      ? 'assets/icons/types/${dark ? 'dark' : 'light'}/$key.png'
+      : null;
 }

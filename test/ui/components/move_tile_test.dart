@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:regi_dex/ui/components/move_tile.dart';
 import 'package:regi_dex/ui/tokens/regi_colors.dart';
@@ -29,20 +30,27 @@ void main() {
     expect(find.text('20'), findsOneWidget);
   });
 
-  testWidgets('la placa lleva el icono y el color de su tipo', (tester) async {
+  testWidgets('muestra el icono recortado de su tipo', (tester) async {
     await tester.pumpWidget(
       regiHost(
         const MoveTile(name: 'Surf', typeKey: 'water', typeLabel: 'Agua'),
       ),
     );
 
-    expect(find.byIcon(RegiTypeIcons.of('water')), findsOneWidget);
-    final plate = tester
-        .widgetList<DecoratedBox>(find.byType(DecoratedBox))
-        .map((box) => box.decoration)
-        .whereType<ShapeDecoration>()
-        .map((d) => d.color);
-    expect(plate, contains(RegiTypeColors.of('water')));
+    expect(
+      findAssetImage('assets/icons/types/light/water.png'),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.help_outline), findsNothing);
+  });
+
+  testWidgets('un tipo sin icono usa la placa genérica', (tester) async {
+    await tester.pumpWidget(
+      regiHost(const MoveTile(name: 'Rara', typeKey: 'shadow')),
+    );
+
+    expect(find.byIcon(Icons.help_outline), findsOneWidget);
+    expect(find.byType(Image), findsNothing);
   });
 
   testWidgets('sin tipo ni PP usa un icono genérico y no muestra la cápsula', (
@@ -166,18 +174,46 @@ void main() {
   });
 
   group('RegiTypeIcons', () {
-    test('cada tipo con color tiene su propio icono', () {
-      final icons = {
-        for (final key in RegiTypeColors.byKey.keys) key: RegiTypeIcons.of(key),
-      };
-
-      expect(icons.keys, RegiTypeIcons.byKey.keys.toSet());
-      expect(icons.values.toSet(), hasLength(RegiTypeColors.byKey.length));
+    test('cada tipo con color tiene icono y viceversa', () {
+      expect(RegiTypeIcons.keys, RegiTypeColors.byKey.keys.toSet());
     });
 
-    test('un tipo desconocido o nulo usa el icono genérico', () {
-      expect(RegiTypeIcons.of('shadow'), Icons.help_outline);
-      expect(RegiTypeIcons.of(null), Icons.help_outline);
+    test('las rutas distinguen la versión clara y la de contorno oscuro', () {
+      expect(
+        RegiTypeIcons.assetOf('fire'),
+        'assets/icons/types/light/fire.png',
+      );
+      expect(
+        RegiTypeIcons.assetOf('fire', dark: true),
+        'assets/icons/types/dark/fire.png',
+      );
+    });
+
+    test('un tipo desconocido o nulo no tiene icono', () {
+      expect(RegiTypeIcons.assetOf('shadow'), isNull);
+      expect(RegiTypeIcons.assetOf(null), isNull);
+    });
+
+    testWidgets('los 36 archivos existen y miden 38 × 38', (tester) async {
+      for (final dark in [false, true]) {
+        for (final key in RegiTypeIcons.keys) {
+          final path = RegiTypeIcons.assetOf(key, dark: dark)!;
+          final bytes = (await rootBundle.load(path)).buffer.asUint8List();
+          final image = await tester.runAsync(() => decodeImageFromList(bytes));
+          expect(image!.width, RegiTypeIcons.sourceSize, reason: path);
+          expect(image.height, RegiTypeIcons.sourceSize, reason: path);
+        }
+      }
+    });
+
+    testWidgets('cada icono es distinto de los demás', (tester) async {
+      final seen = <String>{};
+      for (final key in RegiTypeIcons.keys) {
+        final bytes = (await rootBundle.load(RegiTypeIcons.assetOf(key)!))
+            .buffer
+            .asUint8List();
+        expect(seen.add(bytes.join(',')), isTrue, reason: key);
+      }
     });
   });
 }
