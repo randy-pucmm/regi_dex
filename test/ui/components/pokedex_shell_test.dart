@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:regi_dex/ui/components/hexagon_border.dart';
 import 'package:regi_dex/ui/components/pokedex_shell.dart';
@@ -140,6 +141,31 @@ void main() {
 
       await tester.tap(find.text('Inicio'));
       expect(taps, 1);
+    });
+
+    testWidgets('«Inicio» vibra levemente al tocarlo', (tester) async {
+      useScreen(tester, const Size(390, 844));
+      final haptics = <Object?>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'HapticFeedback.vibrate') {
+            haptics.add(call.arguments);
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await tester.pumpWidget(_shell(onHome: () {}));
+
+      await tester.tap(find.text('Inicio'));
+
+      expect(haptics, ['HapticFeedbackType.lightImpact']);
     });
 
     testWidgets('expone título, indicadores y banda a los lectores', (

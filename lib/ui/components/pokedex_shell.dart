@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../themes/regi_theme.dart';
 import '../tokens/regi_colors.dart';
+import 'haptic_tap.dart';
 import 'hexagon_border.dart';
 import 'indicator_glyph.dart';
 
@@ -340,7 +341,7 @@ class ShellLens extends StatelessWidget {
   }
 }
 
-/// Botón hexagonal «Inicio» de la barra inferior.
+/// Botón hexagonal «Inicio» de la barra inferior. Vibra levemente al tocarlo.
 class ShellHomeButton extends StatelessWidget {
   const ShellHomeButton({super.key, required this.onPressed});
 
@@ -350,6 +351,7 @@ class ShellHomeButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final regi = RegiTheme.of(context);
     final text = Theme.of(context).textTheme;
+    final onTap = hapticTap(onPressed);
     final shape = HexagonBorder(
       pointAxis: Axis.horizontal,
       depth: 14,
@@ -359,9 +361,9 @@ class ShellHomeButton extends StatelessWidget {
       button: true,
       label: 'Inicio',
       excludeSemantics: true,
-      onTap: onPressed,
+      onTap: onTap,
       child: InkResponse(
-        onTap: onPressed,
+        onTap: onTap,
         customBorder: shape,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minWidth: 64, minHeight: 56),
@@ -390,4 +392,113 @@ class ShellHomeButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Botón de acción de la barra inferior (a los lados de «Inicio»): icono dentro
+/// de un hexágono y su nombre debajo. Sin [onPressed] queda deshabilitado, y al
+/// tocarlo vibra levemente.
+class ShellBarButton extends StatelessWidget {
+  const ShellBarButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final regi = RegiTheme.of(context);
+    final text = Theme.of(context).textTheme;
+    final enabled = onPressed != null;
+    final tone = enabled ? regi.onShell : regi.onShellMuted;
+    final onTap = hapticTap(onPressed);
+    final shape = HexagonBorder(
+      pointAxis: Axis.horizontal,
+      depth: 14,
+      side: BorderSide(color: tone, width: 2),
+    );
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: InkResponse(
+        onTap: onTap,
+        customBorder: shape,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 56),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DecoratedBox(
+                decoration: ShapeDecoration(shape: shape),
+                child: SizedBox(
+                  width: 56,
+                  height: 40,
+                  child: Icon(icon, color: tone),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: text.labelSmall?.copyWith(
+                  color: tone,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Contenido de la barra inferior: las acciones de la pantalla a cada lado de
+/// «Inicio», que siempre queda en el centro.
+class ShellBottomBar extends StatelessWidget {
+  const ShellBottomBar({
+    super.key,
+    required this.home,
+    this.left = const [],
+    this.right = const [],
+  });
+
+  final Widget home;
+
+  /// Acciones a la izquierda de [home], de izquierda a derecha.
+  final List<Widget> left;
+
+  /// Acciones a la derecha de [home], de izquierda a derecha.
+  final List<Widget> right;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(child: _Side(left)),
+      home,
+      Expanded(child: _Side(right)),
+    ],
+  );
+}
+
+/// Las acciones de un lado: cada una ocupa una parte igual del ancho.
+class _Side extends StatelessWidget {
+  const _Side(this.actions);
+
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      for (final action in actions) Expanded(child: Center(child: action)),
+    ],
+  );
 }
