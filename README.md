@@ -32,7 +32,7 @@ Dónde está cada entregable del avance y cómo se comprueba.
 | # | Entregable | Dónde está | Cómo se comprueba |
 |---|---|---|---|
 | 1 | Estructura por funcionalidades con capas | `lib/features/<feature>/{presentation, domain, data}`, más `lib/core/` y `lib/ui/` (§6) | `test/architecture/layer_rules_test.dart` impone las reglas de dependencia entre capas |
-| 2 | Modelo de datos local | Drift v4 con 24 tablas: referencia, catálogo y detalle, favoritos, preferencias, `sync_metadata`, `api_call_log` y la caché de Champions (`lib/core/database/`; esquemas en `drift_schemas/`) | `test/core/database/`, incluidas las migraciones hasta v4 |
+| 2 | Modelo de datos local | Drift v5 con 27 tablas: referencia, catálogo y detalle, favoritos, preferencias, `sync_metadata`, `api_call_log`, la caché de Champions y los equipos (`lib/core/database/`; esquemas en `drift_schemas/`) | `test/core/database/`, incluidas las migraciones hasta v5 |
 | 3 | GraphQL con paginación y sin duplicados | `CatalogSync`: lotes de 200 con upsert por clave primaria (`lib/features/pokemon/data/catalog_sync.dart`) | `catalog_sync_test.dart`: tres sincronizaciones seguidas dejan los mismos conteos (PA-13) e interrumpir y reanudar no pierde ni repite filas (PA-09). Corrida real contra PokéAPI el 7 de noviembre: 1025 Pokémon, y la segunda pasada con los mismos conteos |
 | 4 | Fuente de lectura local | `PokemonRepository` (contrato en `domain`) sobre Drift; la pantalla solo observa `catalogStateProvider` | `layer_rules_test.dart`: `presentation` no importa GraphQL, Drift ni DTOs; `pokemon_repository_test.dart` |
 | 5 | Interfaz sin bloqueos | `main()` solo hace `runApp`; la sync arranca sin esperarla (`catalogAutoSyncProvider`) y el mapeo de cada lote corre en un isolate | `catalog_auto_sync_test.dart` y `pokemon_mapper_test.dart` (paso por isolate) |
@@ -150,11 +150,11 @@ lib/
 │   │   ├── data/              # CatalogSync, fuente remota, DTOs, mapeo a filas, content_hash y repositorio
 │   │   └── presentation/      # catalog_page, catalog_state (estados sellados) y pokemon_tile
 │   ├── settings/              # ventana de Ajustes: tema y modo
-│   └── favorites · trivia · team_builder   # favoritos listo; el resto, pantalla provisional
+│   └── favorites · trivia · team_builder   # favoritos y team_builder listos; trivia, pantalla provisional
 ├── ui/                        # sistema de diseño Regi: tokens, temas, carcasa Pokédex, LED, chips y barras
 └── l10n/                      # app_es.arb · app_en.arb (planificado)
 test/                          # espejo de lib/, más test/architecture con las reglas de capas
-drift_schemas/                 # volcados del esquema de Drift (v1 a v4)
+drift_schemas/                 # volcados del esquema de Drift (v1 a v5)
 assets/fonts/                  # Chakra Petch y Figtree (licencia OFL)
 ```
 
@@ -226,6 +226,19 @@ El esquema v2 agrega `pokemon_move`, `evolution` y `pokemon_form`, además de la
 **Sugerencias y Showdown (RD-37).** Al editar un miembro, `ChampionsUsageSync` pide `GET /api/battle/{Singles|Doubles}/{showdownId}` **una vez por Pokémon y formato cada 24 h** (clave `champions-usage:{formato}:{id}` en `sync_metadata`) y reemplaza sus filas de `champions_usage` en una transacción. Trae los movimientos, objetos, habilidades, naturalezas, repartos de SP y compañeros más usados; se leen de la base, así que siguen disponibles sin conexión si se consultaron antes.
 
 El texto de **Pokémon Showdown** se genera y se lee en `ShowdownCodec` (Dart puro): cabecera `=== [Doubles] Nombre ===` y, por miembro, `Especie @ Objeto`, `Ability:`, `Level: 50`, `EVs:`, `Naturaleza Nature` y `- Movimiento`. Exportar y volver a importar devuelve el mismo equipo. Showdown no documenta cómo escribe los SP de Champions, así que se exportan en la línea `EVs:` con el valor de SP (0 a 32) y al importar se aceptan `EVs:` y `SPs:`; es una suposición pendiente de confirmar.
+
+**Equipos (RD-38).** Los equipos son datos del usuario (`team`, `team_member` y `team_member_move`, esquema v5, sin FK): la sincronización de Champions nunca los toca y funcionan sin conexión con lo ya descargado.
+
+- **Lista** (`/team-builder`): equipos Singles y Dobles con filtro, crear, importar texto de Showdown, y duplicar, exportar o borrar (con confirmación) desde el menú de cada uno. Al abrirla se actualiza Champions en segundo plano; sin red se usan los datos guardados y se avisa. El pie muestra la atribución, el enlace y la fecha de los datos.
+- **Editor** (`/team-builder/:id`, `new` para uno nuevo): nombre, formato y hasta 6 miembros. Los problemas de `TeamValidator` se listan con su mensaje y mientras haya alguno no se puede guardar ni exportar. Salir con cambios pregunta antes de descartarlos.
+- **Miembro** (`/team-builder/:id/member/:slot`): habilidad, objeto, naturaleza y hasta 4 movimientos del aprendizaje de Champions, con las sugerencias de uso como atajos (objeto, naturaleza, movimientos y repartos populares).
+- **Reparto de SP:** una fila por estadística con deslizador y botones de ±1, la estadística final a nivel 50 y los SP que quedan. El tope de 32 por estadística y de 66 en total se aplica en el borrador (`StatPoints.withClamped`): el botón «+» se deshabilita y el deslizador se detiene en el máximo posible, así que es imposible llegar a 33 SP o a más de 66.
+
+Todas las pantallas son desplazables, usan zonas táctiles de 48 dp y se probaron a 320 dp de ancho con el texto al 200 %. Capturas generadas en las pruebas (sin imágenes de Pokémon, que requieren red):
+
+![Lista de equipos](docs/assets/TB01_equipos_lista.png)
+![Editor de equipo](docs/assets/TB02_equipo_editor.png)
+![Reparto de SP](docs/assets/TB03_reparto_sp.png)
 
 **Búsqueda.** Se hace siempre sobre la base local, así que funciona sin conexión.
 
