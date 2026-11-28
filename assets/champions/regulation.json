@@ -1,0 +1,10 @@
+{
+  "id": "M-B",
+  "level": 50,
+  "teamSize": 6,
+  "moveSlots": 4,
+  "statPoints": { "perStat": 32, "total": 66 },
+  "clauses": ["species", "item"],
+  "bring": { "singles": 3, "doubles": 4 },
+  "notes": "Champions Battle Data no publica la regulación: estas reglas se revisan a mano. bring y las cláusulas: confirmar con la regulación oficial vigente."
+}
