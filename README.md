@@ -232,6 +232,7 @@ El texto de **Pokémon Showdown** se genera y se lee en `ShowdownCodec` (Dart pu
 - **Lista** (`/team-builder`): equipos Singles y Dobles con filtro, crear, importar texto de Showdown, y duplicar, exportar o borrar (con confirmación) desde el menú de cada uno. Al abrirla se actualiza Champions en segundo plano; sin red se usan los datos guardados y se avisa. El pie muestra la atribución, el enlace y la fecha de los datos.
 - **Editor** (`/team-builder/:id`, `new` para uno nuevo): nombre, formato y hasta 6 miembros. Los problemas de `TeamValidator` se listan con su mensaje y mientras haya alguno no se puede guardar ni exportar. Salir con cambios pregunta antes de descartarlos.
 - **Miembro** (`/team-builder/:id/member/:slot`): habilidad, objeto, naturaleza y hasta 4 movimientos del aprendizaje de Champions, con las sugerencias de uso como atajos (objeto, naturaleza, movimientos y repartos populares).
+- **Movimientos:** cada uno se muestra como en Pokémon Champions, adaptado a vertical y al tema Regi: placa hexagonal del color de su tipo con su icono, nombre, tipo, categoría, potencia, precisión y PP. Champions solo publica los nombres, así que el tipo y los demás datos salen de la referencia de PokéAPI ya guardada (por nombre normalizado); si falta, la fila usa un icono genérico. El tipo se reconoce por color, icono y texto.
 - **Reparto de SP:** una fila por estadística con deslizador y botones de ±1, la estadística final a nivel 50 y los SP que quedan. El tope de 32 por estadística y de 66 en total se aplica en el borrador (`StatPoints.withClamped`): el botón «+» se deshabilita y el deslizador se detiene en el máximo posible, así que es imposible llegar a 33 SP o a más de 66.
 
 Todas las pantallas son desplazables, usan zonas táctiles de 48 dp y se probaron a 320 dp de ancho con el texto al 200 %. Capturas generadas en las pruebas (sin imágenes de Pokémon, que requieren red):
@@ -239,6 +240,7 @@ Todas las pantallas son desplazables, usan zonas táctiles de 48 dp y se probaro
 ![Lista de equipos](docs/assets/TB01_equipos_lista.png)
 ![Editor de equipo](docs/assets/TB02_equipo_editor.png)
 ![Reparto de SP](docs/assets/TB03_reparto_sp.png)
+![Movimientos con su tipo](docs/assets/TB04_movimientos.png)
 
 **Búsqueda.** Se hace siempre sobre la base local, así que funciona sin conexión.
 
