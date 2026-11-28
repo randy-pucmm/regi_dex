@@ -126,6 +126,7 @@ class TeamTile extends StatelessWidget {
             child: PopupMenuButton<TeamAction>(
               tooltip: 'Acciones de $name',
               iconColor: RegiInk.onShell,
+              style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
               onSelected: onAction,
               itemBuilder: (context) => const [
                 PopupMenuItem(
