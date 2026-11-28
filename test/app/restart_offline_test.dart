@@ -31,7 +31,7 @@ const _offlineLabel =
     'Estado de conexión: Sin conexión. Datos locales · última sync 09:15';
 
 /// Destinos de Inicio que abren una pantalla (Ajustes abre una ventana).
-const _screens = ['Catálogo', 'Favoritos', 'Equipos', 'Trivia'];
+const _screens = ['Pokémon', 'Favoritos', 'Equipos', 'Trivia'];
 
 void main() {
   group('reinicio sin red tras una sesión en línea', () {
@@ -189,7 +189,7 @@ void main() {
       expect(find.text('ACT. 09:15'), findsOneWidget, reason: where);
     }
 
-    testWidgets('Inicio, Catálogo, Favoritos, Equipos y Trivia lo muestran', (
+    testWidgets('Inicio, Pokémon, Favoritos, Equipos y Trivia lo muestran', (
       tester,
     ) async {
       await pumpOffline(tester);

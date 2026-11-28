@@ -12,6 +12,7 @@ import 'package:regi_dex/core/connectivity/service_status.dart';
 import 'package:regi_dex/core/database/app_database.dart';
 import 'package:regi_dex/core/error/failure.dart';
 import 'package:regi_dex/core/sync/sync_status.dart';
+import 'package:regi_dex/features/about/presentation/about_dialog.dart';
 import 'package:regi_dex/features/favorites/presentation/favorites_page.dart';
 import 'package:regi_dex/features/pokemon/presentation/catalog_page.dart';
 import 'package:regi_dex/features/pokemon/presentation/pokemon_detail_page.dart';
@@ -35,10 +36,10 @@ import '../features/team_builder/fake_champions_repository.dart';
 import '../helpers/ui_test_helpers.dart';
 
 /// Destinos de Inicio que abren una pantalla (Ajustes abre una ventana).
-const _screens = ['Catálogo', 'Favoritos', 'Equipos', 'Trivia'];
+const _screens = ['Pokémon', 'Favoritos', 'Equipos', 'Trivia'];
 
 final _screenPages = <String, Type>{
-  'Catálogo': CatalogPage,
+  'Pokémon': CatalogPage,
   'Favoritos': FavoritesPage,
   'Equipos': TeamBuilderPage,
   'Trivia': TriviaPage,
@@ -136,11 +137,54 @@ void main() {
   testWidgets('abre en Inicio con los cinco destinos', (tester) async {
     await _pumpApp(tester);
 
-    for (final label in [..._screens, 'Ajustes']) {
+    for (final label in [..._screens, 'Ajustes', 'Acerca de']) {
       expect(_hubButton(label), findsOneWidget);
     }
     expect(find.text('Inicio'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Inicio dice «Pokémon» y trae «Acerca de» y «Ajustes» arriba', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+
+    expect(find.text('CATÁLOGO'), findsNothing);
+    expect(_hubButton('Pokémon'), findsOneWidget);
+    final about = tester.getCenter(_hubButton('Acerca de'));
+    final settings = tester.getCenter(_hubButton('Ajustes'));
+    // «Acerca de» arriba a la izquierda y «Ajustes» arriba a la derecha.
+    expect(about.dx, lessThan(100));
+    expect(settings.dx, greaterThan(290));
+    expect(about.dy, closeTo(settings.dy, 1));
+  });
+
+  testWidgets('«Acerca de» abre los créditos con la atribución de Champions', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+
+    await tester.tap(_hubButton('Acerca de'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AboutAppDialog), findsOneWidget);
+    expect(
+      find.text('Battle data provided by Pokémon Champions Battle Data'),
+      findsOneWidget,
+    );
+    await tester.scrollUntilVisible(
+      find.text('CERRAR'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(AboutAppDialog),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(find.text('CERRAR'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AboutAppDialog), findsNothing);
   });
 
   testWidgets('los botones inferiores miden lo que su texto, no se estiran', (
@@ -182,12 +226,12 @@ void main() {
     expect(find.byType(SettingsDialog), findsOneWidget);
     // Sigue en Inicio: no hay botón «Inicio» y el hub está debajo.
     expect(find.text('Inicio'), findsNothing);
-    expect(_hubButton('Catálogo'), findsOneWidget);
+    expect(_hubButton('Pokémon'), findsOneWidget);
 
     await tester.tap(find.text('LISTO'));
     await tester.pumpAndSettle();
     expect(find.byType(SettingsDialog), findsNothing);
-    expect(_hubButton('Catálogo'), findsOneWidget);
+    expect(_hubButton('Pokémon'), findsOneWidget);
   });
 
   testWidgets('la ventana de Ajustes también se cierra tocando fuera', (
