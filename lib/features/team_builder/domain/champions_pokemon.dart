@@ -72,6 +72,12 @@ class ChampionsPokemon {
   /// Id del Pokémon en PokéAPI, o null si no se pudo relacionar.
   final int? pokeapiPokemonId;
 
+  /// Especie a la que pertenece, para la cláusula de especie: el nombre de
+  /// Showdown sin el sufijo de forma (`Raichu-Alola` es `raichu`). El índice no
+  /// trae la especie, y en todo el plantel una forma comparte la parte anterior
+  /// al primer guion con su especie base.
+  String get speciesKey => showdownName.split('-').first.toLowerCase();
+
   /// Todas las habilidades que puede llevar: normales y oculta.
   List<String> get allAbilities => [...abilities, ?hiddenAbility];
 }
