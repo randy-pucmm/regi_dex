@@ -6,7 +6,9 @@ import '../features/favorites/presentation/favorites_page.dart';
 import '../features/pokemon/domain/pokemon.dart';
 import '../features/pokemon/presentation/catalog_page.dart';
 import '../features/pokemon/presentation/pokemon_detail_page.dart';
+import '../features/team_builder/presentation/member_editor_page.dart';
 import '../features/team_builder/presentation/team_builder_page.dart';
+import '../features/team_builder/presentation/team_editor_page.dart';
 import '../features/trivia/presentation/trivia_page.dart';
 import 'app_shell.dart';
 import 'home_page.dart';
@@ -47,6 +49,25 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: AppRoutes.teamBuilder,
             builder: (context, state) => const TeamBuilderPage(),
+            routes: [
+              GoRoute(
+                path: AppRoutes.teamEditorChild,
+                builder: (context, state) => TeamEditorPage(
+                  teamId: state.pathParameters['id']!,
+                  format: state.uri.queryParameters['format'],
+                ),
+                routes: [
+                  GoRoute(
+                    path: AppRoutes.teamMemberChild,
+                    builder: (context, state) => MemberEditorPage(
+                      teamId: state.pathParameters['id']!,
+                      slot: int.tryParse(state.pathParameters['slot']!) ?? 0,
+                      format: state.uri.queryParameters['format'],
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
           GoRoute(
             path: AppRoutes.trivia,

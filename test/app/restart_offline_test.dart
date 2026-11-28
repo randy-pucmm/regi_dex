@@ -22,6 +22,7 @@ import '../core/database/database_test_helpers.dart';
 import '../core/sync/fake_time.dart';
 import '../features/pokemon/data/fake_pokemon_remote.dart';
 import '../helpers/ui_test_helpers.dart';
+import '../features/team_builder/fake_champions_repository.dart';
 
 /// Hora de la última sync de la sesión anterior.
 final _lastSync = DateTime(2026, 11, 6, 9, 15);
@@ -167,6 +168,10 @@ void main() {
               FakeNetworkSource(NetworkKind.none),
             ),
             healthCheckerProvider.overrideWithValue(FakeHealthChecker()),
+            championsRepositoryProvider.overrideWithValue(
+              FakeChampionsRepository(),
+            ),
+            teamsProvider.overrideWith((ref) => Stream.value(const [])),
           ],
           child: const RegiDexApp(),
         ),

@@ -45,7 +45,17 @@ import '../features/team_builder/data/champions_remote_source.dart';
 import '../features/team_builder/data/champions_repository_impl.dart';
 import '../features/team_builder/data/champions_sync.dart';
 import '../features/team_builder/data/champions_usage_sync.dart';
+import '../features/team_builder/data/regulation_source.dart';
+import '../features/team_builder/data/team_repository_impl.dart';
+import '../features/team_builder/domain/champions_info.dart';
+import '../features/team_builder/domain/champions_pokemon.dart';
 import '../features/team_builder/domain/champions_repository.dart';
+import '../features/team_builder/domain/move_info.dart';
+import '../features/team_builder/domain/regulation.dart';
+import '../features/team_builder/domain/team.dart';
+import '../features/team_builder/domain/team_format.dart';
+import '../features/team_builder/domain/team_repository.dart';
+import '../features/team_builder/domain/usage_suggestions.dart';
 import 'image_providers.dart';
 
 /// Base de datos local, única para toda la app. Las pruebas la sobrescriben
@@ -392,3 +402,77 @@ final pokemonDetailRefreshProvider = FutureProvider.family<bool, int>((
   }
   return true;
 });
+
+/// Equipos guardados del usuario.
+final teamRepositoryProvider = Provider<TeamRepository>(
+  (ref) => TeamRepositoryImpl(ref.watch(appDatabaseProvider)),
+);
+
+/// Regulación vigente (`assets/champions/regulation.json`); si el archivo no se
+/// puede leer, las reglas por defecto.
+final regulationProvider = FutureProvider<Regulation>((ref) async {
+  try {
+    return await RegulationSource().load();
+  } on Failure {
+    return Regulation.standard;
+  }
+});
+
+/// Pokémon de la regulación, desde la caché de Champions.
+final championsPoolProvider = StreamProvider<List<ChampionsPokemon>>(
+  (ref) => ref.watch(championsRepositoryProvider).watchPool(),
+);
+
+/// Versión y fecha de los datos de Champions guardados.
+final championsInfoProvider = StreamProvider<ChampionsInfo?>(
+  (ref) => ref.watch(championsRepositoryProvider).watchInfo(),
+);
+
+/// Actualiza el índice de Champions al abrir el Team Builder. Devuelve el
+/// fallo si no se pudo (la caché sigue sirviendo) o null si todo salió bien.
+final championsRefreshProvider = FutureProvider.autoDispose<Failure?>((
+  ref,
+) async {
+  try {
+    await ref.watch(championsRepositoryProvider).refresh();
+    return null;
+  } on Failure catch (failure) {
+    return failure;
+  }
+});
+
+/// Pokémon y formato cuyo uso se consulta.
+typedef UsageKey = ({String showdownId, TeamFormat format});
+
+/// Lo más usado con un Pokémon en un formato, desde la caché.
+final championsUsageProvider = StreamProvider.autoDispose
+    .family<UsageSuggestions, UsageKey>(
+      (ref, key) => ref
+          .watch(championsRepositoryProvider)
+          .watchUsage(key.showdownId, key.format),
+    );
+
+/// Actualiza el uso de un Pokémon y formato al editarlo; devuelve el fallo, si
+/// lo hubo.
+final championsUsageRefreshProvider = FutureProvider.autoDispose
+    .family<Failure?, UsageKey>((ref, key) async {
+      try {
+        await ref
+            .watch(championsRepositoryProvider)
+            .refreshUsage(key.showdownId, key.format);
+        return null;
+      } on Failure catch (failure) {
+        return failure;
+      }
+    });
+
+/// Equipos guardados, el modificado más recientemente primero.
+final teamsProvider = StreamProvider<List<Team>>(
+  (ref) => ref.watch(teamRepositoryProvider).watchTeams(),
+);
+
+/// Tipo, categoría y PP de los movimientos, desde la referencia de PokéAPI ya
+/// guardada. Vacío si aún no se descargó.
+final championsMoveInfoProvider = FutureProvider<MoveInfoIndex>(
+  (ref) => ref.watch(championsLocalSourceProvider).moveInfos(),
+);

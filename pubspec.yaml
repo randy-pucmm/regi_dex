@@ -94,10 +94,12 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # Operaciones GraphQL de PokéAPI y regulación empaquetada de Champions.
+  # Operaciones GraphQL de PokéAPI, regulación de Champions e iconos de tipos.
   assets:
     - lib/core/network/operations/
     - assets/champions/
+    - assets/icons/types/light/
+    - assets/icons/types/dark/
 
   # Tipografías del sistema de diseño Regi (ADR-009), empaquetadas para que
   # funcionen sin red desde la primera ejecución. Licencia OFL en assets/fonts.

@@ -20,8 +20,8 @@ void main() {
     return [for (final row in rows) row.read<String>('name')];
   }
 
-  test('schemaVersion es 4', () {
-    expect(db.schemaVersion, 4);
+  test('schemaVersion es 5', () {
+    expect(db.schemaVersion, 5);
   });
 
   test('crea las tablas con los nombres del documento', () async {
@@ -52,6 +52,9 @@ void main() {
         'champions_pokemon',
         'champions_learnable_move',
         'champions_usage',
+        'team',
+        'team_member',
+        'team_member_move',
       ]),
     );
   });
