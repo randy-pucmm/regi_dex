@@ -402,7 +402,11 @@ Se guardan en la tabla `achievement` y se ven al terminar una partida, junto al 
 | 04 · Texto al 200 % | Las pantallas se desplazan en lugar de desbordar. | `accessibility_test.dart`, en español e inglés |
 | 05 · No solo color | LED con ojos y glifos propios por estado; las opciones elegidas llevan «✓». | Pruebas de `test/ui/components` |
 
-El Team Builder tiene sus propias pruebas al 200 %. Falta la revisión manual con TalkBack en un dispositivo.
+El Team Builder tiene sus propias pruebas al 200 %.
+
+**Revisión manual con TalkBack** (29 de noviembre de 2026, en un dispositivo Android): se recorrieron Inicio, Catálogo, Detalle, Trivia y Equipos, y todo se anunció correctamente.
+
+<img src="docs/assets/A14_talkback.png" width="200" alt="Inicio con TalkBack: el foco está sobre el botón Pokémon">
 
 ## 13. Limitaciones conocidas
 
