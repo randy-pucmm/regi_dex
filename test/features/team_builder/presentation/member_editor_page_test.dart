@@ -12,6 +12,7 @@ import 'package:regi_dex/features/team_builder/domain/team.dart';
 import 'package:regi_dex/features/team_builder/domain/team_format.dart';
 import 'package:regi_dex/features/team_builder/domain/usage_suggestions.dart';
 import 'package:regi_dex/features/team_builder/presentation/team_draft.dart';
+import 'package:regi_dex/features/team_builder/presentation/team_builder_page.dart';
 import 'package:regi_dex/ui/components/hub_buttons.dart';
 
 import '../../../helpers/ui_test_helpers.dart';
@@ -147,7 +148,7 @@ void main() {
     );
     await tester.tap(_hex('Volver'));
     await tester.pumpAndSettle();
-    expect(find.text('Equipos'), findsOneWidget);
+    expect(find.byType(TeamBuilderPage), findsOneWidget);
     await disposeTeamBuilder(tester);
   });
 

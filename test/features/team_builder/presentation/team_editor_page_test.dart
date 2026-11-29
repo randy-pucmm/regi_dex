@@ -6,6 +6,7 @@ import 'package:regi_dex/features/team_builder/domain/stat_points.dart';
 import 'package:regi_dex/features/team_builder/domain/team.dart';
 import 'package:regi_dex/features/team_builder/domain/team_format.dart';
 import 'package:regi_dex/features/team_builder/presentation/team_draft.dart';
+import 'package:regi_dex/features/team_builder/presentation/team_builder_page.dart';
 import 'package:regi_dex/ui/components/hub_buttons.dart';
 
 import 'team_builder_test_host.dart';
@@ -381,7 +382,7 @@ void main() {
     expect(find.text('No se encontró el equipo.'), findsOneWidget);
     await tester.tap(_hex('Volver'));
     await tester.pumpAndSettle();
-    expect(find.text('Equipos'), findsOneWidget);
+    expect(find.byType(TeamBuilderPage), findsOneWidget);
     await disposeTeamBuilder(tester);
   });
 
@@ -396,7 +397,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('CAMBIOS SIN GUARDAR'), findsNothing);
-      expect(find.text('Equipos'), findsOneWidget);
+      expect(find.byType(TeamBuilderPage), findsOneWidget);
       await disposeTeamBuilder(tester);
     });
 
@@ -426,7 +427,7 @@ void main() {
       await tester.tap(find.text('DESCARTAR CAMBIOS'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Equipos'), findsOneWidget);
+      expect(find.byType(TeamBuilderPage), findsOneWidget);
       expect(
         await host.container.read(teamRepositoryProvider).watchTeams().first,
         isEmpty,

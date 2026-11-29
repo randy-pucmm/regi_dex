@@ -744,7 +744,7 @@ void main() {
     await tester.ensureVisible(_hubButton('Equipos'));
     await tester.tap(_hubButton('Equipos'));
     await tester.pumpAndSettle();
-    expect(find.text('Equipos'), findsOneWidget);
+    expect(find.byType(TeamBuilderPage), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
