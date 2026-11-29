@@ -113,8 +113,8 @@ void main() {
 
     await tester.tap(find.text('ABRIR EQUIPO'));
     await tester.pumpAndSettle();
-    expect(find.text('Editar equipo'), findsOneWidget);
-    expect(find.widgetWithText(TextField, 'Importado'), findsOneWidget);
+    expect(find.textContaining('Miembros ('), findsOneWidget);
+    expect(find.textContaining('Importado ·'), findsOneWidget);
     await disposeTeamBuilder(tester);
   });
 

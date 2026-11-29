@@ -290,7 +290,7 @@ void main() {
       await tester.tapAt(Offset(rect.left + 40, rect.center.dy));
       await tester.pumpAndSettle();
 
-      expect(find.text('Editar equipo'), findsOneWidget);
+      expect(find.text('Miembros (0 de 6)'), findsOneWidget);
       await disposeTeamBuilder(tester);
     });
   });
@@ -429,13 +429,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('NUEVO EQUIPO'), findsNothing);
-      expect(find.text('Nuevo equipo'), findsOneWidget);
-      final selected = tester
-          .widget<SegmentedButton<TeamFormat>>(
-            find.byType(SegmentedButton<TeamFormat>),
-          )
-          .selected;
-      expect(selected, {TeamFormat.doubles});
+      expect(find.text('Miembros (0 de 6)'), findsOneWidget);
+      expect(find.textContaining('Sin nombre · Dobles'), findsOneWidget);
       await disposeTeamBuilder(tester);
     });
 
@@ -447,12 +442,7 @@ void main() {
       await tester.tap(find.text('SINGLES'));
       await tester.pumpAndSettle();
 
-      final selected = tester
-          .widget<SegmentedButton<TeamFormat>>(
-            find.byType(SegmentedButton<TeamFormat>),
-          )
-          .selected;
-      expect(selected, {TeamFormat.singles});
+      expect(find.textContaining('Sin nombre · Singles'), findsOneWidget);
       await disposeTeamBuilder(tester);
     });
 
@@ -465,7 +455,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('NUEVO EQUIPO'), findsNothing);
-      expect(find.text('Nuevo equipo'), findsNothing);
+      expect(find.textContaining('Miembros ('), findsNothing);
       expect(find.textContaining('Aún no tienes equipos'), findsOneWidget);
       await disposeTeamBuilder(tester);
     });
@@ -513,8 +503,8 @@ void main() {
     await tester.tap(find.text('Mi equipo'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Editar equipo'), findsOneWidget);
-    expect(find.widgetWithText(TextField, 'Mi equipo'), findsOneWidget);
+    expect(find.text('Miembros (1 de 6)'), findsOneWidget);
+    expect(find.textContaining('Mi equipo · Dobles'), findsOneWidget);
     expect(find.text('Garchomp'), findsOneWidget);
     await disposeTeamBuilder(tester);
   });
