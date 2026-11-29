@@ -10,15 +10,22 @@ import '../features/team_builder/presentation/member_routes.dart';
 import '../features/team_builder/presentation/team_builder_page.dart';
 import '../features/team_builder/presentation/team_editor_page.dart';
 import '../features/trivia/presentation/trivia_page.dart';
+import '../ui/themes/regi_theme.dart';
 import 'app_shell.dart';
 import 'home_page.dart';
 import 'routes.dart';
 import 'unfocus_on_navigate.dart';
 
 /// go_router 18 no reconoce el MaterialApp de Flutter y usa páginas sin
-/// transición, con las que además el Hero no se anima.
-Page<void> _page(GoRouterState state, Widget child) =>
-    MaterialPage<void>(key: state.pageKey, child: child);
+/// transición, con las que además el Hero no se anima. El fondo va dentro de la
+/// página para que entre junto con el contenido.
+Page<void> _page(GoRouterState state, Widget child) => MaterialPage<void>(
+  key: state.pageKey,
+  child: Builder(
+    builder: (context) =>
+        ColoredBox(color: RegiTheme.of(context).screen, child: child),
+  ),
+);
 
 /// Router raíz: un shell común y Inicio como pantalla de entrada.
 final routerProvider = Provider<GoRouter>((ref) {
