@@ -48,6 +48,7 @@ class StatValueBar extends StatelessWidget {
     final gain = base == null ? 0 : value - base!;
     final fill = gain > 0 && value > 0
         ? Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
                 flex: value - gain,
@@ -64,7 +65,7 @@ class StatValueBar extends StatelessWidget {
       spacing: 8,
       children: [
         SizedBox(
-          width: 76,
+          width: 92,
           child: Row(
             spacing: 2,
             children: [

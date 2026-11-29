@@ -86,7 +86,8 @@ class _Summary extends ConsumerWidget {
     ];
     final cache = ref.watch(imageCacheManagerProvider);
 
-    Widget cell(String label, Widget value) => Expanded(
+    Widget cell(String label, Widget value, {int flex = 2}) => Expanded(
+      flex: flex,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -175,20 +176,21 @@ class _Summary extends ConsumerWidget {
               cell(
                 'Naturaleza',
                 Text(
-                  '${nature.displayName} · ${natureEffectLabel(nature)}',
+                  nature.displayName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: text.titleSmall,
                 ),
               ),
               cell(
-                'SP restantes',
+                'Efecto',
                 Text(
-                  '$remaining de ${member.regulation.maxPointsTotal}',
+                  natureEffectLabel(nature),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: text.titleSmall,
                 ),
+                flex: 3,
               ),
             ],
           ),
@@ -218,7 +220,15 @@ class _Summary extends ConsumerWidget {
               ),
               Expanded(
                 child: Text(
-                  'Ganado con SP y naturaleza',
+                  'SP + naturaleza',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.labelSmall,
+                ),
+              ),
+              Flexible(
+                child: Text(
+                  'SP restantes: $remaining de ${member.regulation.maxPointsTotal}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: text.labelSmall,

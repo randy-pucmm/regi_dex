@@ -213,9 +213,9 @@ void main() {
       );
 
       expect(find.text('Naturaleza'), findsOneWidget);
-      expect(find.text('Jolly · +Velocidad, −At. Esp.'), findsOneWidget);
-      expect(find.text('SP restantes'), findsOneWidget);
-      expect(find.text('32 de 66'), findsOneWidget);
+      expect(find.text('Jolly'), findsOneWidget);
+      expect(find.text('+Velocidad, −At. Esp.'), findsOneWidget);
+      expect(find.text('SP restantes: 32 de 66'), findsOneWidget);
       await disposeTeamBuilder(tester);
     });
 
@@ -247,7 +247,7 @@ void main() {
       expect(bars['Velocidad']!.trend, 1);
       expect(bars['At. Esp.']!.trend, -1);
       expect(bars['Ataque']!.trend, 0);
-      expect(find.text('Ganado con SP y naturaleza'), findsOneWidget);
+      expect(find.text('SP + naturaleza'), findsOneWidget);
       await disposeTeamBuilder(tester);
     });
 

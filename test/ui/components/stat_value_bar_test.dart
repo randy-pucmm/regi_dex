@@ -67,6 +67,24 @@ void main() {
     expect((parts[1].child as ColoredBox).color, statGainColor);
   });
 
+  testWidgets('los dos tramos se dibujan con altura y ancho proporcionales', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      regiHost(const StatValueBar(label: 'Velocidad', value: 169, base: 122)),
+    );
+
+    final boxes = find.descendant(
+      of: find.byType(FractionallySizedBox),
+      matching: find.byType(ColoredBox),
+    );
+    final base = tester.getSize(boxes.at(0));
+    final gain = tester.getSize(boxes.at(1));
+    expect(base.height, greaterThan(0));
+    expect(gain.height, base.height);
+    expect(gain.width / base.width, closeTo(47 / 122, .01));
+  });
+
   testWidgets('sin ganancia la barra es de un solo color', (tester) async {
     await tester.pumpWidget(
       regiHost(const StatValueBar(label: 'Ataque', value: 150, base: 150)),
