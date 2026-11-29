@@ -7,6 +7,7 @@ import '../../../ui/themes/regi_theme.dart';
 import '../../../ui/tokens/contrast.dart';
 import '../../../ui/tokens/regi_colors.dart';
 import '../domain/pokemon_move.dart';
+import '../../../l10n/l10n.dart';
 
 class PokemonMovesSection extends ConsumerStatefulWidget {
   const PokemonMovesSection({super.key, required this.pokemonId});
@@ -61,7 +62,7 @@ class _PokemonMovesSectionState extends ConsumerState<PokemonMovesSection> {
       spacing: 8,
       children: [
         Text(
-          'Movimientos',
+          context.l10n.moves,
           style: text.titleSmall?.copyWith(color: regi.onShell),
         ),
         if (games == null)
@@ -69,8 +70,8 @@ class _PokemonMovesSectionState extends ConsumerState<PokemonMovesSection> {
         else if (games.games.isEmpty)
           Text(
             downloaded == false
-                ? 'Los movimientos se descargan con conexión.'
-                : 'Sin movimientos.',
+                ? context.l10n.movesNeedConnection
+                : context.l10n.noMoves,
             style: muted,
           )
         else ...[
@@ -84,7 +85,13 @@ class _PokemonMovesSectionState extends ConsumerState<PokemonMovesSection> {
             children: [
               for (final method in MoveMethod.values)
                 ChoiceChip(
-                  label: Text(method.label),
+                  label: Text(switch (method) {
+                    MoveMethod.all => context.l10n.methodAll,
+                    MoveMethod.levelUp => context.l10n.methodLevel,
+                    MoveMethod.machine => context.l10n.methodMachine,
+                    MoveMethod.tutor => context.l10n.methodTutor,
+                    MoveMethod.egg => context.l10n.methodEgg,
+                  }),
                   selected: method == _method,
                   onSelected: (_) => _selectMethod(method),
                   showCheckmark: false,
@@ -103,7 +110,7 @@ class _PokemonMovesSectionState extends ConsumerState<PokemonMovesSection> {
           if (page == null)
             const Center(child: CircularProgressIndicator())
           else if (page.moves.isEmpty)
-            Text('Sin movimientos de este tipo en este juego.', style: muted)
+            Text(context.l10n.noMovesOfKind, style: muted)
           else ...[
             for (final move in page.moves)
               _MoveRow(move: move, showLevel: _method == MoveMethod.levelUp),
@@ -135,7 +142,7 @@ class _GamePicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final regi = RegiTheme.of(context);
     return Semantics(
-      label: 'Juego',
+      label: context.l10n.game,
       child: DecoratedBox(
         decoration: BoxDecoration(
           border: Border.all(color: regi.onShellMuted),
@@ -185,18 +192,18 @@ class _Pager extends StatelessWidget {
       spacing: 8,
       children: [
         IconButton(
-          tooltip: 'Página anterior',
+          tooltip: context.l10n.previousPage,
           color: regi.onShell,
           onPressed: page.hasPrevious ? onPrevious : null,
           icon: const Icon(Icons.chevron_left),
         ),
         Text(
-          'Página ${page.page + 1} de ${page.totalPages}',
+          context.l10n.pageOf(page.page + 1, page.totalPages),
           style: Theme.of(context).textTheme.labelMedium
               ?.copyWith(color: regi.onShell),
         ),
         IconButton(
-          tooltip: 'Página siguiente',
+          tooltip: context.l10n.nextPage,
           color: regi.onShell,
           onPressed: page.hasNext ? onNext : null,
           icon: const Icon(Icons.chevron_right),
@@ -224,9 +231,16 @@ class _MoveRow extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final type = move.typeName;
     final category = move.category;
+    final l10n = context.l10n;
+    final categoryLabel = switch (category) {
+      MoveCategory.status => l10n.categoryStatus,
+      MoveCategory.physical => l10n.categoryPhysical,
+      MoveCategory.special => l10n.categorySpecial,
+      null => '',
+    };
     final stats = [
-      if (move.power != null) 'Pot. ${move.power}',
-      if (move.accuracy != null) 'Prec. ${move.accuracy}',
+      if (move.power != null) l10n.movePower(move.power!),
+      if (move.accuracy != null) l10n.moveAccuracy(move.accuracy!),
       if (move.pp != null) 'PP ${move.pp}',
     ].join(' · ');
 
@@ -239,17 +253,17 @@ class _MoveRow extends StatelessWidget {
             SizedBox(
               width: 44,
               child: Text(
-                'Nv. ${move.level}',
+                l10n.evolutionLevel(move.level),
                 style: text.labelSmall?.copyWith(color: regi.onShellMuted),
               ),
             ),
           if (category != null)
             Tooltip(
-              message: category.label,
+              message: categoryLabel,
               child: Icon(
                 _icons[category],
                 color: regi.onShell,
-                semanticLabel: category.label,
+                semanticLabel: categoryLabel,
               ),
             ),
           Expanded(
@@ -269,7 +283,7 @@ class _MoveRow extends StatelessWidget {
             ),
           ),
           if (type != null)
-            TypeChip(typeKey: type, label: move.typeNameEs ?? type),
+            TypeChip(typeKey: type, label: l10n.pick(type, move.typeNameEs)),
         ],
       ),
     );

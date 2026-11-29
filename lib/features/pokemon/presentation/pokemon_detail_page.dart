@@ -14,6 +14,8 @@ import '../domain/pokemon_detail.dart';
 import 'pokemon_evolutions_section.dart';
 import 'pokemon_matchups_section.dart';
 import 'pokemon_moves_section.dart';
+import '../../../l10n/l10n.dart';
+import '../domain/title_case.dart';
 
 class PokemonDetailPage extends ConsumerStatefulWidget {
   const PokemonDetailPage({super.key, required this.id, this.preview});
@@ -52,7 +54,7 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
         Align(
           alignment: Alignment.centerLeft,
           child: IconButton(
-            tooltip: 'Volver',
+            tooltip: context.l10n.back,
             constraints: const BoxConstraints.tightFor(width: 48, height: 48),
             onPressed: () => context.pop(),
             icon: const Icon(Icons.arrow_back),
@@ -72,10 +74,8 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
               onShiny: () => setState(() => _shiny = !_shiny),
               onGender: () => setState(() => _female = !_female),
             ),
-            AsyncData() => const _Notice(
-              'Este Pokémon no está en el catálogo.',
-            ),
-            AsyncError() => const _Notice('No se pudo leer el Pokémon.'),
+            AsyncData() => _Notice(context.l10n.notInCatalog),
+            AsyncError() => _Notice(context.l10n.readFailed),
             _ => const Center(child: CircularProgressIndicator()),
           },
         ),
@@ -114,8 +114,10 @@ class _Detail extends ConsumerWidget {
     final pokemon = detail.pokemon;
     final text = Theme.of(context).textTheme;
     final name = _capitalize(pokemon.name);
-    final number =
-        'N.º ${(detail.speciesId ?? pokemon.id).toString().padLeft(4, '0')}';
+    final l10n = context.l10n;
+    final number = l10n.dexNumber(
+      (detail.speciesId ?? pokemon.id).toString().padLeft(4, '0'),
+    );
     final artwork = pokemon.artworkUrl ?? pokemon.spriteUrl;
     // PokéAPI no lista movimientos de las Gigamax: usan los de la base.
     final hasMoves = ref
@@ -142,7 +144,7 @@ class _Detail extends ConsumerWidget {
               size: 220,
               label: [
                 name,
-                if (shownFemale) 'hembra',
+                if (shownFemale) l10n.female,
                 if (shiny) 'shiny',
               ].join(' '),
               cacheManager: ref.watch(imageCacheManagerProvider),
@@ -157,7 +159,7 @@ class _Detail extends ConsumerWidget {
           children: [
             FavoriteButton(pokemonId: heroId),
             IconButton(
-              tooltip: shiny ? 'Ver color normal' : 'Ver shiny',
+              tooltip: shiny ? l10n.showNormal : l10n.showShiny,
               isSelected: shiny,
               icon: const Icon(Icons.auto_awesome_outlined),
               selectedIcon: const Icon(Icons.auto_awesome),
@@ -165,22 +167,22 @@ class _Detail extends ConsumerWidget {
             ),
             if (art != null)
               IconButton(
-                tooltip: female ? 'Ver macho' : 'Ver hembra',
+                tooltip: female ? l10n.showMale : l10n.showFemale,
                 isSelected: female,
                 icon: const Icon(Icons.male),
                 selectedIcon: const Icon(Icons.female),
                 onPressed: onGender,
               ),
             IconButton(
-              tooltip: 'Compartir',
+              tooltip: l10n.share,
               icon: const Icon(Icons.share),
               onPressed: () {
                 final types = [
                   for (final t in pokemon.types)
-                    _capitalize(t.nameEs ?? t.name),
+                    _capitalize(l10n.pick(t.name, t.nameEs)),
                 ].join('/');
                 ref.read(shareTextProvider)(
-                  '$name ($number) · Tipo: $types · RegiDex',
+                  l10n.shareText(name, number, types),
                 );
               },
             ),
@@ -195,14 +197,16 @@ class _Detail extends ConsumerWidget {
           spacing: 6,
           children: [
             for (final type in pokemon.types)
-              TypeChip(typeKey: type.name, label: type.nameEs ?? type.name),
+              TypeChip(
+                typeKey: type.name,
+                label: l10n.pick(type.name, type.nameEs),
+              ),
           ],
         ),
         if (forms.length > 1) ...[
           const SizedBox(height: 12),
           _Forms(forms: forms, formId: formId, onForm: onForm),
-          if (missingForm)
-            const _Notice('Esta forma se descarga con conexión.'),
+          if (missingForm) _Notice(l10n.formNeedsConnection),
         ],
         const SizedBox(height: 20),
         _Panel(child: _Profile(detail: detail)),
@@ -265,7 +269,11 @@ class _Forms extends StatelessWidget {
         else
           _chip(base),
         if (costumes.isNotEmpty)
-          _selector(costumes, worn?.label ?? 'Disfraces', worn != null),
+          _selector(
+            costumes,
+            worn?.label ?? context.l10n.costumes,
+            worn != null,
+          ),
         for (final form in others)
           if (!form.isCostume) _chip(form),
       ],
@@ -328,19 +336,22 @@ class _Profile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final eggGroups = detail.eggGroups.map(_capitalize).join(', ');
+    final l10n = context.l10n;
+    final eggGroups = l10n.localeName == 'es'
+        ? detail.eggGroups.map(_capitalize).join(', ')
+        : detail.eggGroupSlugs.map(titleCase).join(', ');
     // PokéAPI da decímetros y hectogramos; 0 es que aún no se descargó.
     String measure(int tenths, String unit) => tenths == 0
         ? '—'
-        : '${(tenths / 10).toStringAsFixed(1).replaceAll('.', ',')} $unit';
+        : '${(tenths / 10).toStringAsFixed(1).replaceAll('.', l10n.decimalSeparator)} $unit';
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 8,
       children: [
         for (final (label, value) in [
-          ('Altura', measure(detail.height, 'm')),
-          ('Peso', measure(detail.weight, 'kg')),
-          ('Grupos huevo', eggGroups.isEmpty ? '—' : eggGroups),
+          (l10n.height, measure(detail.height, 'm')),
+          (l10n.weight, measure(detail.weight, 'kg')),
+          (l10n.eggGroups, eggGroups.isEmpty ? '—' : eggGroups),
         ])
           Expanded(
             child: Semantics(
@@ -375,7 +386,7 @@ class _Stats extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (stats.isEmpty) {
-      return const _Notice('Las estadísticas se descargan con conexión.');
+      return _Notice(context.l10n.statsNeedConnection);
     }
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
@@ -410,8 +421,8 @@ class _Abilities extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${_capitalize(ability.nameEs ?? ability.name)}'
-                  '${ability.isHidden ? ' · Oculta' : ''}',
+                  '${_capitalize(context.l10n.pick(ability.name, ability.nameEs))}'
+                  '${ability.isHidden ? ' · ${context.l10n.hiddenAbility}' : ''}',
                   style: text.titleSmall?.copyWith(color: RegiInk.onShell),
                 ),
                 if (ability.summary != null)

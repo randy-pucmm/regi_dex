@@ -67,6 +67,7 @@ class PokemonDetail {
     this.speciesId,
     this.shinyUrl,
     this.eggGroups = const [],
+    this.eggGroupSlugs = const [],
     this.forms = const [],
     this.genderArt,
   });
@@ -80,6 +81,7 @@ class PokemonDetail {
       speciesId = null,
       shinyUrl = null,
       eggGroups = const [],
+      eggGroupSlugs = const [],
       forms = const [],
       genderArt = null;
 
@@ -95,6 +97,9 @@ class PokemonDetail {
   final int? speciesId;
   final String? shinyUrl;
   final List<String> eggGroups;
+
+  /// Los mismos grupos con su nombre en inglés de PokéAPI.
+  final List<String> eggGroupSlugs;
   final List<PokemonFormRef> forms;
   final GenderArt? genderArt;
 }

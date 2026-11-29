@@ -5,6 +5,7 @@ import '../../../app/providers.dart';
 import '../../../ui/components/type_chip.dart';
 import '../../../ui/themes/regi_theme.dart';
 import '../domain/pokemon.dart';
+import '../../../l10n/l10n.dart';
 
 class PokemonMatchupsSection extends ConsumerWidget {
   const PokemonMatchupsSection({super.key, required this.types});
@@ -31,21 +32,24 @@ class PokemonMatchupsSection extends ConsumerWidget {
       spacing: 8,
       children: [
         Text(
-          'Daño recibido',
+          context.l10n.damageTaken,
           style: text.titleSmall?.copyWith(color: regi.onShell),
         ),
         if (chart == null || chart.isEmpty)
           Text(
-            'Las debilidades se calculan al descargar el catálogo.',
+            context.l10n.matchupsNeedCatalog,
             style: text.bodySmall?.copyWith(color: regi.onShellMuted),
           )
         else
           for (final MapEntry(:key, :value) in groups.entries)
             Semantics(
               container: true,
-              label:
-                  'Daño ${_labels[key] ?? '×$key'} de '
-                  '${value.map((t) => t.nameEs ?? t.name).join(', ')}',
+              label: context.l10n.damageSemantics(
+                _labels[key] ?? '×$key',
+                value
+                    .map((t) => context.l10n.pick(t.name, t.nameEs))
+                    .join(', '),
+              ),
               excludeSemantics: true,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,7 +70,7 @@ class PokemonMatchupsSection extends ConsumerWidget {
                         for (final type in value)
                           TypeChip(
                             typeKey: type.name,
-                            label: type.nameEs ?? type.name,
+                            label: context.l10n.pick(type.name, type.nameEs),
                           ),
                       ],
                     ),

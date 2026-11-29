@@ -7,6 +7,12 @@ import 'package:regi_dex/features/pokemon/domain/pokemon_move.dart';
 
 import '../../../core/database/database_test_helpers.dart';
 
+import 'package:flutter/widgets.dart' show Locale;
+import 'package:regi_dex/l10n/l10n.dart';
+import 'package:regi_dex/features/pokemon/presentation/pokemon_evolutions_section.dart';
+
+final _l10n = lookupAppLocalizations(const Locale('es'));
+
 void main() {
   late AppDatabase db;
   late PokemonDetailRepositoryImpl repository;
@@ -305,7 +311,7 @@ void main() {
 
     List<(String, int, String)> flat(EvolutionChain chain) => [
       for (final (node, depth) in chain.flattened)
-        (node.species.name, depth, node.requirement),
+        (node.species.name, depth, evolutionRequirement(node, _l10n)),
     ];
 
     test('una línea de tres etapas sale como árbol con sus niveles', () async {
@@ -394,13 +400,25 @@ void main() {
 
   group('EvolutionStep', () {
     test('describe cada condición en español', () {
-      expect(const EvolutionStep(trigger: 'trade').label, 'Intercambio');
-      expect(const EvolutionStep(trigger: 'level-up').label, 'Subir de nivel');
       expect(
-        const EvolutionStep(minLevel: 20, timeOfDay: 'night').label,
+        evolutionStepLabel(const EvolutionStep(trigger: 'trade'), _l10n),
+        'Intercambio',
+      );
+      expect(
+        evolutionStepLabel(const EvolutionStep(trigger: 'level-up'), _l10n),
+        'Subir de nivel',
+      );
+      expect(
+        evolutionStepLabel(
+          const EvolutionStep(minLevel: 20, timeOfDay: 'night'),
+          _l10n,
+        ),
         'Nv. 20 · de noche',
       );
-      expect(const EvolutionStep(trigger: 'shed').label, '');
+      expect(
+        evolutionStepLabel(const EvolutionStep(trigger: 'shed'), _l10n),
+        '',
+      );
     });
   });
 }
