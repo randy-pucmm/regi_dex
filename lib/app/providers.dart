@@ -56,6 +56,10 @@ import '../features/team_builder/domain/team.dart';
 import '../features/team_builder/domain/team_format.dart';
 import '../features/team_builder/domain/team_repository.dart';
 import '../features/team_builder/domain/usage_suggestions.dart';
+import '../features/trivia/data/trivia_repository_impl.dart';
+import '../features/trivia/domain/achievement.dart';
+import '../features/trivia/domain/trivia.dart';
+import '../features/trivia/domain/trivia_repository.dart';
 import 'image_providers.dart';
 
 /// Base de datos local, única para toda la app. Las pruebas la sobrescriben
@@ -406,6 +410,18 @@ final pokemonDetailRefreshProvider = FutureProvider.family<bool, int>((
 /// Equipos guardados del usuario.
 final teamRepositoryProvider = Provider<TeamRepository>(
   (ref) => TeamRepositoryImpl(ref.watch(appDatabaseProvider)),
+);
+
+final triviaRepositoryProvider = Provider<TriviaRepository>(
+  (ref) => TriviaRepositoryImpl(ref.watch(appDatabaseProvider)),
+);
+
+final triviaTopScoresProvider = StreamProvider<List<TriviaScore>>(
+  (ref) => ref.watch(triviaRepositoryProvider).watchTopScores(),
+);
+
+final achievementsProvider = StreamProvider<Set<Achievement>>(
+  (ref) => ref.watch(triviaRepositoryProvider).watchAchievements(),
 );
 
 /// Regulación vigente (`assets/champions/regulation.json`); si el archivo no se

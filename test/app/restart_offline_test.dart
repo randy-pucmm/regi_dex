@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:regi_dex/app/app.dart';
 import 'package:regi_dex/app/catalog_auto_sync.dart';
 import 'package:regi_dex/app/favorite_pins.dart';
+import 'package:regi_dex/app/image_providers.dart';
 import 'package:regi_dex/app/providers.dart';
 import 'package:regi_dex/app/shell_status.dart';
 import 'package:regi_dex/core/connectivity/service_status.dart';
@@ -21,6 +22,7 @@ import '../core/connectivity/connectivity_fakes.dart';
 import '../core/database/database_test_helpers.dart';
 import '../core/sync/fake_time.dart';
 import '../features/pokemon/data/fake_pokemon_remote.dart';
+import '../helpers/fake_image_cache.dart';
 import '../helpers/ui_test_helpers.dart';
 import '../features/team_builder/fake_champions_repository.dart';
 
@@ -164,6 +166,7 @@ void main() {
           overrides: [
             appDatabaseProvider.overrideWithValue(db),
             favoritePinsProvider.overrideWithValue(null),
+            imageCacheManagerProvider.overrideWithValue(FakeImageCache()),
             networkSourceProvider.overrideWithValue(
               FakeNetworkSource(NetworkKind.none),
             ),

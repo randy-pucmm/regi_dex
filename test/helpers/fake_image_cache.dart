@@ -23,6 +23,12 @@ class FakeImageCache extends Fake implements RegiImageCacheManager {
   }) => _download();
 
   @override
+  Future<FileInfo?> getFileFromCache(
+    String key, {
+    bool ignoreMemCache = false,
+  }) async => null;
+
+  @override
   Stream<FileResponse> getImageFile(
     String url, {
     String? key,

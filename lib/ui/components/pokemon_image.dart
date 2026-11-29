@@ -22,6 +22,7 @@ class PokemonImage extends StatelessWidget {
     required this.cacheManager,
     this.plateColor,
     this.label,
+    this.silhouette = false,
   });
 
   final String? url;
@@ -38,6 +39,9 @@ class PokemonImage extends StatelessWidget {
 
   /// Nombre del Pokémon, para el lector de pantalla.
   final String? label;
+
+  /// Pinta la imagen de negro (trivia, RF-TRV-01). El respaldo no cambia.
+  final bool silhouette;
 
   /// Un hexágono regular con vértices arriba y abajo mide esto de ancho.
   static const _hexRatio = 0.866;
@@ -85,6 +89,8 @@ class PokemonImage extends StatelessWidget {
                 memCacheWidth: pixels,
                 memCacheHeight: pixels,
                 fit: BoxFit.contain,
+                color: silhouette ? Colors.black : null,
+                colorBlendMode: BlendMode.srcIn,
                 fadeInDuration: reducedMotion(context)
                     ? Duration.zero
                     : const Duration(milliseconds: 150),
