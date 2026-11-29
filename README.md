@@ -32,7 +32,7 @@ Dónde está cada entregable del avance y cómo se comprueba.
 | # | Entregable | Dónde está | Cómo se comprueba |
 |---|---|---|---|
 | 1 | Estructura por funcionalidades con capas | `lib/features/<feature>/{presentation, domain, data}`, más `lib/core/` y `lib/ui/` (§6) | `test/architecture/layer_rules_test.dart` impone las reglas de dependencia entre capas |
-| 2 | Modelo de datos local | Drift v6 con 30 tablas: referencia, catálogo y detalle, favoritos, preferencias, partidas y logros de la trivia, `sync_metadata`, `api_call_log`, la caché de Champions y los equipos (`lib/core/database/`; esquemas en `drift_schemas/`) | `test/core/database/`, incluidas las migraciones hasta v6 |
+| 2 | Modelo de datos local | Drift v7 con 30 tablas: referencia, catálogo y detalle, favoritos, preferencias, partidas y logros de la trivia, `sync_metadata`, `api_call_log`, la caché de Champions y los equipos (`lib/core/database/`; esquemas en `drift_schemas/`) | `test/core/database/`, incluidas las migraciones hasta v7 |
 | 3 | GraphQL con paginación y sin duplicados | `CatalogSync`: lotes de 200 con upsert por clave primaria (`lib/features/pokemon/data/catalog_sync.dart`) | `catalog_sync_test.dart`: tres sincronizaciones seguidas dejan los mismos conteos (PA-13) e interrumpir y reanudar no pierde ni repite filas (PA-09). Corrida real contra PokéAPI el 7 de noviembre: 1025 Pokémon, y la segunda pasada con los mismos conteos |
 | 4 | Fuente de lectura local | `PokemonRepository` (contrato en `domain`) sobre Drift; la pantalla solo observa `catalogStateProvider` | `layer_rules_test.dart`: `presentation` no importa GraphQL, Drift ni DTOs; `pokemon_repository_test.dart` |
 | 5 | Interfaz sin bloqueos | `main()` solo hace `runApp`; la sync arranca sin esperarla (`catalogAutoSyncProvider`) y el mapeo de cada lote corre en un isolate | `catalog_auto_sync_test.dart` y `pokemon_mapper_test.dart` (paso por isolate) |
@@ -111,7 +111,7 @@ flutter run
 | `go_router` | Navegación | Implementado | Rutas declarativas: pantalla de Inicio con los destinos del rediseño y una carcasa común. |
 | `freezed` + `json_serializable` | Modelos | Planificado | Hoy las entidades, los DTOs y los estados sellados están escritos a mano. |
 | `share_plus` | Compartir | Implementado | Pokémon Card como imagen y texto Showdown. |
-| `flutter_localizations` + `intl` | i18n | Implementado | Textos es/en en ARB (`lib/l10n`); el idioma se elige en Ajustes. El Team Builder aún está solo en español (ADR-011). |
+| `flutter_localizations` + `intl` | i18n | Implementado | Textos es/en en ARB (`lib/l10n`); el idioma se elige en Ajustes. El Team Builder y «Acerca de» aún están solo en español (ADR-011). |
 | `fl_chart` | UI | Planificado | Gráfico de estadísticas. |
 
 ## 5. Arquitectura
@@ -156,7 +156,7 @@ lib/
 ├── ui/                        # sistema de diseño Regi: tokens, temas, carcasa Pokédex, LED, chips y barras
 └── l10n/                      # app_es.arb · app_en.arb (planificado)
 test/                          # espejo de lib/, más test/architecture con las reglas de capas
-drift_schemas/                 # volcados del esquema de Drift (v1 a v6)
+drift_schemas/                 # volcados del esquema de Drift (v1 a v7)
 assets/fonts/                  # Chakra Petch y Figtree (licencia OFL)
 ```
 
@@ -227,22 +227,27 @@ El esquema v2 agrega `pokemon_move`, `evolution` y `pokemon_form`, además de la
 
 **Sugerencias y Showdown (RD-37).** Al editar un miembro, `ChampionsUsageSync` pide `GET /api/battle/{Singles|Doubles}/{showdownId}` **una vez por Pokémon y formato cada 24 h** (clave `champions-usage:{formato}:{id}` en `sync_metadata`) y reemplaza sus filas de `champions_usage` en una transacción. Trae los movimientos, objetos, habilidades, naturalezas, repartos de SP y compañeros más usados; se leen de la base, así que siguen disponibles sin conexión si se consultaron antes.
 
-El texto de **Pokémon Showdown** se genera y se lee en `ShowdownCodec` (Dart puro): cabecera `=== [Doubles] Nombre ===` y, por miembro, `Especie @ Objeto`, `Ability:`, `Level: 50`, `EVs:`, `Naturaleza Nature` y `- Movimiento`. Exportar y volver a importar devuelve el mismo equipo. Showdown no documenta cómo escribe los SP de Champions, así que se exportan en la línea `EVs:` con el valor de SP (0 a 32) y al importar se aceptan `EVs:` y `SPs:`; es una suposición pendiente de confirmar.
+El texto de **Pokémon Showdown** se genera y se lee en `ShowdownCodec` (Dart puro): cabecera `=== [Doubles] Nombre ===` y, por miembro, `Apodo (Especie) (M) @ Objeto` (el apodo y el género son opcionales), `Ability:`, `Level: 50`, `Shiny: Yes`, `EVs:`, `Naturaleza Nature` y `- Movimiento`. Exportar y volver a importar devuelve el mismo equipo. Showdown no documenta cómo escribe los SP de Champions, así que se exportan en la línea `EVs:` con el valor de SP (0 a 32) y al importar se aceptan `EVs:` y `SPs:`; es una suposición pendiente de confirmar.
 
-**Equipos (RD-38).** Los equipos son datos del usuario (`team`, `team_member` y `team_member_move`, esquema v5, sin FK): la sincronización de Champions nunca los toca y funcionan sin conexión con lo ya descargado.
+**Equipos (RD-38).** Los equipos son datos del usuario (`team`, `team_member` y `team_member_move`, esquema v7, sin FK): la sincronización de Champions nunca los toca y funcionan sin conexión con lo ya descargado.
 
-- **Lista** (`/team-builder`): equipos Singles y Dobles con filtro, crear, importar texto de Showdown, y duplicar, exportar o borrar (con confirmación) desde el menú de cada uno. Al abrirla se actualiza Champions en segundo plano; sin red se usan los datos guardados y se avisa. El pie muestra la atribución, el enlace y la fecha de los datos.
-- **Editor** (`/team-builder/:id`, `new` para uno nuevo): nombre, formato y hasta 6 miembros. Los problemas de `TeamValidator` se listan con su mensaje y mientras haya alguno no se puede guardar ni exportar. Salir con cambios pregunta antes de descartarlos.
-- **Miembro** (`/team-builder/:id/member/:slot`): habilidad, objeto, naturaleza y hasta 4 movimientos del aprendizaje de Champions, con las sugerencias de uso como atajos (objeto, naturaleza, movimientos y repartos populares).
-- **Movimientos:** cada uno se muestra como en Pokémon Champions, adaptado a vertical y al tema Regi: el icono de su tipo, nombre, tipo, categoría, potencia, precisión y PP. Champions solo publica los nombres, así que el tipo y los demás datos salen de la referencia de PokéAPI ya guardada (por nombre normalizado); si falta, la fila usa una placa genérica. El tipo se reconoce por icono, color y texto. Los iconos son pixel art de 38 px recortados de dos hojas (`assets/icons/source/`) con `python tools/crop_type_icons.py`, que genera `assets/icons/types/light/` (borde original, para la carcasa oscura) y `assets/icons/types/dark/` (contorno oscuro, para fondos claros) con un PNG por tipo.
-- **Reparto de SP:** una fila por estadística con deslizador y botones de ±1, la estadística final a nivel 50 y los SP que quedan. El tope de 32 por estadística y de 66 en total se aplica en el borrador (`StatPoints.withClamped`): el botón «+» se deshabilita y el deslizador se detiene en el máximo posible, así que es imposible llegar a 33 SP o a más de 66.
+- **Lista** (`/team-builder`): los filtros «Todos / Singles / Dobles» quedan fijos arriba y solo se desplazan los equipos; no lleva título. **Crear** (`+`) e **Importar** son acciones de la barra inferior, a los lados de Inicio. «Crear» abre una ventana con **Singles** y **Dobles**, cada uno con icono y título. «Importar» abre una ventana para pegar el equipo en formato Showdown, con **resaltado de sintaxis** (`highlightShowdown`: cabecera, especie y objeto, etiquetas, cada estadística del reparto con su color, naturaleza y movimientos). Cada equipo se puede abrir, duplicar, exportar o borrar (con confirmación) desde su menú. Al abrirla se actualiza Champions en segundo plano; sin red se usan los datos guardados y se avisa, y sin datos ni red «Crear» e «Importar» quedan deshabilitados. La atribución de Champions, su enlace y la fecha de los datos ya no van en esta pantalla: están en **Acerca de** (icono ⓘ arriba a la izquierda de Inicio).
+- **Editor** (`/team-builder/:id`, `new` para uno nuevo): solo muestra a los miembros. El encabezado fijo «Miembros (x de 6)» (con la flecha de volver, el nombre, el formato y si está guardado) no se desplaza; solo la lista de tarjetas compactas (imagen, apodo o especie, objeto y problemas). Las acciones están en la barra inferior: **Agregar** y **Guardar** a la izquierda de Inicio; **Editar** (ventana con el nombre y Singles/Dobles) y **Exportar** a la derecha. Guardar y Exportar piden un nombre (abren «Editar») y, si `TeamValidator` encuentra problemas, los listan en una ventana en vez de actuar; los problemas de todo el equipo se muestran bajo el encabezado. «Inicio» y la flecha preguntan antes de descartar cambios sin guardar. Cada miembro guarda también **apodo** (hasta 12 caracteres), **género** y **shiny** (esquema v7).
+- **Miembro** (`/team-builder/:id/member/:slot`): el **resumen no se desplaza nunca** (si no cabe, se reduce) y tiene tres secciones separadas: especie, apodo, tipos, objeto (con su sprite) y habilidad; las 4 casillas de movimiento; y la naturaleza con su efecto, los SP que quedan y las seis estadísticas finales con sus SP como barras de rojo (0) a verde (255) (`StatValueBar`, `statValueColor`). En cada barra, el tramo ganado con SP y naturaleza va en azul (`statGainColor`) y una flecha marca la estadística que la naturaleza sube o baja. Su barra inferior lleva **Pokémon** (apodo de hasta 12 caracteres, género y shiny; el ✨ marca a los shiny porque Champions publica una sola imagen por especie) y **Entrenar**. Todas las vistas llevan fijo arriba el encabezado con los tipos, el apodo sobre la especie y el género (`MemberHeader`).
+- **Entrenar** (`.../train`): cinco vistas, cada una con las sugerencias de uso de Champions: **Habilidad** (con % de uso), **Objeto** (buscador, «Sin objeto», los más usados con su sprite y texto libre), **Naturaleza** (las 25, las más usadas primero), **Movimientos** y **Puntos de estadística**.
+- **Movimientos:** siempre hay las 4 casillas de la regulación (sin botón «Agregar»). Cada una es una tarjeta compacta (`MoveCard`) con el icono de su tipo a toda la altura, el nombre y los PP. Tocar una casilla abre una hoja con los movimientos que aprende, los más usados primero con su porcentaje y un buscador; mantener pulsado un movimiento (en la casilla o en la hoja) muestra su tipo, categoría, potencia, precisión, PP y prioridad sin elegirlo. Champions solo publica los nombres: el tipo y los demás datos salen de la referencia de PokéAPI ya guardada, y sin ella la tarjeta sigue mostrándose sin tipo.
+- **Reparto de SP:** las seis estadísticas finales a nivel 50 como barras con sus SP (con el tramo ganado en azul); tocar una abre una hoja con deslizador, botones de ±1 y los SP que quedan. El tope de 32 por estadística y de 66 en total se aplica en el borrador (`StatPoints.withClamped`): el botón «+» se deshabilita y el deslizador se detiene en el máximo posible. Debajo, los repartos populares reemplazan el reparto actual.
 
-Todas las pantallas son desplazables, usan zonas táctiles de 48 dp y se probaron a 320 dp de ancho con el texto al 200 %. Capturas generadas en las pruebas (sin imágenes de Pokémon, que requieren red):
+Salvo el resumen de un miembro, las pantallas son desplazables (en el editor de equipo solo la lista de miembros). Todas usan zonas táctiles de 48 dp y se probaron a 320 dp de ancho con el texto al 200 %. Capturas generadas en las pruebas (sin imágenes de Pokémon, que requieren red; se generan dentro de la carcasa real):
 
 ![Lista de equipos](docs/assets/TB01_equipos_lista.png)
 ![Editor de equipo](docs/assets/TB02_equipo_editor.png)
+![Resumen de un miembro](docs/assets/TB05_miembro_resumen.png)
+![Entrenar](docs/assets/TB06_miembro_entrenar.png)
+![Movimientos](docs/assets/TB04_movimientos.png)
 ![Reparto de SP](docs/assets/TB03_reparto_sp.png)
-![Movimientos con su tipo](docs/assets/TB04_movimientos.png)
+
+**Interfaz global.** La app solo funciona en **vertical** (`lockPortrait`, `screenOrientation` en Android y orientaciones de `Info.plist`). Ninguna vista abre el teclado sola: `UnfocusOnNavigate` cierra el foco al entrar, salir o cerrar una ventana. La **barra inferior** de la carcasa lleva «Inicio» en el centro y, a cada lado, las acciones que cada pantalla publica con `ShellBarScope` (`ShellBarButton`); todos esos botones, y «Inicio», vibran levemente al tocarlos. En Inicio, el botón de los Pokémon se llama «Pokémon» y no lleva bordes.
 
 **Búsqueda.** Se hace siempre sobre la base local, así que funciona sin conexión.
 
@@ -295,7 +300,9 @@ Las **imágenes no se guardan en la base de datos**:
 - El artwork pesa entre 120 y 210 KB por Pokémon, unos 165 MB en total.
 - Se usa una caché de archivos LRU de 150 MB y 1500 archivos (`RegiImageCacheManager`). La librería expulsa por antigüedad al pasar de 1500 archivos; la clase recorta los bytes sobrantes cada vez que se descarga algo nuevo.
 - `PokemonImage` decodifica al tamaño del contenedor y, sin la imagen en la caché y sin red, muestra el respaldo «Imagen no disponible offline».
-- Los favoritos quedan fijados para uso offline (ADR-004).
+- Quedan **fijados** (copias fuera de la caché LRU, que nunca se expulsan) los sprites y el artwork de los favoritos, los sprites de los **seis Regis** y los sprites de los **objetos** que llevan los equipos guardados. `favoritePinsProvider` es el único que escribe esa carpeta (`pinnedUrls` calcula el conjunto completo; lo que no esté en él se borra).
+- **Imágenes fijas (Regis, ADR-004):** `StaticImageSync` (clave `images:static`) los baja en segundo plano en cuanto hay servicio, sin esperar al catálogo, y guarda en `cursor_offset` cuántas eran para volver a bajar si una versión nueva agrega más. Va por el mismo `ImagePrefetcher` (que ahora ejecuta las pasadas **una tras otra**) y se reintenta con backoff como las demás. En Ajustes → Tema Regi los seis temas van en dos columnas y cada uno muestra el sprite de su Regi (`CachedSprite`) con el borde del color de su tema (aclarado lo justo para contrastar 3:1 con la ventana; el elegido lleva el borde más grueso y «✓»); sin red y sin copia vuelve a la muestra de color.
+- **Sprites de objetos:** salen del mismo repositorio de sprites de PokéAPI (`items/<nombre>.png`, con `itemSlug`: `Life Orb` → `life-orb`). Se bajan al guardar el uso de un Pokémon, así que lo consultado una vez sigue disponible sin conexión; un objeto sin sprite (404) no cuenta como fallo y muestra un respaldo.
 - Los sprites de la lista se descargan todos en segundo plano en la primera corrida (ver §9); el artwork se cachea al abrir cada detalle.
 
 **Índices de las consultas del catálogo (RNF-REN-02).** Los filtros se escriben con `EXISTS` sobre las tablas puente, así el join de tipos solo sirve para mostrar y no recorta el segundo tipo de cada Pokémon. Los planes de `EXPLAIN QUERY PLAN` se comprueban en `test/core/database/catalog_query_plans_test.dart`:
@@ -407,7 +414,12 @@ Aquí van completos los dos ADR que ya están implementados en el código del Av
 | ADR-008 | Champions Battle Data como fuente secundaria | Randy | Implementado |
 | ADR-009 | Sistema de diseño Regi sobre Material 3 | Rafael | Implementado |
 | ADR-010 | Simulador de caída de API e inspector de BD | Rafael | Planificado (RD-30) |
-| ADR-011 | Internacionalización con ARB (es/en) | Rafael | Aplicado (falta el Team Builder) |
+| ADR-011 | Internacionalización con ARB (es/en) | Rafael | Aplicado (faltan el Team Builder y «Acerca de») |
+
+Cambios posteriores a la redacción de los ADR (el texto completo sigue en el documento de arquitectura):
+
+- **ADR-004 (imágenes):** además de los sprites y el artwork de los favoritos, ahora se fijan los sprites de los seis Regis y los de los objetos de los equipos guardados. Los pines tienen un solo escritor (`pinnedUrls`), porque `PinnedImages.keep` borra lo que no esté en el conjunto. Los objetos se piden bajo demanda a los sprites de PokéAPI y siguen disponibles sin conexión si se vieron antes.
+- **ADR-008 (Champions):** la atribución «Battle data provided by Pokémon Champions Battle Data», su enlace y la fecha de los datos ya no van al pie de las vistas de equipos: están en **Acerca de** (icono ⓘ de Inicio), a un toque desde cualquier punto de partida, y en «Créditos y avisos» de este README.
 
 ### ADR-001 · Drift (SQLite) como fuente de verdad observable
 
@@ -435,6 +447,8 @@ Aquí van completos los dos ADR que ya están implementados en el código del Av
 ![Cronograma](docs/diagrams/D18_cronograma.png)
 
 ## Créditos y avisos
+
+Todo lo siguiente también se muestra dentro de la app, en **Acerca de** (Inicio, arriba a la izquierda), junto con la fecha de los datos de Champions.
 
 - Datos de Pokémon: [PokéAPI](https://pokeapi.co).
 - Battle data provided by [Pokémon Champions Battle Data](https://championsbattledata.com).

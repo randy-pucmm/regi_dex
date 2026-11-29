@@ -83,6 +83,49 @@ void main() {
     expect(result.downloaded, 3);
   });
 
+  test('dos pasadas a la vez se ejecutan una tras otra', () async {
+    final events = <String>[];
+    final totals = <int>[];
+    final sub = prefetcher.progress.listen((p) {
+      if (p.total > 0) totals.add(p.total);
+    });
+
+    final first = prefetcher.prefetch(_urls(5)).then((r) {
+      events.add('primera');
+      return r;
+    });
+    final second = prefetcher
+        .prefetch([for (var i = 100; i < 103; i++) 'https://img/$i.png'])
+        .then((r) {
+          events.add('segunda');
+          return r;
+        });
+    final results = await Future.wait([first, second]);
+    await sub.cancel();
+
+    expect(events, ['primera', 'segunda']);
+    expect(results[0].downloaded, 5);
+    expect(results[1].downloaded, 3);
+    // El avance nunca mezcla los totales de las dos pasadas.
+    expect(totals, contains(5));
+    expect(totals, contains(3));
+    expect(totals.sublist(totals.indexOf(3)), isNot(contains(5)));
+  });
+
+  test('una pasada que falla no impide la siguiente', () async {
+    final broken = ImagePrefetcher(
+      isCached: (url) async => throw StateError('caché rota'),
+      download: (_) async {},
+    );
+    addTearDown(broken.dispose);
+
+    final first = await broken.prefetch(_urls(2));
+    final second = await broken.prefetch(_urls(1));
+
+    expect(first.failed, 2);
+    expect(second.failed, 1);
+  });
+
   test('respeta la concurrencia', () async {
     await prefetcher.prefetch(_urls(20));
 

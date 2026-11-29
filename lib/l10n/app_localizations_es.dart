@@ -43,7 +43,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get hubTeams => 'Equipos';
 
   @override
-  String get hubCatalog => 'Catálogo';
+  String get hubCatalog => 'Pokémon';
+
+  @override
+  String get aboutButton => 'Acerca de';
 
   @override
   String get settings => 'Ajustes';

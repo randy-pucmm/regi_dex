@@ -167,8 +167,14 @@ abstract class AppLocalizations {
   /// No description provided for @hubCatalog.
   ///
   /// In es, this message translates to:
-  /// **'Catálogo'**
+  /// **'Pokémon'**
   String get hubCatalog;
+
+  /// No description provided for @aboutButton.
+  ///
+  /// In es, this message translates to:
+  /// **'Acerca de'**
+  String get aboutButton;
 
   /// No description provided for @settings.
   ///

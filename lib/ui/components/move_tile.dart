@@ -19,6 +19,7 @@ class MoveTile extends StatelessWidget {
     this.pp,
     this.trailing,
     this.onTap,
+    this.onLongPress,
   });
 
   final String name;
@@ -34,6 +35,9 @@ class MoveTile extends StatelessWidget {
   final int? pp;
   final Widget? trailing;
   final VoidCallback? onTap;
+
+  /// Al mantenerla pulsada; en las listas muestra la información del movimiento.
+  final VoidCallback? onLongPress;
 
   static const _depth = 14.0;
 
@@ -102,9 +106,11 @@ class MoveTile extends StatelessWidget {
       button: onTap != null,
       label: spoken,
       onTap: onTap,
+      onLongPress: onLongPress,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
+        onLongPress: onLongPress,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),
           child: body,

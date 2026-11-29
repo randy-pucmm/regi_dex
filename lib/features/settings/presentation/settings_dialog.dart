@@ -3,11 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/image_providers.dart';
+import '../../../ui/components/cached_sprite.dart';
 import '../../../ui/components/hex_choice.dart';
 import '../../../ui/components/regi_dialog.dart';
 import '../../../ui/themes/regi_theme.dart';
+import '../../../ui/tokens/contrast.dart';
 import '../../../ui/tokens/regi_colors.dart';
 import '../../../ui/tokens/regi_palette.dart';
+import '../../../ui/tokens/regi_sprites.dart';
 import '../debug/api_outage.dart';
 import 'appearance_controller.dart';
 import '../../../l10n/l10n.dart';
@@ -42,19 +45,36 @@ class SettingsDialog extends ConsumerWidget {
               crossAxisCount: 2,
               mainAxisSpacing: 8,
               crossAxisSpacing: 8,
-              mainAxisExtent: 52,
+              mainAxisExtent: 92,
             ),
             children: [
               for (final variant in RegiVariant.values)
                 HexChoice(
                   label: variant.displayName,
                   selected: appearance.variant == variant,
-                  // La muestra es el borde del tema en el modo actual.
-                  leading: _Swatch(
+                  vertical: true,
+                  // El borde lleva el color del tema, aclarado lo justo para
+                  // verse sobre el fondo oscuro de la ventana.
+                  accent: lightenForContrast(
                     RegiTheme.forVariant(
                       variant,
                       Theme.of(context).brightness,
                     ).frame,
+                    RegiInk.panel,
+                  ),
+                  // El sprite del Regi; mientras carga, o sin red ni copia en
+                  // el dispositivo, la muestra del borde del tema en el modo
+                  // actual.
+                  leading: CachedSprite(
+                    url: RegiSprites.urlOf(variant),
+                    size: 40,
+                    cacheManager: ref.watch(imageCacheManagerProvider),
+                    fallback: _Swatch(
+                      RegiTheme.forVariant(
+                        variant,
+                        Theme.of(context).brightness,
+                      ).frame,
+                    ),
                   ),
                   onPressed: () => controller.selectVariant(variant),
                 ),
