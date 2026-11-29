@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../ui/components/reduced_motion.dart';
 import '../../../l10n/l10n.dart';
+import '../../../ui/components/haptic_tap.dart';
 
 class FavoriteButton extends ConsumerWidget {
   const FavoriteButton({super.key, required this.pokemonId, this.color});
@@ -20,12 +21,12 @@ class FavoriteButton extends ConsumerWidget {
           ? context.l10n.favoriteRemove
           : context.l10n.favoriteAdd,
       color: color,
-      onPressed: () {
+      onPressed: hapticTap(() {
         final favorites = ref.read(appDatabaseProvider).favoriteDao;
         isFavorite
             ? favorites.removeFavorite(pokemonId)
             : favorites.addFavorite(pokemonId);
-      },
+      }),
       icon: AnimatedSwitcher(
         duration: reducedMotion(context)
             ? Duration.zero

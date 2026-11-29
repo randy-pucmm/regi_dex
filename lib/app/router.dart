@@ -14,6 +14,11 @@ import 'app_shell.dart';
 import 'home_page.dart';
 import 'routes.dart';
 
+/// go_router 18 no reconoce el MaterialApp de Flutter y usa páginas sin
+/// transición, con las que además el Hero no se anima.
+Page<void> _page(GoRouterState state, Widget child) =>
+    MaterialPage<void>(key: state.pageKey, child: child);
+
 /// Router raíz: un shell común y Inicio como pantalla de entrada.
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
@@ -28,15 +33,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: AppRoutes.catalog,
-            builder: (context, state) => const CatalogPage(),
+            pageBuilder: (context, state) => _page(state, const CatalogPage()),
           ),
           GoRoute(
             path: AppRoutes.pokemonPattern,
-            // go_router 18 no reconoce el MaterialApp de Flutter y usa páginas
-            // sin transición, con las que el Hero no se anima.
-            pageBuilder: (context, state) => MaterialPage<void>(
-              key: state.pageKey,
-              child: PokemonDetailPage(
+            pageBuilder: (context, state) => _page(
+              state,
+              PokemonDetailPage(
                 id: int.parse(state.pathParameters['id']!),
                 preview: state.extra as Pokemon?,
               ),
@@ -44,7 +47,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: AppRoutes.favorites,
-            builder: (context, state) => const FavoritesPage(),
+            pageBuilder: (context, state) =>
+                _page(state, const FavoritesPage()),
           ),
           GoRoute(
             path: AppRoutes.teamBuilder,
@@ -71,7 +75,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: AppRoutes.trivia,
-            builder: (context, state) => const TriviaPage(),
+            pageBuilder: (context, state) => _page(state, const TriviaPage()),
           ),
         ],
       ),
