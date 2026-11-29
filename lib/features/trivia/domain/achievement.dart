@@ -2,17 +2,12 @@ import 'trivia.dart';
 
 /// Logros de la trivia (RF-TRV-04). El `name` se guarda en la base.
 enum Achievement {
-  firstGame('Primera partida', 'Termina una partida.'),
-  streak5('Racha de 5', 'Acierta 5 seguidas en una partida.'),
-  perfect('Partida perfecta', 'Acierta todas las preguntas de una partida.'),
-  regiExpert('Experto Regi', 'Acierta alguna vez a los 6 Regis.'),
-  speedster('Velocista', 'Responde en menos de 3 s de media en una partida.'),
-  marathon('Maratón', 'Termina 10 partidas.');
-
-  const Achievement(this.title, this.description);
-
-  final String title;
-  final String description;
+  firstGame,
+  streak5,
+  perfect,
+  regiExpert,
+  speedster,
+  marathon,
 }
 
 /// Regirock, Regice, Registeel, Regigigas, Regieleki y Regidrago.
