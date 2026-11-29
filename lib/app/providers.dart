@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/io_client.dart';
@@ -358,6 +359,20 @@ final shareTextProvider = Provider<Future<void> Function(String)>(
     await SharePlus.instance.share(ShareParams(text: text));
   },
 );
+
+/// Comparte un PNG con su texto. Las pruebas lo sobrescriben.
+final shareImageProvider =
+    Provider<Future<void> Function(Uint8List, String, String)>(
+      (ref) => (png, fileName, text) async {
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [XFile.fromData(png, mimeType: 'image/png')],
+            fileNameOverrides: [fileName],
+            text: text,
+          ),
+        );
+      },
+    );
 
 final typeChartProvider = StreamProvider<TypeChart>(
   (ref) => ref.watch(pokemonDetailRepositoryProvider).watchTypeChart(),

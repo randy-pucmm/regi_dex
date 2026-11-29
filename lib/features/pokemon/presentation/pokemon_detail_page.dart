@@ -16,6 +16,7 @@ import 'pokemon_matchups_section.dart';
 import 'pokemon_moves_section.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/title_case.dart';
+import 'pokemon_card.dart';
 
 class PokemonDetailPage extends ConsumerStatefulWidget {
   const PokemonDetailPage({super.key, required this.id, this.preview});
@@ -176,15 +177,13 @@ class _Detail extends ConsumerWidget {
             IconButton(
               tooltip: l10n.share,
               icon: const Icon(Icons.share),
-              onPressed: () {
-                final types = [
-                  for (final t in pokemon.types)
-                    _capitalize(l10n.pick(t.name, t.nameEs)),
-                ].join('/');
-                ref.read(shareTextProvider)(
-                  l10n.shareText(name, number, types),
-                );
-              },
+              onPressed: () => showPokemonCard(
+                context,
+                detail: detail,
+                name: name,
+                number: number,
+                imageUrl: image ?? artwork,
+              ),
             ),
           ],
         ),
