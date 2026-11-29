@@ -111,7 +111,7 @@ flutter run
 | `go_router` | Navegación | Implementado | Rutas declarativas: pantalla de Inicio con los destinos del rediseño y una carcasa común. |
 | `freezed` + `json_serializable` | Modelos | Planificado | Hoy las entidades, los DTOs y los estados sellados están escritos a mano. |
 | `share_plus` | Compartir | Implementado | Pokémon Card como imagen y texto Showdown. |
-| `flutter_localizations` + `intl` | i18n | Implementado | Textos es/en en ARB (`lib/l10n`); el idioma se elige en Ajustes. El Team Builder y «Acerca de» aún están solo en español (ADR-011). |
+| `flutter_localizations` + `intl` | i18n | Implementado | Textos es/en en ARB (`lib/l10n`); el idioma se elige en Ajustes. Cubre toda la app, incluido el Team Builder (ADR-011). |
 | `fl_chart` | UI | Planificado | Gráfico de estadísticas. |
 
 ## 5. Arquitectura
@@ -414,7 +414,7 @@ Aquí van completos los dos ADR que ya están implementados en el código del Av
 | ADR-008 | Champions Battle Data como fuente secundaria | Randy | Implementado |
 | ADR-009 | Sistema de diseño Regi sobre Material 3 | Rafael | Implementado |
 | ADR-010 | Simulador de caída de API e inspector de BD | Rafael | Planificado (RD-30) |
-| ADR-011 | Internacionalización con ARB (es/en) | Rafael | Aplicado (faltan el Team Builder y «Acerca de») |
+| ADR-011 | Internacionalización con ARB (es/en) | Rafael | Aplicado |
 
 Cambios posteriores a la redacción de los ADR (el texto completo sigue en el documento de arquitectura):
 

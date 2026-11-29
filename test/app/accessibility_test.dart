@@ -89,6 +89,7 @@ void main() {
         '/catalog',
         '/favorites',
         '/trivia',
+        '/team-builder',
         '/pokemon/1',
       ]) {
         router.go(route);
@@ -118,6 +119,12 @@ void main() {
       await tester.pumpAndSettle();
       await _check(tester, 'Estado de conexión');
       await tester.tapAt(const Offset(4, 736));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(es ? 'ACERCA DE' : 'ABOUT'));
+      await tester.pumpAndSettle();
+      await _check(tester, 'Acerca de');
+      Navigator.of(tester.element(find.byType(Dialog))).pop();
       await tester.pumpAndSettle();
 
       await tester.tap(find.text(es ? 'AJUSTES' : 'SETTINGS'));

@@ -6,6 +6,7 @@ import '../../../ui/components/hex_choice.dart';
 import '../../../ui/components/regi_dialog.dart';
 import '../../../ui/tokens/regi_colors.dart';
 import '../../team_builder/domain/champions_info.dart';
+import '../../../l10n/l10n.dart';
 
 /// «Acerca de»: qué es RegiDex y los créditos de todo lo que usa, incluida la
 /// atribución obligatoria de Champions Battle Data (RNF-API-02, RNF-LEG-02).
@@ -15,27 +16,23 @@ class AboutAppDialog extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final info = ref.watch(championsInfoProvider).value;
+    final l10n = context.l10n;
     final date = info == null
-        ? 'Aún no hay datos de Champions descargados.'
-        : 'Datos de Champions del ${formatDataDate(info.generatedAt)}.';
+        ? l10n.aboutNoChampions
+        : l10n.aboutChampionsDate(formatDataDate(info.generatedAt));
     return RegiDialog(
-      title: 'Acerca de',
+      title: l10n.aboutButton,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 16,
         children: [
-          const _Section(
+          _Section(
             title: 'RegiDex',
-            lines: [
-              'Enciclopedia Pokémon con Pokédex offline-first, trivia y un '
-                  'creador de equipos para Pokémon Champions.',
-              'Proyecto académico sin fines de lucro de Randy A. Germosén y '
-                  'Rafael J. Ramírez.',
-            ],
+            lines: [l10n.aboutSummary, l10n.aboutAuthors],
           ),
           _Section(
-            title: 'Datos',
-            lines: const ['Datos de Pokémon: PokéAPI (https://pokeapi.co).'],
+            title: l10n.aboutData,
+            lines: [l10n.aboutPokeApi],
             extra: [
               Semantics(
                 container: true,
@@ -54,26 +51,13 @@ class AboutAppDialog extends ConsumerWidget {
               ),
             ],
           ),
-          const _Section(
-            title: 'Imágenes y tipografías',
-            lines: [
-              'Sprites de Pokémon, Regis y objetos: repositorio de sprites de '
-                  'PokéAPI.',
-              'Iconos de los tipos: «Pokémon type icons», de audreyeyeyeye '
-                  '(uso libre).',
-              'Tipografías Chakra Petch y Figtree, con licencia SIL OFL.',
-            ],
+          _Section(
+            title: l10n.aboutAssets,
+            lines: [l10n.aboutSprites, l10n.aboutTypeIcons, l10n.aboutFonts],
           ),
-          const _Section(
-            title: 'Aviso',
-            lines: [
-              'Pokémon y sus nombres son marcas de Nintendo, Game Freak y '
-                  'Creatures Inc. RegiDex no está afiliada ni respaldada por '
-                  'ellos.',
-            ],
-          ),
+          _Section(title: l10n.aboutNotice, lines: [l10n.aboutTrademarks]),
           HexChoice(
-            label: 'Cerrar',
+            label: l10n.close,
             onPressed: () => Navigator.of(context).pop(),
           ),
         ],
