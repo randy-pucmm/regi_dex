@@ -111,6 +111,7 @@ class _Summary extends ConsumerWidget {
         spacing: 10,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 12,
             children: [
               cell(
