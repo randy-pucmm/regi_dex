@@ -110,7 +110,9 @@ flutter run
 | `cached_network_image` + `flutter_cache_manager` | Imágenes | Implementado | Caché de disco LRU acotada; las imágenes no van a la BD (ADR-004). |
 | `go_router` | Navegación | Implementado | Rutas declarativas: pantalla de Inicio con los destinos del rediseño y una carcasa común. |
 | `freezed` + `json_serializable` | Modelos | Planificado | Hoy las entidades, los DTOs y los estados sellados están escritos a mano. |
-| `fl_chart` · `share_plus` · `intl` | UI | Planificado | Gráfico de estadísticas, tarjeta compartible e internacionalización es/en (ADR-011). |
+| `share_plus` | Compartir | Implementado | Pokémon Card como imagen y texto Showdown. |
+| `flutter_localizations` + `intl` | i18n | Implementado | Textos es/en en ARB (`lib/l10n`); el idioma se elige en Ajustes. El Team Builder aún está solo en español (ADR-011). |
+| `fl_chart` | UI | Planificado | Gráfico de estadísticas. |
 
 ## 5. Arquitectura
 
@@ -149,7 +151,7 @@ lib/
 │   │   ├── domain/            # Pokemon, PokemonQuery, PokemonRepository y los casos de uso WatchPokemon y RefreshCatalog
 │   │   ├── data/              # CatalogSync, fuente remota, DTOs, mapeo a filas, content_hash y repositorio
 │   │   └── presentation/      # catalog_page, catalog_state (estados sellados) y pokemon_tile
-│   ├── settings/              # ventana de Ajustes: tema y modo
+│   ├── settings/              # ventana de Ajustes: tema, modo e idioma
 │   └── favorites · trivia · team_builder   # favoritos, trivia y team_builder listos
 ├── ui/                        # sistema de diseño Regi: tokens, temas, carcasa Pokédex, LED, chips y barras
 └── l10n/                      # app_es.arb · app_en.arb (planificado)
@@ -350,7 +352,7 @@ El estado del servicio se decide con un **health-check real contra PokéAPI**, n
 | Team Builder Champions | Datos de [Pokémon Champions Battle Data](https://championsbattledata.com/api_guide) con caché de 24 h; validación de SP (≤ 32 por stat, ≤ 66 en total); exportación a Showdown. |
 | Búsqueda por número | Además del nombre, acepta el número de la Pokédex Nacional. |
 | Filtro por grupo huevo | Combinable con tipo, generación y habilidad. |
-| Pokémon Card | Tarjeta compartible como imagen. |
+| Pokémon Card | El botón de compartir del detalle genera una tarjeta con el tema activo y la envía como PNG; funciona sin conexión. |
 
 ### Logros de la trivia
 
@@ -366,6 +368,18 @@ Se guardan en la tabla `achievement` y se ven al terminar una partida, junto al 
 | Maratón | Al terminar 10 partidas. |
 
 ![Temas Regi](docs/assets/MR02_temas_regi.png)
+
+### Accesibilidad (RNF-ACC)
+
+| Requisito | Cómo se cumple | Evidencia |
+|---|---|---|
+| 01 · Semántica | Etiquetas en botones, imágenes, tipos, estadísticas y el LED; el resultado de la trivia se anuncia solo. | `accessibility_test.dart` (todo lo tocable tiene etiqueta) |
+| 02 · Contraste AA | Tokens por tema y modo. | `theme_contrast_test.dart` (12 combinaciones) |
+| 03 · Objetivos de 48 dp | Mínimo fijado en los componentes. | `accessibility_test.dart` |
+| 04 · Texto al 200 % | Las pantallas se desplazan en lugar de desbordar. | `accessibility_test.dart`, en español e inglés |
+| 05 · No solo color | LED con ojos y glifos propios por estado; las opciones elegidas llevan «✓». | Pruebas de `test/ui/components` |
+
+El Team Builder tiene sus propias pruebas al 200 %. Falta la revisión manual con TalkBack en un dispositivo.
 
 ## 13. Limitaciones conocidas
 
@@ -393,7 +407,7 @@ Aquí van completos los dos ADR que ya están implementados en el código del Av
 | ADR-008 | Champions Battle Data como fuente secundaria | Randy | Implementado |
 | ADR-009 | Sistema de diseño Regi sobre Material 3 | Rafael | Implementado |
 | ADR-010 | Simulador de caída de API e inspector de BD | Rafael | Planificado (RD-30) |
-| ADR-011 | Internacionalización con ARB (es/en) | Rafael | Planificado (RD-33) |
+| ADR-011 | Internacionalización con ARB (es/en) | Rafael | Aplicado (falta el Team Builder) |
 
 ### ADR-001 · Drift (SQLite) como fuente de verdad observable
 
