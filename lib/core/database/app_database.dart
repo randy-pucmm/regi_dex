@@ -9,6 +9,7 @@ import 'daos/preference_dao.dart';
 import 'daos/reference_dao.dart';
 import 'daos/sync_metadata_dao.dart';
 import 'daos/team_dao.dart';
+import 'daos/trivia_dao.dart';
 import 'tables/catalog_tables.dart';
 import 'tables/champions_tables.dart';
 import 'tables/reference_tables.dart';
@@ -49,6 +50,9 @@ part 'app_database.g.dart';
     Teams,
     TeamMembers,
     TeamMemberMoves,
+    TriviaResults,
+    TriviaAnswers,
+    Achievements,
   ],
   daos: [
     CatalogDao,
@@ -59,6 +63,7 @@ part 'app_database.g.dart';
     SyncMetadataDao,
     ApiCallLogDao,
     TeamDao,
+    TriviaDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -68,7 +73,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'regidex'));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -111,6 +116,12 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(teams);
         await m.createTable(teamMembers);
         await m.createTable(teamMemberMoves);
+      }
+      if (from < 6) {
+        // v6 (RD-31, RD-32): partidas y logros de la trivia.
+        await m.createTable(triviaResults);
+        await m.createTable(triviaAnswers);
+        await m.createTable(achievements);
       }
     },
     beforeOpen: (details) async {

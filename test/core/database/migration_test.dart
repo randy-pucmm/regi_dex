@@ -10,7 +10,7 @@ void main() {
   setUpAll(() => verifier = SchemaVerifier(GeneratedHelper()));
 
   test(
-    'de v1 a v5 el esquema queda igual al actual y conserva los datos',
+    'de v1 a v6 el esquema queda igual al actual y conserva los datos',
     () async {
       final schema = await verifier.schemaAt(1);
       schema.rawDatabase
@@ -26,7 +26,7 @@ void main() {
         );
 
       final db = AppDatabase(schema.newConnection());
-      await verifier.migrateAndValidate(db, 5);
+      await verifier.migrateAndValidate(db, 6);
 
       final row = await db.catalogDao.getPokemon(1);
       expect(row?.name, 'bulbasaur');
@@ -38,7 +38,7 @@ void main() {
     },
   );
 
-  test('de v2 a v5 pide de nuevo los detalles guardados', () async {
+  test('de v2 a v6 pide de nuevo los detalles guardados', () async {
     final schema = await verifier.schemaAt(2);
     schema.rawDatabase
       ..execute("INSERT INTO generation (id, name) VALUES (1, 'generation-i')")
@@ -51,7 +51,7 @@ void main() {
       );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 5);
+    await verifier.migrateAndValidate(db, 6);
 
     final row = await db.catalogDao.getPokemon(1);
     expect(row?.detailSyncedAt, isNull);
@@ -59,7 +59,7 @@ void main() {
     await db.close();
   });
 
-  test('de v3 a v5 crea las tablas de Champions y de equipos vacías y conserva lo anterior', () async {
+  test('de v3 a v6 crea las tablas de Champions y de equipos vacías y conserva lo anterior', () async {
     final schema = await verifier.schemaAt(3);
     schema.rawDatabase
       ..execute("INSERT INTO generation (id, name) VALUES (1, 'generation-i')")
@@ -72,7 +72,7 @@ void main() {
       );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 5);
+    await verifier.migrateAndValidate(db, 6);
 
     expect((await db.catalogDao.getPokemon(1))?.name, 'bulbasaur');
     expect(await db.championsDao.getMeta(), isNull);
@@ -83,7 +83,7 @@ void main() {
   });
 
   test(
-    'de v4 a v5 crea las tablas de equipos y conserva la caché de Champions',
+    'de v4 a v6 crea las tablas de equipos y conserva la caché de Champions',
     () async {
       final schema = await verifier.schemaAt(4);
       schema.rawDatabase.execute(
@@ -92,7 +92,7 @@ void main() {
       );
 
       final db = AppDatabase(schema.newConnection());
-      await verifier.migrateAndValidate(db, 5);
+      await verifier.migrateAndValidate(db, 6);
 
       expect((await db.championsDao.getMeta())?.dataVersion, 'v1');
       expect(await db.teamDao.getMembers(), isEmpty);
@@ -100,4 +100,20 @@ void main() {
       await db.close();
     },
   );
+
+  test('de v5 a v6 crea las tablas de partidas y logros vacías y conserva los equipos', () async {
+    final schema = await verifier.schemaAt(5);
+    schema.rawDatabase.execute(
+      'INSERT INTO team (name, format, regulation, updated_at) '
+      "VALUES ('Mío', 'Singles', 'm-a', 1762164000)",
+    );
+
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 6);
+
+    expect(await db.teamDao.getTeam(1), isNotNull);
+    expect(await db.select(db.triviaResults).get(), isEmpty);
+    expect(await db.select(db.achievements).get(), isEmpty);
+    await db.close();
+  });
 }

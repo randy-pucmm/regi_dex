@@ -29,3 +29,45 @@ class UserPreferences extends Table {
   @override
   Set<Column> get primaryKey => {key};
 }
+
+/// Partida de trivia terminada.
+@DataClassName('TriviaResultRow')
+class TriviaResults extends Table {
+  @override
+  String get tableName => 'trivia_result';
+
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get score => integer()();
+  IntColumn get correctAnswers => integer()();
+  IntColumn get totalQuestions => integer()();
+  IntColumn get durationMs => integer()();
+  TextColumn get locale => text()();
+  DateTimeColumn get playedAt => dateTime()();
+}
+
+/// Respuesta de una partida. `pokemonId` es solo un id de PokéAPI, no una FK.
+@DataClassName('TriviaAnswerRow')
+class TriviaAnswers extends Table {
+  @override
+  String get tableName => 'trivia_answer';
+
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get triviaResultId =>
+      integer().references(TriviaResults, #id, onDelete: KeyAction.cascade)();
+  IntColumn get pokemonId => integer()();
+  BoolColumn get correct => boolean()();
+  IntColumn get timeMs => integer()();
+}
+
+/// Logro desbloqueado. `code` es el `name` de `Achievement`.
+@DataClassName('AchievementRow')
+class Achievements extends Table {
+  @override
+  String get tableName => 'achievement';
+
+  TextColumn get code => text()();
+  DateTimeColumn get unlockedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {code};
+}
