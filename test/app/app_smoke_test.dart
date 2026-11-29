@@ -1,11 +1,17 @@
 import 'dart:async';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:regi_dex/app/app.dart';
 import 'package:regi_dex/app/favorite_pins.dart';
 import 'package:regi_dex/app/providers.dart';
+import 'package:regi_dex/app/static_image_auto_sync.dart';
+import 'package:regi_dex/app/image_providers.dart';
+
+import '../helpers/fake_image_cache.dart';
+
 import 'package:regi_dex/app/router.dart';
 import 'package:regi_dex/app/shell_status.dart';
 import 'package:regi_dex/core/connectivity/service_status.dart';
@@ -28,6 +34,7 @@ import 'package:regi_dex/ui/components/status_led.dart';
 import 'package:regi_dex/ui/themes/regi_theme.dart';
 import 'package:regi_dex/ui/tokens/led_state.dart';
 import 'package:regi_dex/ui/tokens/regi_palette.dart';
+import 'package:regi_dex/ui/tokens/regi_sprites.dart';
 
 import '../core/connectivity/connectivity_fakes.dart';
 import '../core/database/database_test_helpers.dart';
@@ -82,6 +89,8 @@ Future<void> _pumpApp(
         healthCheckerProvider.overrideWithValue(health ?? FakeHealthChecker()),
         appDatabaseProvider.overrideWithValue(db),
         favoritePinsProvider.overrideWithValue(null),
+        imageCacheManagerProvider.overrideWithValue(FakeImageCache()),
+        staticImageAutoSyncProvider.overrideWithValue(null),
         favoriteIdsProvider.overrideWith((ref) => Stream.value(const {})),
         syncMetadataStreamProvider.overrideWithValue(
           const Stream<List<SyncMetadataRow>>.empty(),
@@ -261,6 +270,29 @@ void main() {
     expect(_checkIn('CLARO'), findsOneWidget);
     expect(find.byIcon(Icons.check), findsNWidgets(2));
     expect(find.text('OSCURO'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Ajustes muestra el sprite de cada Regi en su tema', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    await tester.tap(_hubButton('Ajustes'));
+    await tester.pumpAndSettle();
+
+    for (final variant in RegiVariant.values) {
+      final image = tester.widget<CachedNetworkImage>(
+        find.descendant(
+          of: find.widgetWithText(HexChoice, variant.displayName.toUpperCase()),
+          matching: find.byType(CachedNetworkImage),
+        ),
+      );
+      expect(
+        image.imageUrl,
+        RegiSprites.urlOf(variant),
+        reason: variant.displayName,
+      );
+    }
     expect(tester.takeException(), isNull);
   });
 

@@ -8,6 +8,11 @@ import 'package:regi_dex/app/app.dart';
 import 'package:regi_dex/app/catalog_auto_sync.dart';
 import 'package:regi_dex/app/favorite_pins.dart';
 import 'package:regi_dex/app/providers.dart';
+import 'package:regi_dex/app/static_image_auto_sync.dart';
+import 'package:regi_dex/app/image_providers.dart';
+
+import '../helpers/fake_image_cache.dart';
+
 import 'package:regi_dex/app/shell_status.dart';
 import 'package:regi_dex/core/connectivity/service_status.dart';
 import 'package:regi_dex/core/database/app_database.dart';
@@ -164,6 +169,8 @@ void main() {
           overrides: [
             appDatabaseProvider.overrideWithValue(db),
             favoritePinsProvider.overrideWithValue(null),
+            imageCacheManagerProvider.overrideWithValue(FakeImageCache()),
+            staticImageAutoSyncProvider.overrideWithValue(null),
             networkSourceProvider.overrideWithValue(
               FakeNetworkSource(NetworkKind.none),
             ),

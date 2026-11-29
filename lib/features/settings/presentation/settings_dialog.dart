@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/image_providers.dart';
+import '../../../ui/components/cached_sprite.dart';
 import '../../../ui/components/hex_choice.dart';
 import '../../../ui/components/regi_dialog.dart';
 import '../../../ui/themes/regi_theme.dart';
 import '../../../ui/tokens/regi_colors.dart';
 import '../../../ui/tokens/regi_palette.dart';
+import '../../../ui/tokens/regi_sprites.dart';
 import 'appearance_controller.dart';
 
 /// Ajustes en una ventana bajo la cabecera, para ver el cambio de tema en vivo.
@@ -34,23 +37,31 @@ class SettingsDialog extends ConsumerWidget {
             shrinkWrap: true,
             padding: EdgeInsets.zero,
             physics: const NeverScrollableScrollPhysics(),
+            // Una sola columna: con el sprite de cada Regi a su lado, el
+            // nombre y el «✓» no caben en media ventana sin encogerse.
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
+              crossAxisCount: 1,
               mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-              mainAxisExtent: 52,
+              mainAxisExtent: 56,
             ),
             children: [
               for (final variant in RegiVariant.values)
                 HexChoice(
                   label: variant.displayName,
                   selected: appearance.variant == variant,
-                  // La muestra es el borde del tema en el modo actual.
-                  leading: _Swatch(
-                    RegiTheme.forVariant(
-                      variant,
-                      Theme.of(context).brightness,
-                    ).frame,
+                  // El sprite del Regi; mientras carga, o sin red ni copia en
+                  // el dispositivo, la muestra del borde del tema en el modo
+                  // actual.
+                  leading: CachedSprite(
+                    url: RegiSprites.urlOf(variant),
+                    size: 40,
+                    cacheManager: ref.watch(imageCacheManagerProvider),
+                    fallback: _Swatch(
+                      RegiTheme.forVariant(
+                        variant,
+                        Theme.of(context).brightness,
+                      ).frame,
+                    ),
                   ),
                   onPressed: () => controller.selectVariant(variant),
                 ),
