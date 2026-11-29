@@ -7,6 +7,7 @@ import '../../../app/providers.dart';
 import '../../../ui/components/pokemon_image.dart';
 import '../../../ui/components/stat_bar.dart';
 import '../../../ui/components/type_chip.dart';
+import '../../../ui/themes/regi_theme.dart';
 import '../../../ui/tokens/regi_colors.dart';
 import '../../favorites/presentation/favorite_button.dart';
 import '../domain/pokemon.dart';
@@ -300,7 +301,17 @@ class _Forms extends StatelessWidget {
     builder: (context, menu, _) => ChoiceChip(
       label: Row(
         mainAxisSize: MainAxisSize.min,
-        children: [Text(label), const Icon(Icons.arrow_drop_down, size: 18)],
+        children: [
+          Text(label),
+          // El icono no toma el color de la etiqueta del chip.
+          Icon(
+            Icons.arrow_drop_down,
+            size: 18,
+            color: selected
+                ? RegiTheme.of(context).screen
+                : RegiTheme.of(context).onScreen,
+          ),
+        ],
       ),
       selected: selected,
       showCheckmark: false,
