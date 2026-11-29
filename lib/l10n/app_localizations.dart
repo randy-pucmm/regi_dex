@@ -857,7 +857,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchLabel.
   ///
   /// In es, this message translates to:
-  /// **'Buscar por nombre o número'**
+  /// **'Nombre o número'**
   String get searchLabel;
 
   /// No description provided for @searchHint.
@@ -1333,6 +1333,912 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Termina 10 partidas.'**
   String get achievementMarathonText;
+
+  /// No description provided for @aboutNoChampions.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no hay datos de Champions descargados.'**
+  String get aboutNoChampions;
+
+  /// No description provided for @aboutChampionsDate.
+  ///
+  /// In es, this message translates to:
+  /// **'Datos de Champions del {date}.'**
+  String aboutChampionsDate(String date);
+
+  /// No description provided for @aboutSummary.
+  ///
+  /// In es, this message translates to:
+  /// **'Enciclopedia Pokémon con Pokédex offline-first, trivia y un creador de equipos para Pokémon Champions.'**
+  String get aboutSummary;
+
+  /// No description provided for @aboutAuthors.
+  ///
+  /// In es, this message translates to:
+  /// **'Proyecto académico sin fines de lucro de Randy A. Germosén y Rafael J. Ramírez.'**
+  String get aboutAuthors;
+
+  /// No description provided for @aboutData.
+  ///
+  /// In es, this message translates to:
+  /// **'Datos'**
+  String get aboutData;
+
+  /// No description provided for @aboutPokeApi.
+  ///
+  /// In es, this message translates to:
+  /// **'Datos de Pokémon: PokéAPI (https://pokeapi.co).'**
+  String get aboutPokeApi;
+
+  /// No description provided for @aboutAssets.
+  ///
+  /// In es, this message translates to:
+  /// **'Imágenes y tipografías'**
+  String get aboutAssets;
+
+  /// No description provided for @aboutSprites.
+  ///
+  /// In es, this message translates to:
+  /// **'Sprites de Pokémon, Regis y objetos: repositorio de sprites de PokéAPI.'**
+  String get aboutSprites;
+
+  /// No description provided for @aboutTypeIcons.
+  ///
+  /// In es, this message translates to:
+  /// **'Iconos de los tipos: «Pokémon type icons», de audreyeyeyeye (uso libre).'**
+  String get aboutTypeIcons;
+
+  /// No description provided for @aboutFonts.
+  ///
+  /// In es, this message translates to:
+  /// **'Tipografías Chakra Petch y Figtree, con licencia SIL OFL.'**
+  String get aboutFonts;
+
+  /// No description provided for @aboutNotice.
+  ///
+  /// In es, this message translates to:
+  /// **'Aviso'**
+  String get aboutNotice;
+
+  /// No description provided for @aboutTrademarks.
+  ///
+  /// In es, this message translates to:
+  /// **'Pokémon y sus nombres son marcas de Nintendo, Game Freak y Creatures Inc. RegiDex no está afiliada ni respaldada por ellos.'**
+  String get aboutTrademarks;
+
+  /// No description provided for @formatSingles.
+  ///
+  /// In es, this message translates to:
+  /// **'Singles'**
+  String get formatSingles;
+
+  /// No description provided for @formatDoubles.
+  ///
+  /// In es, this message translates to:
+  /// **'Dobles'**
+  String get formatDoubles;
+
+  /// No description provided for @filterAll.
+  ///
+  /// In es, this message translates to:
+  /// **'Todos'**
+  String get filterAll;
+
+  /// No description provided for @cancel.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelar'**
+  String get cancel;
+
+  /// No description provided for @teamUntitled.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin nombre'**
+  String get teamUntitled;
+
+  /// No description provided for @teamDelete.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar'**
+  String get teamDelete;
+
+  /// No description provided for @teamDeleteTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar equipo'**
+  String get teamDeleteTitle;
+
+  /// No description provided for @teamDeleteConfirm.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Eliminar «{name}»? No se puede deshacer.'**
+  String teamDeleteConfirm(String name);
+
+  /// No description provided for @championsDownloading.
+  ///
+  /// In es, this message translates to:
+  /// **'Descargando los datos de Champions…'**
+  String get championsDownloading;
+
+  /// No description provided for @championsUnavailable.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay datos de Champions guardados y no se pudieron descargar. Conéctate para poder armar equipos.'**
+  String get championsUnavailable;
+
+  /// No description provided for @championsNone.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no hay datos de Champions.'**
+  String get championsNone;
+
+  /// No description provided for @championsStale.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron actualizar los datos de Champions; se usan los guardados.'**
+  String get championsStale;
+
+  /// No description provided for @teamCreate.
+  ///
+  /// In es, this message translates to:
+  /// **'Crear'**
+  String get teamCreate;
+
+  /// No description provided for @teamImport.
+  ///
+  /// In es, this message translates to:
+  /// **'Importar'**
+  String get teamImport;
+
+  /// No description provided for @teamsEmpty.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no tienes equipos. Toca «Crear» en la barra inferior para armar uno, o «Importar» para pegar uno de Showdown.'**
+  String get teamsEmpty;
+
+  /// No description provided for @teamsEmptyFormat.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay equipos de este formato.'**
+  String get teamsEmptyFormat;
+
+  /// No description provided for @teamNew.
+  ///
+  /// In es, this message translates to:
+  /// **'Nuevo equipo'**
+  String get teamNew;
+
+  /// No description provided for @teamNewQuestion.
+  ///
+  /// In es, this message translates to:
+  /// **'¿En qué formato lo vas a usar?'**
+  String get teamNewQuestion;
+
+  /// No description provided for @teamSummary.
+  ///
+  /// In es, this message translates to:
+  /// **'{format} · {count} de {max} Pokémon'**
+  String teamSummary(String format, int count, int max);
+
+  /// No description provided for @teamActions.
+  ///
+  /// In es, this message translates to:
+  /// **'Acciones de {name}'**
+  String teamActions(String name);
+
+  /// No description provided for @teamDuplicate.
+  ///
+  /// In es, this message translates to:
+  /// **'Duplicar'**
+  String get teamDuplicate;
+
+  /// No description provided for @teamExport.
+  ///
+  /// In es, this message translates to:
+  /// **'Exportar'**
+  String get teamExport;
+
+  /// No description provided for @teamCopySuffix.
+  ///
+  /// In es, this message translates to:
+  /// **'copia'**
+  String get teamCopySuffix;
+
+  /// No description provided for @teamNotFound.
+  ///
+  /// In es, this message translates to:
+  /// **'No se encontró el equipo.'**
+  String get teamNotFound;
+
+  /// No description provided for @teamAdd.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar'**
+  String get teamAdd;
+
+  /// No description provided for @teamSave.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar'**
+  String get teamSave;
+
+  /// No description provided for @teamEdit.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar'**
+  String get teamEdit;
+
+  /// No description provided for @teamMembers.
+  ///
+  /// In es, this message translates to:
+  /// **'Miembros ({count} de {max})'**
+  String teamMembers(int count, int max);
+
+  /// No description provided for @teamUnsaved.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin guardar'**
+  String get teamUnsaved;
+
+  /// No description provided for @teamSaved.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardado'**
+  String get teamSaved;
+
+  /// No description provided for @teamNoMembers.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no hay Pokémon en este equipo. Usa «Agregar» para sumar el primero.'**
+  String get teamNoMembers;
+
+  /// No description provided for @noItem.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin objeto'**
+  String get noItem;
+
+  /// No description provided for @noAbility.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin habilidad'**
+  String get noAbility;
+
+  /// No description provided for @problemCount.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{1 problema} other{{count} problemas}}'**
+  String problemCount(int count);
+
+  /// No description provided for @memberSemantics.
+  ///
+  /// In es, this message translates to:
+  /// **'Miembro {slot}, {name}. {subtitle}'**
+  String memberSemantics(int slot, String name, String subtitle);
+
+  /// No description provided for @removeMember.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar a {name}'**
+  String removeMember(String name);
+
+  /// No description provided for @teamEditTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar equipo'**
+  String get teamEditTitle;
+
+  /// No description provided for @teamName.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre del equipo'**
+  String get teamName;
+
+  /// No description provided for @teamFormatField.
+  ///
+  /// In es, this message translates to:
+  /// **'Formato del equipo'**
+  String get teamFormatField;
+
+  /// No description provided for @accept.
+  ///
+  /// In es, this message translates to:
+  /// **'Aceptar'**
+  String get accept;
+
+  /// No description provided for @teamProblems.
+  ///
+  /// In es, this message translates to:
+  /// **'Problemas del equipo'**
+  String get teamProblems;
+
+  /// No description provided for @fixBeforeSave.
+  ///
+  /// In es, this message translates to:
+  /// **'Corrige esto para poder guardar el equipo:'**
+  String get fixBeforeSave;
+
+  /// No description provided for @fixBeforeExport.
+  ///
+  /// In es, this message translates to:
+  /// **'Corrige esto para poder exportar el equipo:'**
+  String get fixBeforeExport;
+
+  /// No description provided for @understood.
+  ///
+  /// In es, this message translates to:
+  /// **'Entendido'**
+  String get understood;
+
+  /// No description provided for @unsavedTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambios sin guardar'**
+  String get unsavedTitle;
+
+  /// No description provided for @unsavedBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Si sales ahora, se pierden los cambios de este equipo.'**
+  String get unsavedBody;
+
+  /// No description provided for @discardChanges.
+  ///
+  /// In es, this message translates to:
+  /// **'Descartar cambios'**
+  String get discardChanges;
+
+  /// No description provided for @keepEditing.
+  ///
+  /// In es, this message translates to:
+  /// **'Seguir editando'**
+  String get keepEditing;
+
+  /// No description provided for @train.
+  ///
+  /// In es, this message translates to:
+  /// **'Entrenar'**
+  String get train;
+
+  /// No description provided for @item.
+  ///
+  /// In es, this message translates to:
+  /// **'Objeto'**
+  String get item;
+
+  /// No description provided for @ability.
+  ///
+  /// In es, this message translates to:
+  /// **'Habilidad'**
+  String get ability;
+
+  /// No description provided for @nature.
+  ///
+  /// In es, this message translates to:
+  /// **'Naturaleza'**
+  String get nature;
+
+  /// No description provided for @natureEffect.
+  ///
+  /// In es, this message translates to:
+  /// **'Efecto'**
+  String get natureEffect;
+
+  /// No description provided for @natureNeutral.
+  ///
+  /// In es, this message translates to:
+  /// **'Neutra'**
+  String get natureNeutral;
+
+  /// No description provided for @spPlusNature.
+  ///
+  /// In es, this message translates to:
+  /// **'SP + naturaleza'**
+  String get spPlusNature;
+
+  /// No description provided for @spRemaining.
+  ///
+  /// In es, this message translates to:
+  /// **'SP restantes: {remaining} de {total}'**
+  String spRemaining(int remaining, int total);
+
+  /// No description provided for @shinySpoken.
+  ///
+  /// In es, this message translates to:
+  /// **'variocolor'**
+  String get shinySpoken;
+
+  /// No description provided for @memberTypes.
+  ///
+  /// In es, this message translates to:
+  /// **'tipo {types}'**
+  String memberTypes(String types);
+
+  /// No description provided for @genderMale.
+  ///
+  /// In es, this message translates to:
+  /// **'Macho'**
+  String get genderMale;
+
+  /// No description provided for @genderFemale.
+  ///
+  /// In es, this message translates to:
+  /// **'Hembra'**
+  String get genderFemale;
+
+  /// No description provided for @genderNone.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin definir'**
+  String get genderNone;
+
+  /// No description provided for @gender.
+  ///
+  /// In es, this message translates to:
+  /// **'Género'**
+  String get gender;
+
+  /// No description provided for @nickname.
+  ///
+  /// In es, this message translates to:
+  /// **'Apodo'**
+  String get nickname;
+
+  /// No description provided for @nicknameHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Déjalo vacío para usar el nombre de la especie.'**
+  String get nicknameHelp;
+
+  /// No description provided for @nicknameClear.
+  ///
+  /// In es, this message translates to:
+  /// **'Borrar el apodo'**
+  String get nicknameClear;
+
+  /// No description provided for @shinyToggle.
+  ///
+  /// In es, this message translates to:
+  /// **'Variocolor (shiny)'**
+  String get shinyToggle;
+
+  /// No description provided for @memberNotFound.
+  ///
+  /// In es, this message translates to:
+  /// **'No se encontró este miembro del equipo.'**
+  String get memberNotFound;
+
+  /// No description provided for @usageOffline.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin conexión: aún no hay sugerencias de uso para este Pokémon.'**
+  String get usageOffline;
+
+  /// No description provided for @usageSpoken.
+  ///
+  /// In es, this message translates to:
+  /// **'uso {percent}'**
+  String usageSpoken(String percent);
+
+  /// No description provided for @chosen.
+  ///
+  /// In es, this message translates to:
+  /// **'elegido'**
+  String get chosen;
+
+  /// No description provided for @countOf.
+  ///
+  /// In es, this message translates to:
+  /// **'{count} de {total}'**
+  String countOf(int count, int total);
+
+  /// No description provided for @statPoints.
+  ///
+  /// In es, this message translates to:
+  /// **'Puntos de estadística'**
+  String get statPoints;
+
+  /// No description provided for @pointsLeft.
+  ///
+  /// In es, this message translates to:
+  /// **'Quedan {remaining} de {total}'**
+  String pointsLeft(int remaining, int total);
+
+  /// No description provided for @hiddenAbilityLong.
+  ///
+  /// In es, this message translates to:
+  /// **'Habilidad oculta'**
+  String get hiddenAbilityLong;
+
+  /// No description provided for @useTyped.
+  ///
+  /// In es, this message translates to:
+  /// **'Usar «{item}»'**
+  String useTyped(String item);
+
+  /// No description provided for @searchItem.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar o escribir un objeto'**
+  String get searchItem;
+
+  /// No description provided for @movesHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Toca una casilla para elegir un movimiento. Mantén pulsado uno para ver su información.'**
+  String get movesHelp;
+
+  /// No description provided for @learnableUnknown.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no se conocen los movimientos que aprende este Pokémon.'**
+  String get learnableUnknown;
+
+  /// No description provided for @noSp.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin SP'**
+  String get noSp;
+
+  /// No description provided for @statsHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Quedan {remaining} de {total} SP (máximo {perStat} por estadística). Toca una estadística para repartirle SP.'**
+  String statsHelp(int remaining, int total, int perStat);
+
+  /// No description provided for @statTapHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Toca para repartir SP'**
+  String get statTapHint;
+
+  /// No description provided for @popularSpreads.
+  ///
+  /// In es, this message translates to:
+  /// **'Repartos populares'**
+  String get popularSpreads;
+
+  /// No description provided for @movePriority.
+  ///
+  /// In es, this message translates to:
+  /// **'Prioridad'**
+  String get movePriority;
+
+  /// No description provided for @movePowerLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Potencia'**
+  String get movePowerLabel;
+
+  /// No description provided for @moveAccuracyLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Precisión'**
+  String get moveAccuracyLabel;
+
+  /// No description provided for @moveCategoryLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Categoría'**
+  String get moveCategoryLabel;
+
+  /// No description provided for @searchMove.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar movimiento'**
+  String get searchMove;
+
+  /// No description provided for @movesByUsage.
+  ///
+  /// In es, this message translates to:
+  /// **'Los más usados primero. Mantén pulsado para ver su información.'**
+  String get movesByUsage;
+
+  /// No description provided for @remove.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar'**
+  String get remove;
+
+  /// No description provided for @noMoveMatch.
+  ///
+  /// In es, this message translates to:
+  /// **'Ningún movimiento coincide.'**
+  String get noMoveMatch;
+
+  /// No description provided for @searchPokemon.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar Pokémon'**
+  String get searchPokemon;
+
+  /// No description provided for @noPokemonMatch.
+  ///
+  /// In es, this message translates to:
+  /// **'Ningún Pokémon coincide.'**
+  String get noPokemonMatch;
+
+  /// No description provided for @natureUp.
+  ///
+  /// In es, this message translates to:
+  /// **' (sube un 10 %)'**
+  String get natureUp;
+
+  /// No description provided for @natureDown.
+  ///
+  /// In es, this message translates to:
+  /// **' (baja un 10 %)'**
+  String get natureDown;
+
+  /// No description provided for @statFinal.
+  ///
+  /// In es, this message translates to:
+  /// **'Final'**
+  String get statFinal;
+
+  /// No description provided for @spSemantics.
+  ///
+  /// In es, this message translates to:
+  /// **'Quedan {remaining} SP de {total}. Máximo {perStat} por estadística.'**
+  String spSemantics(int remaining, int total, int perStat);
+
+  /// No description provided for @spLeftShort.
+  ///
+  /// In es, this message translates to:
+  /// **'Quedan {remaining} de {total} SP (máximo {perStat} por estadística)'**
+  String spLeftShort(int remaining, int total, int perStat);
+
+  /// No description provided for @removeSp.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar 1 SP de {stat}'**
+  String removeSp(String stat);
+
+  /// No description provided for @addSp.
+  ///
+  /// In es, this message translates to:
+  /// **'Añadir 1 SP a {stat}'**
+  String addSp(String stat);
+
+  /// No description provided for @moveEmpty.
+  ///
+  /// In es, this message translates to:
+  /// **'Vacío'**
+  String get moveEmpty;
+
+  /// No description provided for @moveEmptySemantics.
+  ///
+  /// In es, this message translates to:
+  /// **'{label}. Toca para elegir un movimiento'**
+  String moveEmptySemantics(String label);
+
+  /// No description provided for @natureRaises.
+  ///
+  /// In es, this message translates to:
+  /// **'sube con la naturaleza'**
+  String get natureRaises;
+
+  /// No description provided for @natureLowers.
+  ///
+  /// In es, this message translates to:
+  /// **'baja con la naturaleza'**
+  String get natureLowers;
+
+  /// No description provided for @statGained.
+  ///
+  /// In es, this message translates to:
+  /// **'{gain} ganados con SP y naturaleza'**
+  String statGained(int gain);
+
+  /// No description provided for @exportTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Exportar equipo'**
+  String get exportTitle;
+
+  /// No description provided for @showdownText.
+  ///
+  /// In es, this message translates to:
+  /// **'Texto del equipo en formato Showdown'**
+  String get showdownText;
+
+  /// No description provided for @copy.
+  ///
+  /// In es, this message translates to:
+  /// **'Copiar'**
+  String get copy;
+
+  /// No description provided for @textCopied.
+  ///
+  /// In es, this message translates to:
+  /// **'Texto copiado'**
+  String get textCopied;
+
+  /// No description provided for @importNoData.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no hay datos de Champions para reconocer a los Pokémon.'**
+  String get importNoData;
+
+  /// No description provided for @importNothing.
+  ///
+  /// In es, this message translates to:
+  /// **'No se encontró ningún Pokémon en el texto.'**
+  String get importNothing;
+
+  /// No description provided for @importTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Importar equipo'**
+  String get importTitle;
+
+  /// No description provided for @importHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Pega el equipo en formato de Pokémon Showdown.'**
+  String get importHelp;
+
+  /// No description provided for @teamText.
+  ///
+  /// In es, this message translates to:
+  /// **'Texto del equipo'**
+  String get teamText;
+
+  /// No description provided for @paste.
+  ///
+  /// In es, this message translates to:
+  /// **'Pegar'**
+  String get paste;
+
+  /// No description provided for @imported.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{Se importó 1 Pokémon.} other{Se importaron {count} Pokémon.}}'**
+  String imported(int count);
+
+  /// No description provided for @openTeam.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir equipo'**
+  String get openTeam;
+
+  /// No description provided for @importedTeamName.
+  ///
+  /// In es, this message translates to:
+  /// **'Equipo importado'**
+  String get importedTeamName;
+
+  /// No description provided for @warnUnknownPokemon.
+  ///
+  /// In es, this message translates to:
+  /// **'Miembro {slot}: no se reconoce al Pokémon «{value}» y se omitió.'**
+  String warnUnknownPokemon(int slot, String value);
+
+  /// No description provided for @warnUnknownNature.
+  ///
+  /// In es, this message translates to:
+  /// **'Miembro {slot}: naturaleza desconocida «{value}»; se usó Hardy.'**
+  String warnUnknownNature(int slot, String value);
+
+  /// No description provided for @warnUnknownLine.
+  ///
+  /// In es, this message translates to:
+  /// **'Miembro {slot}: línea no reconocida «{value}».'**
+  String warnUnknownLine(int slot, String value);
+
+  /// No description provided for @warnUnknownSpread.
+  ///
+  /// In es, this message translates to:
+  /// **'Miembro {slot}: reparto no reconocido «{value}».'**
+  String warnUnknownSpread(int slot, String value);
+
+  /// No description provided for @battleHp.
+  ///
+  /// In es, this message translates to:
+  /// **'PS'**
+  String get battleHp;
+
+  /// No description provided for @battleAttack.
+  ///
+  /// In es, this message translates to:
+  /// **'Ataque'**
+  String get battleAttack;
+
+  /// No description provided for @battleDefense.
+  ///
+  /// In es, this message translates to:
+  /// **'Defensa'**
+  String get battleDefense;
+
+  /// No description provided for @battleSpAttack.
+  ///
+  /// In es, this message translates to:
+  /// **'At. Esp.'**
+  String get battleSpAttack;
+
+  /// No description provided for @battleSpDefense.
+  ///
+  /// In es, this message translates to:
+  /// **'Def. Esp.'**
+  String get battleSpDefense;
+
+  /// No description provided for @battleSpeed.
+  ///
+  /// In es, this message translates to:
+  /// **'Velocidad'**
+  String get battleSpeed;
+
+  /// No description provided for @issueMember.
+  ///
+  /// In es, this message translates to:
+  /// **'Miembro {slot}{who}: {detail}'**
+  String issueMember(int slot, String who, String detail);
+
+  /// No description provided for @issueTooManyMembers.
+  ///
+  /// In es, this message translates to:
+  /// **'El equipo tiene {count} Pokémon y el máximo es {max}.'**
+  String issueTooManyMembers(int count, int max);
+
+  /// No description provided for @issueUnknownPokemon.
+  ///
+  /// In es, this message translates to:
+  /// **'No está en el plantel de la regulación.'**
+  String get issueUnknownPokemon;
+
+  /// No description provided for @issueMissingAbility.
+  ///
+  /// In es, this message translates to:
+  /// **'Falta elegir la habilidad.'**
+  String get issueMissingAbility;
+
+  /// No description provided for @issueInvalidAbility.
+  ///
+  /// In es, this message translates to:
+  /// **'«{ability}» no es una habilidad válida para este Pokémon.'**
+  String issueInvalidAbility(String ability);
+
+  /// No description provided for @issueTooManyMoves.
+  ///
+  /// In es, this message translates to:
+  /// **'Lleva {count} movimientos y el máximo es {max}.'**
+  String issueTooManyMoves(int count, int max);
+
+  /// No description provided for @issueDuplicateMove.
+  ///
+  /// In es, this message translates to:
+  /// **'El movimiento «{move}» está repetido.'**
+  String issueDuplicateMove(String move);
+
+  /// No description provided for @issueNotLearnable.
+  ///
+  /// In es, this message translates to:
+  /// **'«{move}» no lo aprende este Pokémon en Champions.'**
+  String issueNotLearnable(String move);
+
+  /// No description provided for @issueStatRange.
+  ///
+  /// In es, this message translates to:
+  /// **'{value} SP en {stat}: cada estadística admite de 0 a {max}.'**
+  String issueStatRange(int value, String stat, int max);
+
+  /// No description provided for @issueStatTotal.
+  ///
+  /// In es, this message translates to:
+  /// **'Reparte {total} SP y el máximo en total es {max}.'**
+  String issueStatTotal(int total, int max);
+
+  /// No description provided for @issueSpeciesClause.
+  ///
+  /// In es, this message translates to:
+  /// **'Cláusula de especie: ya hay uno en el miembro {slot}.'**
+  String issueSpeciesClause(int slot);
+
+  /// No description provided for @issueItemClause.
+  ///
+  /// In es, this message translates to:
+  /// **'Cláusula de objeto: «{item}» ya lo lleva el miembro {slot}.'**
+  String issueItemClause(String item, int slot);
 }
 
 class _AppLocalizationsDelegate

@@ -253,7 +253,7 @@ void main() {
       await openSearch(tester);
 
       expect(find.byType(TextField), findsOneWidget);
-      expect(find.bySemanticsLabel('Buscar por nombre o número'), findsOne);
+      expect(find.bySemanticsLabel('Nombre o número'), findsOne);
       expect(find.byType(PokemonTile), findsNWidgets(3));
     });
 

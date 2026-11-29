@@ -448,7 +448,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get searchLabel => 'Search by name or number';
+  String get searchLabel => 'Name or number';
 
   @override
   String get searchHint => 'pika, 25 or #025';
@@ -730,4 +730,556 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get achievementMarathonText => 'Finish 10 games.';
+
+  @override
+  String get aboutNoChampions => 'No Champions data downloaded yet.';
+
+  @override
+  String aboutChampionsDate(String date) {
+    return 'Champions data from $date.';
+  }
+
+  @override
+  String get aboutSummary =>
+      'Pokémon encyclopedia with an offline-first Pokédex, trivia and a team builder for Pokémon Champions.';
+
+  @override
+  String get aboutAuthors =>
+      'Non-profit academic project by Randy A. Germosén and Rafael J. Ramírez.';
+
+  @override
+  String get aboutData => 'Data';
+
+  @override
+  String get aboutPokeApi => 'Pokémon data: PokéAPI (https://pokeapi.co).';
+
+  @override
+  String get aboutAssets => 'Images and fonts';
+
+  @override
+  String get aboutSprites =>
+      'Pokémon, Regi and item sprites: PokéAPI sprite repository.';
+
+  @override
+  String get aboutTypeIcons =>
+      'Type icons: “Pokémon type icons” by audreyeyeyeye (free to use).';
+
+  @override
+  String get aboutFonts =>
+      'Chakra Petch and Figtree fonts, under the SIL OFL license.';
+
+  @override
+  String get aboutNotice => 'Disclaimer';
+
+  @override
+  String get aboutTrademarks =>
+      'Pokémon and its names are trademarks of Nintendo, Game Freak and Creatures Inc. RegiDex is not affiliated with or endorsed by them.';
+
+  @override
+  String get formatSingles => 'Singles';
+
+  @override
+  String get formatDoubles => 'Doubles';
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get teamUntitled => 'Untitled';
+
+  @override
+  String get teamDelete => 'Delete';
+
+  @override
+  String get teamDeleteTitle => 'Delete team';
+
+  @override
+  String teamDeleteConfirm(String name) {
+    return 'Delete “$name”? This cannot be undone.';
+  }
+
+  @override
+  String get championsDownloading => 'Downloading Champions data…';
+
+  @override
+  String get championsUnavailable =>
+      'There is no saved Champions data and it could not be downloaded. Go online to build teams.';
+
+  @override
+  String get championsNone => 'No Champions data yet.';
+
+  @override
+  String get championsStale =>
+      'Champions data could not be updated; using the saved data.';
+
+  @override
+  String get teamCreate => 'Create';
+
+  @override
+  String get teamImport => 'Import';
+
+  @override
+  String get teamsEmpty =>
+      'No teams yet. Tap “Create” in the bottom bar to build one, or “Import” to paste one from Showdown.';
+
+  @override
+  String get teamsEmptyFormat => 'There are no teams in this format.';
+
+  @override
+  String get teamNew => 'New team';
+
+  @override
+  String get teamNewQuestion => 'Which format will you use it in?';
+
+  @override
+  String teamSummary(String format, int count, int max) {
+    return '$format · $count of $max Pokémon';
+  }
+
+  @override
+  String teamActions(String name) {
+    return 'Actions for $name';
+  }
+
+  @override
+  String get teamDuplicate => 'Duplicate';
+
+  @override
+  String get teamExport => 'Export';
+
+  @override
+  String get teamCopySuffix => 'copy';
+
+  @override
+  String get teamNotFound => 'Team not found.';
+
+  @override
+  String get teamAdd => 'Add';
+
+  @override
+  String get teamSave => 'Save';
+
+  @override
+  String get teamEdit => 'Edit';
+
+  @override
+  String teamMembers(int count, int max) {
+    return 'Members ($count of $max)';
+  }
+
+  @override
+  String get teamUnsaved => 'Unsaved';
+
+  @override
+  String get teamSaved => 'Saved';
+
+  @override
+  String get teamNoMembers =>
+      'This team has no Pokémon yet. Use “Add” to add the first one.';
+
+  @override
+  String get noItem => 'No item';
+
+  @override
+  String get noAbility => 'No ability';
+
+  @override
+  String problemCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count problems',
+      one: '1 problem',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String memberSemantics(int slot, String name, String subtitle) {
+    return 'Member $slot, $name. $subtitle';
+  }
+
+  @override
+  String removeMember(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String get teamEditTitle => 'Edit team';
+
+  @override
+  String get teamName => 'Team name';
+
+  @override
+  String get teamFormatField => 'Team format';
+
+  @override
+  String get accept => 'Accept';
+
+  @override
+  String get teamProblems => 'Team problems';
+
+  @override
+  String get fixBeforeSave => 'Fix this before saving the team:';
+
+  @override
+  String get fixBeforeExport => 'Fix this before exporting the team:';
+
+  @override
+  String get understood => 'Got it';
+
+  @override
+  String get unsavedTitle => 'Unsaved changes';
+
+  @override
+  String get unsavedBody =>
+      'If you leave now, the changes to this team are lost.';
+
+  @override
+  String get discardChanges => 'Discard changes';
+
+  @override
+  String get keepEditing => 'Keep editing';
+
+  @override
+  String get train => 'Train';
+
+  @override
+  String get item => 'Item';
+
+  @override
+  String get ability => 'Ability';
+
+  @override
+  String get nature => 'Nature';
+
+  @override
+  String get natureEffect => 'Effect';
+
+  @override
+  String get natureNeutral => 'Neutral';
+
+  @override
+  String get spPlusNature => 'SP + nature';
+
+  @override
+  String spRemaining(int remaining, int total) {
+    return 'SP left: $remaining of $total';
+  }
+
+  @override
+  String get shinySpoken => 'shiny';
+
+  @override
+  String memberTypes(String types) {
+    return 'type $types';
+  }
+
+  @override
+  String get genderMale => 'Male';
+
+  @override
+  String get genderFemale => 'Female';
+
+  @override
+  String get genderNone => 'Not set';
+
+  @override
+  String get gender => 'Gender';
+
+  @override
+  String get nickname => 'Nickname';
+
+  @override
+  String get nicknameHelp => 'Leave it empty to use the species name.';
+
+  @override
+  String get nicknameClear => 'Clear nickname';
+
+  @override
+  String get shinyToggle => 'Shiny';
+
+  @override
+  String get memberNotFound => 'This team member was not found.';
+
+  @override
+  String get usageOffline =>
+      'Offline: there are no usage suggestions for this Pokémon yet.';
+
+  @override
+  String usageSpoken(String percent) {
+    return 'usage $percent';
+  }
+
+  @override
+  String get chosen => 'selected';
+
+  @override
+  String countOf(int count, int total) {
+    return '$count of $total';
+  }
+
+  @override
+  String get statPoints => 'Stat points';
+
+  @override
+  String pointsLeft(int remaining, int total) {
+    return '$remaining of $total left';
+  }
+
+  @override
+  String get hiddenAbilityLong => 'Hidden ability';
+
+  @override
+  String useTyped(String item) {
+    return 'Use “$item”';
+  }
+
+  @override
+  String get searchItem => 'Search or type an item';
+
+  @override
+  String get movesHelp =>
+      'Tap a slot to choose a move. Long-press one to see its details.';
+
+  @override
+  String get learnableUnknown =>
+      'The moves this Pokémon learns are not known yet.';
+
+  @override
+  String get noSp => 'No SP';
+
+  @override
+  String statsHelp(int remaining, int total, int perStat) {
+    return '$remaining of $total SP left (up to $perStat per stat). Tap a stat to assign SP.';
+  }
+
+  @override
+  String get statTapHint => 'Tap to assign SP';
+
+  @override
+  String get popularSpreads => 'Popular spreads';
+
+  @override
+  String get movePriority => 'Priority';
+
+  @override
+  String get movePowerLabel => 'Power';
+
+  @override
+  String get moveAccuracyLabel => 'Accuracy';
+
+  @override
+  String get moveCategoryLabel => 'Category';
+
+  @override
+  String get searchMove => 'Search move';
+
+  @override
+  String get movesByUsage => 'Most used first. Long-press to see details.';
+
+  @override
+  String get remove => 'Remove';
+
+  @override
+  String get noMoveMatch => 'No move matches.';
+
+  @override
+  String get searchPokemon => 'Search Pokémon';
+
+  @override
+  String get noPokemonMatch => 'No Pokémon matches.';
+
+  @override
+  String get natureUp => ' (up 10%)';
+
+  @override
+  String get natureDown => ' (down 10%)';
+
+  @override
+  String get statFinal => 'Final';
+
+  @override
+  String spSemantics(int remaining, int total, int perStat) {
+    return '$remaining SP left of $total. Up to $perStat per stat.';
+  }
+
+  @override
+  String spLeftShort(int remaining, int total, int perStat) {
+    return '$remaining of $total SP left (up to $perStat per stat)';
+  }
+
+  @override
+  String removeSp(String stat) {
+    return 'Remove 1 SP from $stat';
+  }
+
+  @override
+  String addSp(String stat) {
+    return 'Add 1 SP to $stat';
+  }
+
+  @override
+  String get moveEmpty => 'Empty';
+
+  @override
+  String moveEmptySemantics(String label) {
+    return '$label. Tap to choose a move';
+  }
+
+  @override
+  String get natureRaises => 'raised by nature';
+
+  @override
+  String get natureLowers => 'lowered by nature';
+
+  @override
+  String statGained(int gain) {
+    return '$gain gained from SP and nature';
+  }
+
+  @override
+  String get exportTitle => 'Export team';
+
+  @override
+  String get showdownText => 'Team text in Showdown format';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String get textCopied => 'Text copied';
+
+  @override
+  String get importNoData =>
+      'There is no Champions data yet to recognize the Pokémon.';
+
+  @override
+  String get importNothing => 'No Pokémon was found in the text.';
+
+  @override
+  String get importTitle => 'Import team';
+
+  @override
+  String get importHelp => 'Paste the team in Pokémon Showdown format.';
+
+  @override
+  String get teamText => 'Team text';
+
+  @override
+  String get paste => 'Paste';
+
+  @override
+  String imported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Pokémon imported.',
+      one: '1 Pokémon imported.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get openTeam => 'Open team';
+
+  @override
+  String get importedTeamName => 'Imported team';
+
+  @override
+  String warnUnknownPokemon(int slot, String value) {
+    return 'Member $slot: unknown Pokémon “$value”, skipped.';
+  }
+
+  @override
+  String warnUnknownNature(int slot, String value) {
+    return 'Member $slot: unknown nature “$value”; Hardy was used.';
+  }
+
+  @override
+  String warnUnknownLine(int slot, String value) {
+    return 'Member $slot: unrecognized line “$value”.';
+  }
+
+  @override
+  String warnUnknownSpread(int slot, String value) {
+    return 'Member $slot: unrecognized spread “$value”.';
+  }
+
+  @override
+  String get battleHp => 'HP';
+
+  @override
+  String get battleAttack => 'Attack';
+
+  @override
+  String get battleDefense => 'Defense';
+
+  @override
+  String get battleSpAttack => 'Sp. Atk';
+
+  @override
+  String get battleSpDefense => 'Sp. Def';
+
+  @override
+  String get battleSpeed => 'Speed';
+
+  @override
+  String issueMember(int slot, String who, String detail) {
+    return 'Member $slot$who: $detail';
+  }
+
+  @override
+  String issueTooManyMembers(int count, int max) {
+    return 'The team has $count Pokémon and the maximum is $max.';
+  }
+
+  @override
+  String get issueUnknownPokemon => 'Not in the regulation roster.';
+
+  @override
+  String get issueMissingAbility => 'No ability chosen.';
+
+  @override
+  String issueInvalidAbility(String ability) {
+    return '“$ability” is not a valid ability for this Pokémon.';
+  }
+
+  @override
+  String issueTooManyMoves(int count, int max) {
+    return 'It has $count moves and the maximum is $max.';
+  }
+
+  @override
+  String issueDuplicateMove(String move) {
+    return 'The move “$move” is repeated.';
+  }
+
+  @override
+  String issueNotLearnable(String move) {
+    return 'This Pokémon does not learn “$move” in Champions.';
+  }
+
+  @override
+  String issueStatRange(int value, String stat, int max) {
+    return '$value SP in $stat: each stat allows 0 to $max.';
+  }
+
+  @override
+  String issueStatTotal(int total, int max) {
+    return '$total SP assigned and the total maximum is $max.';
+  }
+
+  @override
+  String issueSpeciesClause(int slot) {
+    return 'Species clause: member $slot is already that species.';
+  }
+
+  @override
+  String issueItemClause(String item, int slot) {
+    return 'Item clause: member $slot already holds “$item”.';
+  }
 }

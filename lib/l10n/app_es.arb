@@ -298,7 +298,7 @@
       }
     }
   },
-  "searchLabel": "Buscar por nombre o número",
+  "searchLabel": "Nombre o número",
   "searchHint": "pika, 25 o #025",
   "clearSearch": "Borrar búsqueda",
   "tileSemantics": "{name}, número {number}",
@@ -529,5 +529,486 @@
   "achievementSpeedster": "Velocista",
   "achievementSpeedsterText": "Responde en menos de 3 s de media en una partida.",
   "achievementMarathon": "Maratón",
-  "achievementMarathonText": "Termina 10 partidas."
+  "achievementMarathonText": "Termina 10 partidas.",
+  "aboutNoChampions": "Aún no hay datos de Champions descargados.",
+  "aboutChampionsDate": "Datos de Champions del {date}.",
+  "@aboutChampionsDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutSummary": "Enciclopedia Pokémon con Pokédex offline-first, trivia y un creador de equipos para Pokémon Champions.",
+  "aboutAuthors": "Proyecto académico sin fines de lucro de Randy A. Germosén y Rafael J. Ramírez.",
+  "aboutData": "Datos",
+  "aboutPokeApi": "Datos de Pokémon: PokéAPI (https://pokeapi.co).",
+  "aboutAssets": "Imágenes y tipografías",
+  "aboutSprites": "Sprites de Pokémon, Regis y objetos: repositorio de sprites de PokéAPI.",
+  "aboutTypeIcons": "Iconos de los tipos: «Pokémon type icons», de audreyeyeyeye (uso libre).",
+  "aboutFonts": "Tipografías Chakra Petch y Figtree, con licencia SIL OFL.",
+  "aboutNotice": "Aviso",
+  "aboutTrademarks": "Pokémon y sus nombres son marcas de Nintendo, Game Freak y Creatures Inc. RegiDex no está afiliada ni respaldada por ellos.",
+  "formatSingles": "Singles",
+  "formatDoubles": "Dobles",
+  "filterAll": "Todos",
+  "cancel": "Cancelar",
+  "teamUntitled": "Sin nombre",
+  "teamDelete": "Eliminar",
+  "teamDeleteTitle": "Eliminar equipo",
+  "teamDeleteConfirm": "¿Eliminar «{name}»? No se puede deshacer.",
+  "@teamDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "championsDownloading": "Descargando los datos de Champions…",
+  "championsUnavailable": "No hay datos de Champions guardados y no se pudieron descargar. Conéctate para poder armar equipos.",
+  "championsNone": "Aún no hay datos de Champions.",
+  "championsStale": "No se pudieron actualizar los datos de Champions; se usan los guardados.",
+  "teamCreate": "Crear",
+  "teamImport": "Importar",
+  "teamsEmpty": "Aún no tienes equipos. Toca «Crear» en la barra inferior para armar uno, o «Importar» para pegar uno de Showdown.",
+  "teamsEmptyFormat": "No hay equipos de este formato.",
+  "teamNew": "Nuevo equipo",
+  "teamNewQuestion": "¿En qué formato lo vas a usar?",
+  "teamSummary": "{format} · {count} de {max} Pokémon",
+  "@teamSummary": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "teamActions": "Acciones de {name}",
+  "@teamActions": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "teamDuplicate": "Duplicar",
+  "teamExport": "Exportar",
+  "teamCopySuffix": "copia",
+  "teamNotFound": "No se encontró el equipo.",
+  "teamAdd": "Agregar",
+  "teamSave": "Guardar",
+  "teamEdit": "Editar",
+  "teamMembers": "Miembros ({count} de {max})",
+  "@teamMembers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "teamUnsaved": "Sin guardar",
+  "teamSaved": "Guardado",
+  "teamNoMembers": "Aún no hay Pokémon en este equipo. Usa «Agregar» para sumar el primero.",
+  "noItem": "Sin objeto",
+  "noAbility": "Sin habilidad",
+  "problemCount": "{count, plural, =1{1 problema} other{{count} problemas}}",
+  "@problemCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "memberSemantics": "Miembro {slot}, {name}. {subtitle}",
+  "@memberSemantics": {
+    "placeholders": {
+      "slot": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      },
+      "subtitle": {
+        "type": "String"
+      }
+    }
+  },
+  "removeMember": "Quitar a {name}",
+  "@removeMember": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "teamEditTitle": "Editar equipo",
+  "teamName": "Nombre del equipo",
+  "teamFormatField": "Formato del equipo",
+  "accept": "Aceptar",
+  "teamProblems": "Problemas del equipo",
+  "fixBeforeSave": "Corrige esto para poder guardar el equipo:",
+  "fixBeforeExport": "Corrige esto para poder exportar el equipo:",
+  "understood": "Entendido",
+  "unsavedTitle": "Cambios sin guardar",
+  "unsavedBody": "Si sales ahora, se pierden los cambios de este equipo.",
+  "discardChanges": "Descartar cambios",
+  "keepEditing": "Seguir editando",
+  "train": "Entrenar",
+  "item": "Objeto",
+  "ability": "Habilidad",
+  "nature": "Naturaleza",
+  "natureEffect": "Efecto",
+  "natureNeutral": "Neutra",
+  "spPlusNature": "SP + naturaleza",
+  "spRemaining": "SP restantes: {remaining} de {total}",
+  "@spRemaining": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "shinySpoken": "variocolor",
+  "memberTypes": "tipo {types}",
+  "@memberTypes": {
+    "placeholders": {
+      "types": {
+        "type": "String"
+      }
+    }
+  },
+  "genderMale": "Macho",
+  "genderFemale": "Hembra",
+  "genderNone": "Sin definir",
+  "gender": "Género",
+  "nickname": "Apodo",
+  "nicknameHelp": "Déjalo vacío para usar el nombre de la especie.",
+  "nicknameClear": "Borrar el apodo",
+  "shinyToggle": "Variocolor (shiny)",
+  "memberNotFound": "No se encontró este miembro del equipo.",
+  "usageOffline": "Sin conexión: aún no hay sugerencias de uso para este Pokémon.",
+  "usageSpoken": "uso {percent}",
+  "@usageSpoken": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "chosen": "elegido",
+  "countOf": "{count} de {total}",
+  "@countOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "statPoints": "Puntos de estadística",
+  "pointsLeft": "Quedan {remaining} de {total}",
+  "@pointsLeft": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "hiddenAbilityLong": "Habilidad oculta",
+  "useTyped": "Usar «{item}»",
+  "@useTyped": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "searchItem": "Buscar o escribir un objeto",
+  "movesHelp": "Toca una casilla para elegir un movimiento. Mantén pulsado uno para ver su información.",
+  "learnableUnknown": "Aún no se conocen los movimientos que aprende este Pokémon.",
+  "noSp": "Sin SP",
+  "statsHelp": "Quedan {remaining} de {total} SP (máximo {perStat} por estadística). Toca una estadística para repartirle SP.",
+  "@statsHelp": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "perStat": {
+        "type": "int"
+      }
+    }
+  },
+  "statTapHint": "Toca para repartir SP",
+  "popularSpreads": "Repartos populares",
+  "movePriority": "Prioridad",
+  "movePowerLabel": "Potencia",
+  "moveAccuracyLabel": "Precisión",
+  "moveCategoryLabel": "Categoría",
+  "searchMove": "Buscar movimiento",
+  "movesByUsage": "Los más usados primero. Mantén pulsado para ver su información.",
+  "remove": "Quitar",
+  "noMoveMatch": "Ningún movimiento coincide.",
+  "searchPokemon": "Buscar Pokémon",
+  "noPokemonMatch": "Ningún Pokémon coincide.",
+  "natureUp": " (sube un 10 %)",
+  "natureDown": " (baja un 10 %)",
+  "statFinal": "Final",
+  "spSemantics": "Quedan {remaining} SP de {total}. Máximo {perStat} por estadística.",
+  "@spSemantics": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "perStat": {
+        "type": "int"
+      }
+    }
+  },
+  "spLeftShort": "Quedan {remaining} de {total} SP (máximo {perStat} por estadística)",
+  "@spLeftShort": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "perStat": {
+        "type": "int"
+      }
+    }
+  },
+  "removeSp": "Quitar 1 SP de {stat}",
+  "@removeSp": {
+    "placeholders": {
+      "stat": {
+        "type": "String"
+      }
+    }
+  },
+  "addSp": "Añadir 1 SP a {stat}",
+  "@addSp": {
+    "placeholders": {
+      "stat": {
+        "type": "String"
+      }
+    }
+  },
+  "moveEmpty": "Vacío",
+  "moveEmptySemantics": "{label}. Toca para elegir un movimiento",
+  "@moveEmptySemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "natureRaises": "sube con la naturaleza",
+  "natureLowers": "baja con la naturaleza",
+  "statGained": "{gain} ganados con SP y naturaleza",
+  "@statGained": {
+    "placeholders": {
+      "gain": {
+        "type": "int"
+      }
+    }
+  },
+  "exportTitle": "Exportar equipo",
+  "showdownText": "Texto del equipo en formato Showdown",
+  "copy": "Copiar",
+  "textCopied": "Texto copiado",
+  "importNoData": "Aún no hay datos de Champions para reconocer a los Pokémon.",
+  "importNothing": "No se encontró ningún Pokémon en el texto.",
+  "importTitle": "Importar equipo",
+  "importHelp": "Pega el equipo en formato de Pokémon Showdown.",
+  "teamText": "Texto del equipo",
+  "paste": "Pegar",
+  "imported": "{count, plural, =1{Se importó 1 Pokémon.} other{Se importaron {count} Pokémon.}}",
+  "@imported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "openTeam": "Abrir equipo",
+  "importedTeamName": "Equipo importado",
+  "warnUnknownPokemon": "Miembro {slot}: no se reconoce al Pokémon «{value}» y se omitió.",
+  "@warnUnknownPokemon": {
+    "placeholders": {
+      "slot": {
+        "type": "int"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "warnUnknownNature": "Miembro {slot}: naturaleza desconocida «{value}»; se usó Hardy.",
+  "@warnUnknownNature": {
+    "placeholders": {
+      "slot": {
+        "type": "int"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "warnUnknownLine": "Miembro {slot}: línea no reconocida «{value}».",
+  "@warnUnknownLine": {
+    "placeholders": {
+      "slot": {
+        "type": "int"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "warnUnknownSpread": "Miembro {slot}: reparto no reconocido «{value}».",
+  "@warnUnknownSpread": {
+    "placeholders": {
+      "slot": {
+        "type": "int"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "battleHp": "PS",
+  "battleAttack": "Ataque",
+  "battleDefense": "Defensa",
+  "battleSpAttack": "At. Esp.",
+  "battleSpDefense": "Def. Esp.",
+  "battleSpeed": "Velocidad",
+  "issueMember": "Miembro {slot}{who}: {detail}",
+  "@issueMember": {
+    "placeholders": {
+      "slot": {
+        "type": "int"
+      },
+      "who": {
+        "type": "String"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "issueTooManyMembers": "El equipo tiene {count} Pokémon y el máximo es {max}.",
+  "@issueTooManyMembers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "issueUnknownPokemon": "No está en el plantel de la regulación.",
+  "issueMissingAbility": "Falta elegir la habilidad.",
+  "issueInvalidAbility": "«{ability}» no es una habilidad válida para este Pokémon.",
+  "@issueInvalidAbility": {
+    "placeholders": {
+      "ability": {
+        "type": "String"
+      }
+    }
+  },
+  "issueTooManyMoves": "Lleva {count} movimientos y el máximo es {max}.",
+  "@issueTooManyMoves": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "issueDuplicateMove": "El movimiento «{move}» está repetido.",
+  "@issueDuplicateMove": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "issueNotLearnable": "«{move}» no lo aprende este Pokémon en Champions.",
+  "@issueNotLearnable": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "issueStatRange": "{value} SP en {stat}: cada estadística admite de 0 a {max}.",
+  "@issueStatRange": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      },
+      "stat": {
+        "type": "String"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "issueStatTotal": "Reparte {total} SP y el máximo en total es {max}.",
+  "@issueStatTotal": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "issueSpeciesClause": "Cláusula de especie: ya hay uno en el miembro {slot}.",
+  "@issueSpeciesClause": {
+    "placeholders": {
+      "slot": {
+        "type": "int"
+      }
+    }
+  },
+  "issueItemClause": "Cláusula de objeto: «{item}» ya lo lleva el miembro {slot}.",
+  "@issueItemClause": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      },
+      "slot": {
+        "type": "int"
+      }
+    }
+  }
 }
