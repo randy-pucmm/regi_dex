@@ -236,12 +236,14 @@ El texto de **Pokémon Showdown** se genera y se lee en `ShowdownCodec` (Dart pu
 - **Movimientos:** siempre hay las 4 casillas de la regulación (sin botón «Agregar»). Cada una es una tarjeta compacta (`MoveCard`) con el icono de su tipo a toda la altura, el nombre y los PP. Tocar una casilla abre una hoja con los movimientos que aprende, los más usados primero con su porcentaje y un buscador; mantener pulsado un movimiento (en la casilla o en la hoja) muestra su tipo, categoría, potencia, precisión, PP y prioridad sin elegirlo. Champions solo publica los nombres: el tipo y los demás datos salen de la referencia de PokéAPI ya guardada, y sin ella la tarjeta sigue mostrándose sin tipo.
 - **Reparto de SP:** las seis estadísticas finales a nivel 50 como barras con sus SP; tocar una abre una hoja con deslizador, botones de ±1 y los SP que quedan. El tope de 32 por estadística y de 66 en total se aplica en el borrador (`StatPoints.withClamped`): el botón «+» se deshabilita y el deslizador se detiene en el máximo posible. Debajo, los repartos populares reemplazan el reparto actual.
 
-Salvo el resumen de un miembro, las pantallas son desplazables (en el editor de equipo solo la lista de miembros). Todas usan zonas táctiles de 48 dp y se probaron a 320 dp de ancho con el texto al 200 %. Capturas generadas en las pruebas (sin imágenes de Pokémon, que requieren red; las del editor y el miembro corresponden al diseño anterior y se renuevan al cerrar el rediseño):
+Salvo el resumen de un miembro, las pantallas son desplazables (en el editor de equipo solo la lista de miembros). Todas usan zonas táctiles de 48 dp y se probaron a 320 dp de ancho con el texto al 200 %. Capturas generadas en las pruebas (sin imágenes de Pokémon, que requieren red; se generan dentro de la carcasa real):
 
 ![Lista de equipos](docs/assets/TB01_equipos_lista.png)
 ![Editor de equipo](docs/assets/TB02_equipo_editor.png)
+![Resumen de un miembro](docs/assets/TB05_miembro_resumen.png)
+![Entrenar](docs/assets/TB06_miembro_entrenar.png)
+![Movimientos](docs/assets/TB04_movimientos.png)
 ![Reparto de SP](docs/assets/TB03_reparto_sp.png)
-![Movimientos con su tipo](docs/assets/TB04_movimientos.png)
 
 **Interfaz global.** La app solo funciona en **vertical** (`lockPortrait`, `screenOrientation` en Android y orientaciones de `Info.plist`). Ninguna vista abre el teclado sola: `UnfocusOnNavigate` cierra el foco al entrar, salir o cerrar una ventana. La **barra inferior** de la carcasa lleva «Inicio» en el centro y, a cada lado, las acciones que cada pantalla publica con `ShellBarScope` (`ShellBarButton`); todos esos botones, y «Inicio», vibran levemente al tocarlos. En Inicio, el botón de los Pokémon se llama «Pokémon» y no lleva bordes.
 
@@ -386,6 +388,11 @@ Aquí van completos los dos ADR que ya están implementados en el código del Av
 | ADR-009 | Sistema de diseño Regi sobre Material 3 | Rafael | Implementado |
 | ADR-010 | Simulador de caída de API e inspector de BD | Rafael | Planificado (RD-30) |
 | ADR-011 | Internacionalización con ARB (es/en) | Rafael | Planificado (RD-33) |
+
+Cambios posteriores a la redacción de los ADR (el texto completo sigue en el documento de arquitectura):
+
+- **ADR-004 (imágenes):** además de los sprites y el artwork de los favoritos, ahora se fijan los sprites de los seis Regis y los de los objetos de los equipos guardados. Los pines tienen un solo escritor (`pinnedUrls`), porque `PinnedImages.keep` borra lo que no esté en el conjunto. Los objetos se piden bajo demanda a los sprites de PokéAPI y siguen disponibles sin conexión si se vieron antes.
+- **ADR-008 (Champions):** la atribución «Battle data provided by Pokémon Champions Battle Data», su enlace y la fecha de los datos ya no van al pie de las vistas de equipos: están en **Acerca de** (icono ⓘ de Inicio), a un toque desde cualquier punto de partida, y en «Créditos y avisos» de este README.
 
 ### ADR-001 · Drift (SQLite) como fuente de verdad observable
 
