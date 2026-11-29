@@ -33,6 +33,8 @@ import 'package:regi_dex/ui/components/shell_status_band.dart';
 import 'package:regi_dex/ui/components/status_led.dart';
 import 'package:regi_dex/ui/themes/regi_theme.dart';
 import 'package:regi_dex/ui/tokens/led_state.dart';
+import 'package:regi_dex/ui/tokens/contrast.dart';
+import 'package:regi_dex/ui/tokens/regi_colors.dart';
 import 'package:regi_dex/ui/tokens/regi_palette.dart';
 import 'package:regi_dex/ui/tokens/regi_sprites.dart';
 
@@ -295,6 +297,91 @@ void main() {
     }
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('los temas van en dos columnas y cada borde lleva su color', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    await tester.tap(_hubButton('Ajustes'));
+    await tester.pumpAndSettle();
+
+    Offset center(RegiVariant v) => tester.getCenter(
+      find.widgetWithText(HexChoice, v.displayName.toUpperCase()),
+    );
+    // Dos por fila: Regirock y Regice a la misma altura, uno al lado del otro.
+    expect(center(RegiVariant.regirock).dy, center(RegiVariant.regice).dy);
+    expect(
+      center(RegiVariant.regirock).dx,
+      lessThan(center(RegiVariant.regice).dx),
+    );
+    expect(center(RegiVariant.registeel).dy, center(RegiVariant.regigigas).dy);
+    expect(
+      center(RegiVariant.regirock).dy,
+      lessThan(center(RegiVariant.registeel).dy),
+    );
+
+    BorderSide side(RegiVariant v) {
+      final material = tester.widget<Material>(
+        find
+            .descendant(
+              of: find.widgetWithText(HexChoice, v.displayName.toUpperCase()),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      return (material.shape! as OutlinedBorder).side;
+    }
+
+    for (final variant in RegiVariant.values) {
+      final expected = lightenForContrast(
+        RegiTheme.forVariant(variant, Brightness.light).frame,
+        RegiInk.panel,
+      );
+      expect(side(variant).color, expected, reason: variant.displayName);
+      expect(
+        contrastRatio(side(variant).color, RegiInk.panel),
+        greaterThanOrEqualTo(3),
+        reason: variant.displayName,
+      );
+    }
+    // El elegido (Regirock) lleva el borde más grueso.
+    expect(side(RegiVariant.regirock).width, 3);
+    expect(side(RegiVariant.regice).width, 1.5);
+    // Y los bordes de los temas son distintos entre sí.
+    expect({for (final v in RegiVariant.values) side(v).color}, hasLength(6));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'en oscuro el borde de cada tema también contrasta con la ventana',
+    (tester) async {
+      await _pumpApp(tester);
+      await tester.tap(_hubButton('Ajustes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OSCURO'));
+      await tester.pumpAndSettle();
+
+      for (final variant in RegiVariant.values) {
+        final material = tester.widget<Material>(
+          find
+              .descendant(
+                of: find.widgetWithText(
+                  HexChoice,
+                  variant.displayName.toUpperCase(),
+                ),
+                matching: find.byType(Material),
+              )
+              .first,
+        );
+        final color = (material.shape! as OutlinedBorder).side.color;
+        expect(
+          contrastRatio(color, RegiInk.panel),
+          greaterThanOrEqualTo(3),
+          reason: variant.displayName,
+        );
+      }
+    },
+  );
 
   testWidgets('las muestras de Ajustes siguen el modo: en oscuro, los shiny', (
     tester,

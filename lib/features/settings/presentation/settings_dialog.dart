@@ -6,6 +6,7 @@ import '../../../ui/components/cached_sprite.dart';
 import '../../../ui/components/hex_choice.dart';
 import '../../../ui/components/regi_dialog.dart';
 import '../../../ui/themes/regi_theme.dart';
+import '../../../ui/tokens/contrast.dart';
 import '../../../ui/tokens/regi_colors.dart';
 import '../../../ui/tokens/regi_palette.dart';
 import '../../../ui/tokens/regi_sprites.dart';
@@ -37,18 +38,27 @@ class SettingsDialog extends ConsumerWidget {
             shrinkWrap: true,
             padding: EdgeInsets.zero,
             physics: const NeverScrollableScrollPhysics(),
-            // Una sola columna: con el sprite de cada Regi a su lado, el
-            // nombre y el «✓» no caben en media ventana sin encogerse.
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 1,
+              crossAxisCount: 2,
               mainAxisSpacing: 8,
-              mainAxisExtent: 56,
+              crossAxisSpacing: 8,
+              mainAxisExtent: 92,
             ),
             children: [
               for (final variant in RegiVariant.values)
                 HexChoice(
                   label: variant.displayName,
                   selected: appearance.variant == variant,
+                  vertical: true,
+                  // El borde lleva el color del tema, aclarado lo justo para
+                  // verse sobre el fondo oscuro de la ventana.
+                  accent: lightenForContrast(
+                    RegiTheme.forVariant(
+                      variant,
+                      Theme.of(context).brightness,
+                    ).frame,
+                    RegiInk.panel,
+                  ),
                   // El sprite del Regi; mientras carga, o sin red ni copia en
                   // el dispositivo, la muestra del borde del tema en el modo
                   // actual.
