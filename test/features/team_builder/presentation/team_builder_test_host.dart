@@ -10,7 +10,7 @@ import 'package:regi_dex/core/database/app_database.dart';
 import 'package:regi_dex/features/team_builder/domain/champions_info.dart';
 import 'package:regi_dex/features/team_builder/domain/champions_pokemon.dart';
 import 'package:regi_dex/features/team_builder/domain/regulation.dart';
-import 'package:regi_dex/features/team_builder/presentation/member_editor_page.dart';
+import 'package:regi_dex/features/team_builder/presentation/member_routes.dart';
 import 'package:regi_dex/features/team_builder/presentation/team_builder_page.dart';
 import 'package:regi_dex/features/team_builder/presentation/team_editor_page.dart';
 import 'package:regi_dex/ui/components/pokedex_shell.dart';
@@ -135,18 +135,7 @@ Future<TeamBuilderHost> pumpTeamBuilder(
                 format: state.uri.queryParameters['format'],
               ),
             ),
-            routes: [
-              GoRoute(
-                path: AppRoutes.teamMemberChild,
-                builder: (context, state) => _frame(
-                  MemberEditorPage(
-                    teamId: state.pathParameters['id']!,
-                    slot: int.parse(state.pathParameters['slot']!),
-                    format: state.uri.queryParameters['format'],
-                  ),
-                ),
-              ),
-            ],
+            routes: [teamMemberRoute(wrap: _frame)],
           ),
         ],
       ),

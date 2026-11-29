@@ -152,3 +152,35 @@ Future<void> showTeamIssuesDialog(
     ),
   ),
 );
+
+/// Pregunta si se descartan los cambios sin guardar del equipo. Devuelve true
+/// si el usuario elige descartarlos.
+Future<bool> showDiscardChangesDialog(BuildContext context) async {
+  final discard = await showDialog<bool>(
+    context: context,
+    builder: (context) => RegiDialog(
+      title: 'Cambios sin guardar',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          const Text(
+            'Si sales ahora, se pierden los cambios de este equipo.',
+            style: TextStyle(color: RegiInk.onShell),
+          ),
+          HexChoice(
+            label: 'Descartar cambios',
+            filled: true,
+            selected: true,
+            onPressed: () => Navigator.of(context).pop(true),
+          ),
+          HexChoice(
+            label: 'Seguir editando',
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+        ],
+      ),
+    ),
+  );
+  return discard ?? false;
+}

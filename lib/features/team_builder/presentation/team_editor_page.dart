@@ -9,10 +9,8 @@ import '../../../app/routes.dart';
 import '../../../app/shell_bar.dart';
 import '../../../core/images/static_sprites.dart';
 import '../../../ui/components/cached_sprite.dart';
-import '../../../ui/components/hex_choice.dart';
 import '../../../ui/components/hub_buttons.dart';
 import '../../../ui/components/pokemon_image.dart';
-import '../../../ui/components/regi_dialog.dart';
 import '../../../ui/themes/regi_theme.dart';
 import '../../../ui/tokens/regi_colors.dart';
 import '../domain/champions_pokemon.dart';
@@ -105,41 +103,11 @@ class _TeamEditorPageState extends ConsumerState<TeamEditorPage> {
     await showExportTeamDialog(context, ref, _team);
   }
 
-  Future<bool> _confirmDiscard() async {
-    final discard = await showDialog<bool>(
-      context: context,
-      builder: (context) => RegiDialog(
-        title: 'Cambios sin guardar',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 12,
-          children: [
-            const Text(
-              'Si sales ahora, se pierden los cambios de este equipo.',
-              style: TextStyle(color: RegiInk.onShell),
-            ),
-            HexChoice(
-              label: 'Descartar cambios',
-              filled: true,
-              selected: true,
-              onPressed: () => Navigator.of(context).pop(true),
-            ),
-            HexChoice(
-              label: 'Seguir editando',
-              onPressed: () => Navigator.of(context).pop(false),
-            ),
-          ],
-        ),
-      ),
-    );
-    return discard ?? false;
-  }
-
   /// «Inicio» de la barra: pregunta antes de descartar cambios sin guardar.
   Future<bool> _homeGuard() async {
     final draft = ref.read(teamDraftProvider(_key)).value;
     if (draft == null || !draft.dirty) return true;
-    return _confirmDiscard();
+    return showDiscardChangesDialog(context);
   }
 
   @override
@@ -178,7 +146,7 @@ class _TeamEditorPageState extends ConsumerState<TeamEditorPage> {
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
         final navigator = GoRouter.of(context);
-        if (await _confirmDiscard()) navigator.pop();
+        if (await showDiscardChangesDialog(context)) navigator.pop();
       },
       child: ShellBarScope(
         homeGuard: _homeGuard,
