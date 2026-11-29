@@ -15,6 +15,7 @@ import '../domain/stat_calculator.dart';
 import '../domain/usage_suggestions.dart';
 import 'member_scaffold.dart';
 import 'move_dialogs.dart';
+import 'nature_label.dart';
 import 'stat_points_sheet.dart';
 import 'team_draft.dart';
 
@@ -413,13 +414,6 @@ class _NatureBody extends ConsumerWidget {
 
   final MemberContext member;
 
-  static String _label(Nature nature) {
-    final up = nature.up;
-    final down = nature.down;
-    if (up == null || down == null) return 'Neutra';
-    return '+${up.label}, −${down.label}';
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final percent = {
@@ -440,7 +434,7 @@ class _NatureBody extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: 8),
             child: _OptionTile(
               title: nature.displayName,
-              subtitle: _label(nature),
+              subtitle: natureEffectLabel(nature),
               percent: _suffix(percent[nature]),
               selected: member.member.nature == nature,
               onTap: () {
@@ -635,6 +629,12 @@ class _StatsBody extends ConsumerWidget {
           StatValueBar(
             label: stat.label,
             value: finals?[stat] ?? 0,
+            base: stats?[stat],
+            trend: data.nature.up == stat
+                ? 1
+                : data.nature.down == stat
+                ? -1
+                : 0,
             note: 'SP ${data.points[stat]}',
             semanticHint: 'Toca para repartir SP',
             onTap: () =>

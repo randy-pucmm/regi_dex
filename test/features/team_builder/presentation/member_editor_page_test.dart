@@ -192,12 +192,83 @@ void main() {
         expect(find.text('Earthquake'), findsOneWidget);
         // Estadísticas finales a nivel 50.
         expect(find.byType(StatValueBar), findsNWidgets(6));
-        expect(find.text('185'), findsOneWidget); // PS 183 + 2
-        expect(find.text('169'), findsOneWidget); // (122 + 32) × 1,1
-        expect(find.text('90'), findsOneWidget); // At. Esp. 100 × 0,9
+        expect(find.text('185 · SP 2'), findsOneWidget); // PS 183 + 2
+        expect(find.text('169 · SP 32'), findsOneWidget); // (122 + 32) × 1,1
+        expect(find.text('90 · SP 0'), findsOneWidget); // At. Esp. 100 × 0,9
         await disposeTeamBuilder(tester);
       },
     );
+
+    testWidgets('muestra la naturaleza y los SP que quedan', (tester) async {
+      await _open(
+        tester,
+        members: const [
+          TeamMember(
+            showdownId: 'garchomp',
+            ability: 'Sand Veil',
+            nature: Nature.jolly,
+            points: StatPoints(hp: 2, speed: 32),
+          ),
+        ],
+      );
+
+      expect(find.text('Naturaleza'), findsOneWidget);
+      expect(find.text('Jolly · +Velocidad, −At. Esp.'), findsOneWidget);
+      expect(find.text('SP restantes'), findsOneWidget);
+      expect(find.text('32 de 66'), findsOneWidget);
+      await disposeTeamBuilder(tester);
+    });
+
+    testWidgets('lo ganado con SP y naturaleza va de otro color', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        members: const [
+          TeamMember(
+            showdownId: 'garchomp',
+            ability: 'Sand Veil',
+            nature: Nature.jolly,
+            points: StatPoints(hp: 2, speed: 32),
+          ),
+        ],
+      );
+
+      final bars = {
+        for (final bar in tester.widgetList<StatValueBar>(
+          find.byType(StatValueBar),
+        ))
+          bar.label: bar,
+      };
+      // Velocidad: base 122 → 169; PS: base 183 → 185; Ataque sin ganancia.
+      expect(bars['Velocidad']!.value - bars['Velocidad']!.base!, 47);
+      expect(bars['PS']!.value - bars['PS']!.base!, 2);
+      expect(bars['Ataque']!.value, bars['Ataque']!.base);
+      expect(bars['Velocidad']!.trend, 1);
+      expect(bars['At. Esp.']!.trend, -1);
+      expect(bars['Ataque']!.trend, 0);
+      expect(find.text('Ganado con SP y naturaleza'), findsOneWidget);
+      await disposeTeamBuilder(tester);
+    });
+
+    testWidgets('separa sus tres secciones con divisores', (tester) async {
+      await _open(tester);
+
+      // Identidad | movimientos | estadísticas.
+      expect(find.byType(Divider), findsNWidgets(2));
+      final ability = tester.getRect(find.text('Sand Veil'));
+      final firstMove = tester.getRect(find.byType(MoveCard).first);
+      final nature = tester.getRect(find.text('Naturaleza'));
+      expect(
+        tester.getRect(find.byType(Divider).first).top,
+        allOf(greaterThan(ability.bottom), lessThan(firstMove.top)),
+      );
+      expect(
+        tester.getRect(find.byType(Divider).last).top,
+        allOf(greaterThan(firstMove.bottom), lessThan(nature.top)),
+      );
+      await disposeTeamBuilder(tester);
+    });
 
     testWidgets('no tiene ningún elemento desplazable', (tester) async {
       await _open(tester);
@@ -1123,7 +1194,9 @@ void main() {
       );
 
       expect(
-        find.bySemanticsLabel(RegExp(r'^Ataque: 157, SP 7\. Toca para')),
+        find.bySemanticsLabel(
+          RegExp(r'^Ataque: 157, SP 7, 7 ganados con SP y naturaleza\. Toca'),
+        ),
         findsOneWidget,
       );
       await openSheet(tester, 'Ataque');

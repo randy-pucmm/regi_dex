@@ -9,13 +9,17 @@ import '../../../core/images/static_sprites.dart';
 import '../../../ui/components/cached_sprite.dart';
 import '../../../ui/components/move_card.dart';
 import '../../../ui/components/stat_value_bar.dart';
+import '../../../ui/tokens/stat_value_color.dart';
 import '../domain/battle_stat.dart';
 import '../domain/stat_calculator.dart';
 import 'member_scaffold.dart';
+import 'nature_label.dart';
 import 'team_draft.dart';
 
-/// Resumen de un miembro (RF-TB-03): nombre, objeto, habilidad, movimientos y
-/// estadísticas finales. **Nunca se desplaza**: si el contenido no cabe
+/// Resumen de un miembro (RF-TB-03), en tres secciones separadas: especie,
+/// apodo, tipos, objeto y habilidad; movimientos; y estadísticas finales con
+/// sus SP y la naturaleza (lo ganado con SP y naturaleza va de otro color).
+/// **Nunca se desplaza**: si el contenido no cabe
 /// (pantallas bajas o letra muy grande), se reduce. La barra inferior lleva
 /// «Pokémon» (apodo, género y shiny) a la izquierda y «Entrenar» a la derecha.
 /// [teamId] y [format] identifican el equipo como en `TeamEditorPage`; [slot]
@@ -104,11 +108,14 @@ class _Summary extends ConsumerWidget {
       );
     }
 
+    final nature = data.nature;
+    final remaining = data.points.remaining(member.regulation);
+
     final content = Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 10,
+        spacing: 8,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -148,6 +155,7 @@ class _Summary extends ConsumerWidget {
               ),
             ],
           ),
+          const Divider(height: 1),
           for (var i = 0; i < moves.length; i += 2)
             Row(
               spacing: 8,
@@ -159,11 +167,63 @@ class _Summary extends ConsumerWidget {
                   const Spacer(),
               ],
             ),
+          const Divider(height: 1),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              cell(
+                'Naturaleza',
+                Text(
+                  '${nature.displayName} · ${natureEffectLabel(nature)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.titleSmall,
+                ),
+              ),
+              cell(
+                'SP restantes',
+                Text(
+                  '$remaining de ${member.regulation.maxPointsTotal}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.titleSmall,
+                ),
+              ),
+            ],
+          ),
           Column(
             spacing: 4,
             children: [
               for (final stat in BattleStat.values)
-                StatValueBar(label: stat.label, value: finals?[stat] ?? 0),
+                StatValueBar(
+                  label: stat.label,
+                  value: finals?[stat] ?? 0,
+                  base: stats?[stat],
+                  trend: nature.up == stat
+                      ? 1
+                      : nature.down == stat
+                      ? -1
+                      : 0,
+                  note: 'SP ${data.points[stat]}',
+                ),
+            ],
+          ),
+          Row(
+            spacing: 6,
+            children: [
+              const SizedBox.square(
+                dimension: 10,
+                child: ColoredBox(color: statGainColor),
+              ),
+              Expanded(
+                child: Text(
+                  'Ganado con SP y naturaleza',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.labelSmall,
+                ),
+              ),
             ],
           ),
           if (issues.isNotEmpty)

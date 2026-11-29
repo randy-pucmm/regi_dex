@@ -53,6 +53,47 @@ void main() {
     expect(_fill(tester).fraction, 1);
   });
 
+  testWidgets('lo ganado sobre la base se pinta de otro color', (tester) async {
+    await tester.pumpWidget(
+      regiHost(const StatValueBar(label: 'Velocidad', value: 169, base: 122)),
+    );
+
+    final box = tester.widget<FractionallySizedBox>(
+      find.byType(FractionallySizedBox),
+    );
+    final parts = (box.child! as Row).children.cast<Expanded>();
+    expect(parts.map((p) => p.flex), [122, 47]);
+    expect((parts[0].child as ColoredBox).color, statValueColor(169));
+    expect((parts[1].child as ColoredBox).color, statGainColor);
+  });
+
+  testWidgets('sin ganancia la barra es de un solo color', (tester) async {
+    await tester.pumpWidget(
+      regiHost(const StatValueBar(label: 'Ataque', value: 150, base: 150)),
+    );
+
+    expect(_fill(tester).color, statValueColor(150));
+  });
+
+  testWidgets('la naturaleza marca la estadística que sube o baja', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      regiHost(
+        const Column(
+          children: [
+            StatValueBar(label: 'Velocidad', value: 169, trend: 1),
+            StatValueBar(label: 'At. Esp.', value: 90, trend: -1),
+            StatValueBar(label: 'Ataque', value: 150),
+          ],
+        ),
+      ),
+    );
+
+    expect(find.byIcon(Icons.arrow_drop_up), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_drop_down), findsOneWidget);
+  });
+
   testWidgets('con una nota la muestra junto al valor', (tester) async {
     await tester.pumpWidget(
       regiHost(const StatValueBar(label: 'PS', value: 185, note: 'SP 2')),
