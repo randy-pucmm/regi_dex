@@ -13,6 +13,8 @@ import '../ui/components/indicator_glyph.dart';
 import '../ui/components/status_popover.dart';
 import '../ui/tokens/led_state.dart';
 import 'providers.dart';
+import '../features/settings/presentation/appearance_controller.dart';
+import '../l10n/l10n.dart';
 
 /// Clave de `sync_metadata` del recurso cuya sync describe el indicador (PS-09).
 /// Hoy es siempre el catálogo; cuando haya pantallas con datos propios
@@ -62,6 +64,7 @@ final shellStatusProvider = Provider<ShellStatus>((ref) {
     now: clock.now(),
     images:
         ref.watch(imageProgressProvider).value ?? ImagePrefetchProgress.idle,
+    l10n: ref.watch(l10nProvider),
   );
 });
 
@@ -93,6 +96,7 @@ class ShellStatus {
     required this.message,
     required this.rows,
     required this.canSyncNow,
+    required this.semanticsLabel,
   });
 
   final LedState led;
@@ -113,7 +117,7 @@ class ShellStatus {
 
   bool get isSyncing => led == LedState.sync;
 
-  String get semanticsLabel => 'Estado de conexión: $title. $subtitle';
+  final String semanticsLabel;
 }
 
 /// Antes de un estado estable (arranque) muestra «Verificando» con el aspecto
@@ -123,6 +127,7 @@ ShellStatus buildShellStatus({
   required SyncStatus sync,
   required DateTime? lastSyncAt,
   required DateTime now,
+  required AppLocalizations l10n,
   ImagePrefetchProgress images = ImagePrefetchProgress.idle,
 }) {
   final stable = connectivity.status;
@@ -141,120 +146,103 @@ ShellStatus buildShellStatus({
 
   final (title, subtitle) = switch (led) {
     LedState.online => (
-      'En línea',
-      at == null
-          ? 'Datos remotos · aún sin actualizar'
-          : 'Datos remotos · actualizado $at',
+      l10n.statusOnline,
+      at == null ? l10n.subtitleOnlineStale : l10n.subtitleOnline(at),
     ),
     LedState.offline => (
-      'Sin conexión',
-      at == null
-          ? 'Datos locales · sin sincronizar'
-          : 'Datos locales · última sync $at',
+      l10n.statusOffline,
+      at == null ? l10n.subtitleOfflineNever : l10n.subtitleOffline(at),
     ),
-    LedState.down => (
-      'Servicio no disponible',
-      'Red activa, API sin respuesta · datos locales',
-    ),
+    LedState.down => (l10n.statusDown, l10n.subtitleDown),
     LedState.sync when verifying => (
-      'Verificando',
-      'Comprobando la conexión · datos locales',
+      l10n.statusVerifying,
+      l10n.subtitleVerifying,
     ),
-    LedState.sync => ('Sincronizando', 'En línea · puedes seguir navegando'),
+    LedState.sync => (l10n.statusSyncing, l10n.subtitleSyncing),
   };
 
   final message = switch (led) {
-    LedState.online =>
-      'PokéAPI responde y estás viendo datos remotos. Si no hay red, '
-          'seguirás con los datos locales.',
-    LedState.offline =>
-      'Tu dispositivo no tiene conexión. Sigues viendo datos locales y la '
-          'app se actualiza sola cuando vuelva la red.',
-    LedState.down =>
-      'Tu red funciona, pero PokéAPI no responde. Sigues viendo datos '
-          'locales y la app reintenta sola, sin que hagas nada.',
-    LedState.sync when verifying =>
-      'Estamos comprobando la conexión con PokéAPI. Puedes seguir '
-          'navegando con los datos locales.',
-    LedState.sync =>
-      'Estamos actualizando los datos. Puedes seguir navegando mientras '
-          'termina.',
+    LedState.online => l10n.messageOnline,
+    LedState.offline => l10n.messageOffline,
+    LedState.down => l10n.messageDown,
+    LedState.sync when verifying => l10n.messageVerifying,
+    LedState.sync => l10n.messageSyncing,
   };
 
-  final local = at == null ? 'sin sincronizar' : 'última sync $at';
   final rows = [
-    StatusRow('Red', _networkText(connectivity, hasNetwork)),
+    StatusRow(l10n.rowNetwork, _networkText(l10n, connectivity, hasNetwork)),
     StatusRow('PokéAPI', switch (led) {
-      LedState.online => 'Disponible',
-      LedState.offline => 'Sin conexión',
-      LedState.down => _failureText(connectivity.lastFailure),
-      LedState.sync when verifying => 'Verificando',
-      LedState.sync => 'Disponible',
+      LedState.online => l10n.apiAvailable,
+      LedState.offline => l10n.statusOffline,
+      LedState.down => _failureText(l10n, connectivity.lastFailure),
+      LedState.sync when verifying => l10n.statusVerifying,
+      LedState.sync => l10n.apiAvailable,
     }),
-    StatusRow('Datos', switch (led) {
+    StatusRow(l10n.rowData, switch (led) {
       LedState.online =>
-        at == null
-            ? 'Remotos · aún sin actualizar'
-            : 'Remotos · actualizado $at',
-      LedState.sync => 'Actualizando…',
-      LedState.offline || LedState.down => 'Locales · $local',
+        at == null ? l10n.dataRemoteStale : l10n.dataRemote(at),
+      LedState.sync => l10n.dataUpdating,
+      LedState.offline ||
+      LedState.down => at == null ? l10n.dataLocalNever : l10n.dataLocal(at),
     }),
     if (images.isRunning)
-      StatusRow('Imágenes', '${images.done} de ${images.total}'),
+      StatusRow(l10n.rowImages, l10n.progressOf(images.done, images.total)),
     if (connectivity.nextRetryAt case final retry?)
-      StatusRow('Reintento', _inText(retry.difference(now))),
+      StatusRow(l10n.rowRetry, _inText(l10n, retry.difference(now))),
   ];
 
   final indicators = [
     IndicatorSpec(
-      label: 'RED',
+      label: l10n.indicatorNetwork,
       glyph: hasNetwork ? IndicatorGlyph.solid : IndicatorGlyph.hollow,
       tone: hasNetwork ? LedState.online : LedState.offline,
-      semantics: hasNetwork ? 'Red: conectada' : 'Red: sin conexión',
+      semantics: hasNetwork ? l10n.networkConnected : l10n.networkDisconnected,
     ),
     switch (led) {
-      LedState.online => const IndicatorSpec(
+      LedState.online => IndicatorSpec(
         label: 'API',
         glyph: IndicatorGlyph.solid,
         tone: LedState.online,
-        semantics: 'API: disponible',
+        semantics: l10n.apiSemanticsAvailable,
       ),
-      LedState.offline => const IndicatorSpec(
+      LedState.offline => IndicatorSpec(
         label: 'API',
         glyph: IndicatorGlyph.hollow,
         tone: LedState.offline,
-        semantics: 'API: sin conexión',
+        semantics: l10n.apiSemanticsOffline,
       ),
-      LedState.down => const IndicatorSpec(
+      LedState.down => IndicatorSpec(
         label: 'API',
         glyph: IndicatorGlyph.target,
         tone: LedState.down,
-        semantics: 'API: sin respuesta',
+        semantics: l10n.apiSemanticsDown,
       ),
       LedState.sync => IndicatorSpec(
         label: 'API',
         glyph: IndicatorGlyph.syncing,
         tone: LedState.sync,
-        semantics: verifying ? 'API: verificando' : 'API: sincronizando',
+        semantics: verifying
+            ? l10n.apiSemanticsVerifying
+            : l10n.apiSemanticsSyncing,
       ),
     },
     switch (led) {
-      LedState.online => const IndicatorSpec(
-        label: 'DATOS',
+      LedState.online => IndicatorSpec(
+        label: l10n.indicatorData,
         glyph: IndicatorGlyph.solid,
         tone: LedState.online,
-        semantics: 'Datos: remotos',
+        semantics: l10n.dataSemanticsRemote,
       ),
-      LedState.sync => const IndicatorSpec(
-        label: 'DATOS',
+      LedState.sync => IndicatorSpec(
+        label: l10n.indicatorData,
         glyph: IndicatorGlyph.syncing,
         tone: LedState.sync,
-        semantics: 'Datos: sincronizando',
+        semantics: l10n.dataSemanticsSyncing,
       ),
-      LedState.offline || LedState.down => const IndicatorSpec(
-        label: 'DATOS',
+      LedState.offline || LedState.down => IndicatorSpec(
+        label: l10n.indicatorData,
         glyph: IndicatorGlyph.solid,
-        semantics: 'Datos: locales',
+        semantics: l10n.dataSemanticsLocal,
       ),
     },
   ];
@@ -263,11 +251,12 @@ ShellStatus buildShellStatus({
     led: led,
     title: title,
     subtitle: subtitle,
-    updatedLabel: 'ACT. ${at ?? '--:--'}',
+    updatedLabel: l10n.updatedAt(at ?? '--:--'),
     indicators: indicators,
     message: message,
     rows: rows,
     canSyncNow: led == LedState.online || led == LedState.down,
+    semanticsLabel: l10n.connectionSemantics(title, subtitle),
   );
 }
 
@@ -277,35 +266,38 @@ String _hhmm(DateTime time) {
   return '${two(local.hour)}:${two(local.minute)}';
 }
 
-String _networkText(ConnectivitySnapshot connectivity, bool hasNetwork) {
-  if (!hasNetwork) return 'Sin conexión';
+String _networkText(
+  AppLocalizations l10n,
+  ConnectivitySnapshot connectivity,
+  bool hasNetwork,
+) {
+  if (!hasNetwork) return l10n.statusOffline;
   final kind = switch (connectivity.networkKind) {
     NetworkKind.wifi => 'Wi-Fi',
-    NetworkKind.mobile => 'datos móviles',
+    NetworkKind.mobile => l10n.mobileData,
     NetworkKind.ethernet => 'Ethernet',
-    NetworkKind.other => 'otra red',
+    NetworkKind.other => l10n.otherNetwork,
     NetworkKind.none => null,
   };
-  return kind == null ? 'Activa' : 'Activa ($kind)';
+  return kind == null ? l10n.networkActive : l10n.networkActiveKind(kind);
 }
 
-String _failureText(Failure? failure) => switch (failure) {
-  null => 'Sin respuesta',
-  TimeoutFailure() => 'Sin respuesta (timeout)',
-  NetworkFailure() => 'No se pudo conectar',
-  ServiceUnavailableFailure(:final statusCode) =>
-    statusCode == null
-        ? 'Servicio no disponible'
-        : 'Error del servidor (HTTP $statusCode)',
-  RateLimitFailure() => 'Límite de llamadas superado',
-  BudgetExhaustedFailure() => 'Cupo de llamadas agotado',
-  GraphQLFailure() ||
-  PartialDataFailure() ||
-  ValidationFailure() => 'Respuesta no válida',
-};
+String _failureText(AppLocalizations l10n, Failure? failure) =>
+    switch (failure) {
+      null => l10n.failureNone,
+      TimeoutFailure() => l10n.failureTimeout,
+      NetworkFailure() => l10n.failureNetwork,
+      ServiceUnavailableFailure(:final statusCode) =>
+        statusCode == null ? l10n.statusDown : l10n.failureServer(statusCode),
+      RateLimitFailure() => l10n.failureRateLimit,
+      BudgetExhaustedFailure() => l10n.failureBudget,
+      GraphQLFailure() ||
+      PartialDataFailure() ||
+      ValidationFailure() => l10n.failureInvalid,
+    };
 
-String _inText(Duration wait) {
+String _inText(AppLocalizations l10n, Duration wait) {
   final seconds = wait.inSeconds < 0 ? 0 : wait.inSeconds;
-  if (seconds < 60) return 'en $seconds s';
-  return 'en ${(seconds / 60).ceil()} min';
+  if (seconds < 60) return l10n.inSeconds(seconds);
+  return l10n.inMinutes((seconds / 60).ceil());
 }
