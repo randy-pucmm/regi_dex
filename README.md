@@ -77,6 +77,18 @@ Todo funciona **con o sin conexión**: la interfaz siempre se construye desde la
 
 ![Mockup del indicador en sus cuatro estados](docs/assets/MR01_pokedex_indicador.png)
 
+**La app en un dispositivo Android:**
+
+| Inicio | Catálogo | Detalle | Pokémon Card |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/assets/A01_inicio.png" width="200" alt="Pantalla de inicio"> | <img src="docs/assets/A02_catalogo.png" width="200" alt="Catálogo"> | <img src="docs/assets/A03_detalle.png" width="200" alt="Detalle de Charizard"> | <img src="docs/assets/A04_card.png" width="200" alt="Vista previa de la Pokémon Card"> |
+
+| Favoritos | Trivia | Resultado y logros | Equipos |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/assets/A05_favoritos.png" width="200" alt="Favoritos"> | <img src="docs/assets/A06_trivia_pregunta.png" width="200" alt="Pregunta de la trivia"> | <img src="docs/assets/A07_trivia_resultado.png" width="200" alt="Resultado, ranking y logros"> | <img src="docs/assets/A08_equipos.png" width="200" alt="Lista de equipos"> |
+
+<img src="docs/assets/A09_ajustes.png" width="200" alt="Ajustes: tema, modo e idioma">
+
 ## 2. Requisitos de ejecución
 
 | Herramienta | Versión |
@@ -334,6 +346,10 @@ El estado del servicio se decide con un **health-check real contra PokéAPI**, n
 | Sin conexión | apagados, con un latido tenue | ○ |
 | Servicio no disponible | rojos, en tres tiempos | ◎ (en API) |
 | Sincronizando | amarillos; fuera y medios se turnan | ↻ (anillo que gira) |
+
+| En línea | Sin conexión | Servicio no disponible | Sincronizando | Detalle |
+|:---:|:---:|:---:|:---:|:---:|
+| <img src="docs/assets/A01_inicio.png" width="160" alt="Indicador en línea"> | <img src="docs/assets/A11_estado_offline.png" width="160" alt="Indicador sin conexión"> | <img src="docs/assets/A12_estado_caido.png" width="160" alt="Indicador con el servicio no disponible"> | <img src="docs/assets/A10_estado_sync.png" width="160" alt="Indicador sincronizando"> | <img src="docs/assets/A13_estado_caido_detalle.png" width="160" alt="Detalle del servicio no disponible"> |
 
 **Comportamiento.**
 
