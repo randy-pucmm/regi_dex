@@ -11,6 +11,7 @@ class MoveInfo {
     this.power,
     this.accuracy,
     this.pp,
+    this.priority,
   });
 
   /// Clave del tipo en PokéAPI (`fire`), o null si no se conoce.
@@ -22,6 +23,10 @@ class MoveInfo {
   final int? power;
   final int? accuracy;
   final int? pp;
+
+  /// Prioridad del movimiento (0 normal, positiva ataca antes); null si no se
+  /// conoce.
+  final int? priority;
 
   /// Resumen corto: `Físico · Pot. 90 · Prec. 100`; vacío si no hay datos.
   String get summary => [

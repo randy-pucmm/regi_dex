@@ -73,7 +73,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'regidex'));
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -122,6 +122,13 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(triviaResults);
         await m.createTable(triviaAnswers);
         await m.createTable(achievements);
+      }
+      if (from >= 5 && from < 7) {
+        // v7 (RD-38): apodo, género y variocolor de cada miembro. Desde antes
+        // de v5 la tabla ya nace con ellos (createTable usa el esquema actual).
+        await m.addColumn(teamMembers, teamMembers.nickname);
+        await m.addColumn(teamMembers, teamMembers.gender);
+        await m.addColumn(teamMembers, teamMembers.shiny);
       }
     },
     beforeOpen: (details) async {

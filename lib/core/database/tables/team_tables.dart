@@ -30,6 +30,13 @@ class TeamMembers extends Table {
   IntColumn get teamId => integer()();
   IntColumn get slot => integer()();
   TextColumn get showdownId => text()();
+
+  /// Nombre propio del miembro; vacío si no tiene.
+  TextColumn get nickname => text().withDefault(const Constant(''))();
+
+  /// `M` o `F`; vacío si no se definió.
+  TextColumn get gender => text().withDefault(const Constant(''))();
+  BoolColumn get shiny => boolean().withDefault(const Constant(false))();
   TextColumn get ability => text().withDefault(const Constant(''))();
   TextColumn get item => text().withDefault(const Constant(''))();
 

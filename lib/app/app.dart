@@ -9,6 +9,7 @@ import 'image_auto_sync.dart';
 import 'integrity_auto_sync.dart';
 import 'providers.dart';
 import 'router.dart';
+import 'static_image_auto_sync.dart';
 import 'sync_retry.dart';
 
 /// Raíz de la aplicación: `MaterialApp.router` con el router del provider y el
@@ -24,6 +25,7 @@ class RegiDexApp extends ConsumerWidget {
     ref.watch(connectivityMonitorProvider);
     ref.watch(catalogAutoSyncProvider);
     ref.watch(imageAutoSyncProvider);
+    ref.watch(staticImageAutoSyncProvider);
     ref.watch(integrityAutoSyncProvider);
     ref.watch(syncRetryProvider);
     ref.watch(favoritePinsProvider);

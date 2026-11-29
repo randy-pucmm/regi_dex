@@ -58,6 +58,9 @@ class TeamRepositoryImpl implements TeamRepository {
           teamId: 0,
           slot: slot,
           showdownId: member.showdownId,
+          nickname: Value(member.nickname),
+          gender: Value(member.gender?.code ?? ''),
+          shiny: Value(member.shiny),
           ability: Value(member.ability),
           item: Value(member.item),
           nature: member.nature.name,
@@ -124,6 +127,9 @@ class TeamRepositoryImpl implements TeamRepository {
       for (final member in members)
         TeamMember(
           showdownId: member.showdownId,
+          nickname: member.nickname,
+          gender: MemberGender.fromCode(member.gender),
+          shiny: member.shiny,
           ability: member.ability,
           item: member.item,
           nature: Nature.fromName(member.nature) ?? Nature.hardy,

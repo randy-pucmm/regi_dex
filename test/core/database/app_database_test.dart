@@ -20,8 +20,8 @@ void main() {
     return [for (final row in rows) row.read<String>('name')];
   }
 
-  test('schemaVersion es 6', () {
-    expect(db.schemaVersion, 6);
+  test('schemaVersion es 7', () {
+    expect(db.schemaVersion, 7);
   });
 
   test('crea las tablas con los nombres del documento', () async {
