@@ -6,26 +6,24 @@ import 'package:go_router/go_router.dart';
 import '../../../app/image_providers.dart';
 import '../../../app/providers.dart';
 import '../../../app/routes.dart';
-import '../../../app/shell_bar.dart';
-import '../../../core/images/static_sprites.dart';
-import '../../../ui/components/cached_sprite.dart';
+import '../../../ui/components/hex_choice.dart';
 import '../../../ui/components/hub_buttons.dart';
 import '../../../ui/components/pokemon_image.dart';
+import '../../../ui/components/regi_dialog.dart';
 import '../../../ui/themes/regi_theme.dart';
 import '../../../ui/tokens/regi_colors.dart';
 import '../domain/champions_pokemon.dart';
 import '../domain/team.dart';
+import '../domain/team_format.dart';
+import 'champions_attribution.dart';
 import 'pokemon_picker.dart';
 import 'showdown_dialogs.dart';
 import 'team_draft.dart';
-import 'team_editor_dialogs.dart';
 import 'team_tile.dart';
 
-/// Editor de un equipo (RF-TB-01, RF-TB-06): solo muestra a los miembros. El
-/// encabezado «Miembros (x de 6)» queda fijo y únicamente la lista se desplaza.
-/// Las acciones van en la barra inferior: Agregar y Guardar a la izquierda de
-/// «Inicio»; Editar (nombre y formato) y Exportar a la derecha. [teamId] es el
-/// id o `new`; [format] es el formato de un equipo nuevo.
+/// Editor de un equipo (RF-TB-01, RF-TB-06): nombre, formato, miembros y los
+/// problemas que impiden guardarlo. [teamId] es el id o `new`; [format] es el
+/// formato de un equipo nuevo.
 class TeamEditorPage extends ConsumerStatefulWidget {
   const TeamEditorPage({super.key, required this.teamId, this.format});
 
@@ -37,13 +35,18 @@ class TeamEditorPage extends ConsumerStatefulWidget {
 }
 
 class _TeamEditorPageState extends ConsumerState<TeamEditorPage> {
+  final _name = TextEditingController();
+  var _nameLoaded = false;
+  var _justSaved = false;
+
   DraftKey get _key => draftKeyFor(widget.teamId, widget.format);
 
-  TeamDraftNotifier get _draft => ref.read(teamDraftProvider(_key).notifier);
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
 
-  Team get _team => ref.read(teamDraftProvider(_key)).requireValue.team;
-
-  /// Abre el selector y agrega al Pokémon elegido.
   Future<void> _addMember() async {
     final pool = ref.read(championsPoolProvider).value ?? const [];
     final picked = await showPokemonPicker(
@@ -52,62 +55,45 @@ class _TeamEditorPageState extends ConsumerState<TeamEditorPage> {
       cacheManager: ref.read(imageCacheManagerProvider),
     );
     if (picked == null) return;
-    await _draft.addMember(picked.showdownId, picked.allAbilities);
+    await ref
+        .read(teamDraftProvider(_key).notifier)
+        .addMember(picked.showdownId, picked.allAbilities);
+    if (mounted) setState(() => _justSaved = false);
   }
 
-  /// Abre «Editar» y aplica el nombre y el formato. Devuelve true si el equipo
-  /// queda con nombre.
-  Future<bool> _edit() async {
-    final team = _team;
-    final details = await showEditTeamDialog(
-      context,
-      name: team.name,
-      format: team.format,
-    );
-    if (details != null) {
-      _draft.rename(details.name);
-      _draft.setFormat(details.format);
-    }
-    return _team.name.trim().isNotEmpty;
-  }
-
-  /// Si el equipo no tiene nombre, abre «Editar» para ponérselo.
-  Future<bool> _named() async {
-    if (_team.name.trim().isNotEmpty) return true;
-    return await _edit() && mounted;
-  }
-
-  /// Guarda el equipo. Sin nombre abre «Editar»; con problemas los lista y no
-  /// guarda.
   Future<void> _save() async {
-    if (!await _named()) return;
-    final issues = ref.read(teamIssuesProvider(_key));
-    if (issues.isNotEmpty) {
-      if (mounted) {
-        await showTeamIssuesDialog(context, action: 'guardar', issues: issues);
-      }
-      return;
-    }
-    await _draft.save();
+    await ref.read(teamDraftProvider(_key).notifier).save();
+    if (mounted) setState(() => _justSaved = true);
   }
 
-  /// Exporta el equipo. Sin nombre abre «Editar»; con problemas los lista.
-  Future<void> _export() async {
-    if (!await _named()) return;
-    final issues = ref.read(teamIssuesProvider(_key));
-    if (!mounted) return;
-    if (issues.isNotEmpty) {
-      await showTeamIssuesDialog(context, action: 'exportar', issues: issues);
-      return;
-    }
-    await showExportTeamDialog(context, ref, _team);
-  }
-
-  /// «Inicio» de la barra: pregunta antes de descartar cambios sin guardar.
-  Future<bool> _homeGuard() async {
-    final draft = ref.read(teamDraftProvider(_key)).value;
-    if (draft == null || !draft.dirty) return true;
-    return showDiscardChangesDialog(context);
+  Future<bool> _confirmDiscard() async {
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (context) => RegiDialog(
+        title: 'Cambios sin guardar',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
+            const Text(
+              'Si sales ahora, se pierden los cambios de este equipo.',
+              style: TextStyle(color: RegiInk.onShell),
+            ),
+            HexChoice(
+              label: 'Descartar cambios',
+              filled: true,
+              selected: true,
+              onPressed: () => Navigator.of(context).pop(true),
+            ),
+            HexChoice(
+              label: 'Seguir editando',
+              onPressed: () => Navigator.of(context).pop(false),
+            ),
+          ],
+        ),
+      ),
+    );
+    return discard ?? false;
   }
 
   @override
@@ -129,192 +115,217 @@ class _TeamEditorPageState extends ConsumerState<TeamEditorPage> {
     final team = draft.team;
     final regulation = regulationOf(ref);
     final issues = ref.watch(teamIssuesProvider(_key));
-    final teamIssues = [
-      for (final issue in issues)
-        if (issue.slot == null) issue,
-    ];
     final pool = {
       for (final p in ref.watch(championsPoolProvider).value ?? const [])
         p.showdownId: p,
     };
+    if (!_nameLoaded) {
+      _nameLoaded = true;
+      _name.text = team.name;
+    }
+    final hasName = team.name.trim().isNotEmpty;
+    final canSave =
+        hasName && issues.isEmpty && (draft.dirty || team.id == null);
     final full = team.members.length >= regulation.teamSize;
-    final unsaved = draft.dirty || team.id == null;
-    final name = team.name.trim().isEmpty ? 'Sin nombre' : team.name.trim();
 
     return PopScope(
       canPop: !draft.dirty,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
         final navigator = GoRouter.of(context);
-        if (await showDiscardChangesDialog(context)) navigator.pop();
+        if (await _confirmDiscard()) navigator.pop();
       },
-      child: ShellBarScope(
-        homeGuard: _homeGuard,
-        left: [
-          ShellBarAction(
-            icon: Icons.add,
-            label: 'Agregar',
-            onPressed: full ? null : _addMember,
-          ),
-          ShellBarAction(
-            icon: Icons.save_outlined,
-            label: 'Guardar',
-            onPressed: unsaved ? _save : null,
-          ),
-        ],
-        right: [
-          ShellBarAction(
-            icon: Icons.edit_outlined,
-            label: 'Editar',
-            onPressed: _edit,
-          ),
-          ShellBarAction(
-            icon: Icons.ios_share,
-            label: 'Exportar',
-            onPressed: team.members.isEmpty ? null : _export,
-          ),
-        ],
-        child: Column(
-          children: [
-            // Fijo arriba: solo se desplazan los miembros.
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 4, 16, 0),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: 'Volver',
-                    constraints: const BoxConstraints.tightFor(
-                      width: 48,
-                      height: 48,
-                    ),
-                    onPressed: () => context.pop(),
-                    icon: const Icon(Icons.arrow_back),
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Semantics(
-                          header: true,
-                          child: Text(
-                            'Miembros (${team.members.length} de '
-                            '${regulation.teamSize})',
-                            style: text.titleMedium,
-                          ),
-                        ),
-                        // En un Wrap: con letra grande el estado baja de línea.
-                        Wrap(
-                          spacing: 8,
-                          children: [
-                            Text(
-                              '$name · ${teamFormatLabel(team.format)}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: text.labelMedium,
-                            ),
-                            Semantics(
-                              liveRegion: true,
-                              child: Text(
-                                unsaved ? 'Sin guardar' : 'Guardado',
-                                style: text.labelMedium,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: IconButton(
+              tooltip: 'Volver',
+              constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+              onPressed: () => context.pop(),
+              icon: const Icon(Icons.arrow_back),
             ),
-            if (teamIssues.isNotEmpty)
+          ),
+          Semantics(
+            header: true,
+            child: Text(
+              team.id == null ? 'Nuevo equipo' : 'Editar equipo',
+              style: text.headlineSmall,
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _name,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(labelText: 'Nombre del equipo'),
+            onChanged: (value) {
+              ref.read(teamDraftProvider(_key).notifier).rename(value);
+              if (_justSaved) setState(() => _justSaved = false);
+            },
+          ),
+          const SizedBox(height: 12),
+          Semantics(
+            label: 'Formato del equipo',
+            child: SegmentedButton<TeamFormat>(
+              segments: [
+                for (final format in TeamFormat.values)
+                  ButtonSegment(
+                    value: format,
+                    label: Text(teamFormatLabel(format)),
+                  ),
+              ],
+              selected: {team.format},
+              onSelectionChanged: (selection) => ref
+                  .read(teamDraftProvider(_key).notifier)
+                  .setFormat(selection.first),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Semantics(
+            header: true,
+            child: Text(
+              'Miembros (${team.members.length} de ${regulation.teamSize})',
+              style: text.titleMedium,
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (team.members.isEmpty)
+            const Text('Aún no hay Pokémon en este equipo.')
+          else
+            for (final (index, member) in team.members.indexed)
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                child: Semantics(
-                  liveRegion: true,
-                  child: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: regi.onScreen, width: 1.5),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 4,
-                      children: [
-                        for (final issue in teamIssues)
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            spacing: 8,
-                            children: [
-                              const Icon(Icons.error_outline, size: 18),
-                              Expanded(
-                                child: Text(
-                                  issue.message,
-                                  style: text.bodySmall,
-                                ),
-                              ),
-                            ],
-                          ),
-                      ],
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _MemberCard(
+                  member: member,
+                  pokemon: pool[member.showdownId],
+                  slot: index + 1,
+                  pointsTotal: member.points.total,
+                  pointsMax: regulation.maxPointsTotal,
+                  problems: [
+                    for (final issue in issues)
+                      if (issue.slot == index + 1) issue,
+                  ].length,
+                  cacheManager: ref.watch(imageCacheManagerProvider),
+                  onOpen: () => context.push(
+                    AppRoutes.teamMember(
+                      widget.teamId,
+                      index + 1,
+                      format: widget.format,
                     ),
                   ),
+                  onRemove: () {
+                    ref
+                        .read(teamDraftProvider(_key).notifier)
+                        .removeMember(index + 1);
+                    setState(() => _justSaved = false);
+                  },
                 ),
               ),
-            Expanded(
-              child: team.members.isEmpty
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(
-                          'Aún no hay Pokémon en este equipo. '
-                          'Usa «Agregar» para sumar el primero.',
-                          textAlign: TextAlign.center,
-                          style: text.bodyMedium,
-                        ),
-                      ),
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                      itemCount: team.members.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (context, index) {
-                        final member = team.members[index];
-                        return _MemberCard(
-                          member: member,
-                          pokemon: pool[member.showdownId],
-                          slot: index + 1,
-                          problems: [
-                            for (final issue in issues)
-                              if (issue.slot == index + 1) issue,
-                          ].length,
-                          cacheManager: ref.watch(imageCacheManagerProvider),
-                          onOpen: () => context.push(
-                            AppRoutes.teamMember(
-                              widget.teamId,
-                              index + 1,
-                              format: widget.format,
-                            ),
-                          ),
-                          onRemove: () => _draft.removeMember(index + 1),
-                        );
-                      },
-                    ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SizedBox(
+              width: 220,
+              child: HexButton(
+                label: 'Agregar Pokémon',
+                color: RegiHubColors.teams,
+                onPressed: full ? null : _addMember,
+              ),
             ),
-          ],
-        ),
+          ),
+          if (full)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                'El equipo ya tiene el máximo de ${regulation.teamSize} Pokémon.',
+                style: text.bodySmall,
+              ),
+            ),
+          const SizedBox(height: 16),
+          if (issues.isNotEmpty)
+            Semantics(
+              liveRegion: true,
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  border: Border.all(color: regi.onScreen, width: 1.5),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 6,
+                  children: [
+                    Text('Problemas del equipo', style: text.titleSmall),
+                    for (final issue in issues)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 8,
+                        children: [
+                          const Icon(Icons.error_outline, size: 20),
+                          Expanded(child: Text(issue.message)),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          if (!hasName)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                'Ponle un nombre al equipo para guardarlo.',
+                style: text.bodySmall,
+              ),
+            ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              SizedBox(
+                width: 170,
+                child: HexButton(
+                  label: 'Guardar',
+                  color: RegiHubColors.teams,
+                  onPressed: canSave ? _save : null,
+                ),
+              ),
+              SizedBox(
+                width: 170,
+                child: HexButton(
+                  label: 'Exportar',
+                  color: RegiHubColors.teams,
+                  onPressed:
+                      issues.isEmpty && team.members.isNotEmpty && hasName
+                      ? () => showExportTeamDialog(context, ref, team)
+                      : null,
+                ),
+              ),
+            ],
+          ),
+          if (_justSaved && !draft.dirty)
+            Semantics(
+              liveRegion: true,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text('Equipo guardado.', style: text.bodyMedium),
+              ),
+            ),
+          const ChampionsAttribution(),
+        ],
       ),
     );
   }
 }
 
-/// Tarjeta compacta de un miembro: imagen, nombre (apodo o especie), objeto (con
-/// su sprite) y los problemas que tiene.
 class _MemberCard extends StatelessWidget {
   const _MemberCard({
     required this.member,
     required this.pokemon,
     required this.slot,
+    required this.pointsTotal,
+    required this.pointsMax,
     required this.problems,
     required this.cacheManager,
     required this.onOpen,
@@ -324,6 +335,8 @@ class _MemberCard extends StatelessWidget {
   final TeamMember member;
   final ChampionsPokemon? pokemon;
   final int slot;
+  final int pointsTotal;
+  final int pointsMax;
   final int problems;
   final BaseCacheManager cacheManager;
   final VoidCallback onOpen;
@@ -332,69 +345,59 @@ class _MemberCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final species = pokemon?.name ?? member.showdownId;
-    final name = member.nickname.isEmpty ? species : member.nickname;
-    final item = member.item.isEmpty ? 'Sin objeto' : member.item;
-    final problemText = problems == 0
-        ? ''
-        : '$problems ${problems == 1 ? 'problema' : 'problemas'}';
-    final subtitle = [
-      if (member.nickname.isNotEmpty) species,
-      item,
-      if (problemText.isNotEmpty) problemText,
+    final name = pokemon?.name ?? member.showdownId;
+    final details = [
+      member.ability.isEmpty ? 'Sin habilidad' : member.ability,
+      member.item.isEmpty ? 'Sin objeto' : member.item,
+      '${member.nature.displayName} Nature',
     ].join(' · ');
+    final moves = member.moves.isEmpty
+        ? 'Sin movimientos'
+        : member.moves.join(', ');
+    final summary =
+        '$details. $moves. SP $pointsTotal de $pointsMax.'
+        '${problems == 0 ? '' : ' $problems ${problems == 1 ? 'problema' : 'problemas'}.'}';
     return Card(
       margin: EdgeInsets.zero,
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
             child: Semantics(
               button: true,
               excludeSemantics: true,
-              label: 'Miembro $slot, $name. $subtitle',
+              label: 'Miembro $slot, $name. $summary',
               onTap: onOpen,
               child: InkWell(
                 onTap: onOpen,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
+                  padding: const EdgeInsets.all(12),
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 12,
                     children: [
                       PokemonImage(
                         url: pokemon?.spriteUrl,
-                        size: 44,
+                        size: 48,
                         cacheManager: cacheManager,
-                        label: species,
+                        label: name,
                       ),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 2,
                           children: [
+                            Text(name, style: text.titleMedium),
+                            Text(details, style: text.bodySmall),
+                            Text(moves, style: text.bodySmall),
                             Text(
-                              name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: text.titleSmall,
-                            ),
-                            Text(
-                              subtitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: text.bodySmall,
+                              'SP $pointsTotal de $pointsMax'
+                              '${problems == 0 ? '' : ' · $problems ${problems == 1 ? 'problema' : 'problemas'}'}',
+                              style: text.labelMedium,
                             ),
                           ],
                         ),
                       ),
-                      if (member.item.isNotEmpty)
-                        CachedSprite(
-                          url: itemSpriteUrl(member.item),
-                          size: 32,
-                          cacheManager: cacheManager,
-                          fallback: const Icon(Icons.circle_outlined, size: 16),
-                        ),
                     ],
                   ),
                 ),

@@ -22,17 +22,13 @@ class ShowdownImport {
 /// cabecera `=== [Doubles] Nombre ===` opcional):
 ///
 /// ```
-/// Rocky (Garchomp) (M) @ Life Orb
+/// Garchomp @ Life Orb
 /// Ability: Rough Skin
 /// Level: 50
-/// Shiny: Yes
 /// EVs: 2 HP / 32 Atk / 32 Spe
 /// Jolly Nature
 /// - Protect
 /// ```
-///
-/// El apodo y el género `(M)`/`(F)` son opcionales; sin apodo la primera línea
-/// es solo la especie.
 ///
 /// Showdown no documenta cómo escribe los SP de Champions: se exportan en la
 /// línea `EVs:` con el valor de SP (de 0 a 32) y al importar se aceptan
@@ -42,8 +38,8 @@ class ShowdownCodec {
 
   /// Texto de Showdown de [team]. [nameOf] da el nombre de Showdown de un
   /// `showdownId` (`Raichu-Alola`); [level] es el nivel que se escribe.
-  /// Conserva nombre, formato, miembros, apodo, género, shiny, objeto,
-  /// habilidad, naturaleza, SP y movimientos; el id y la fecha no viajan.
+  /// Conserva nombre, formato, miembros, objeto, habilidad, naturaleza, SP y
+  /// movimientos; el id y la fecha no viajan.
   String encode(
     Team team, {
     required String Function(String showdownId) nameOf,
@@ -111,14 +107,10 @@ class ShowdownCodec {
   }
 
   String _encodeMember(TeamMember member, String showdownName, int level) {
-    final nickname = member.nickname.replaceAll(RegExp(r'[\r\n]+'), ' ').trim();
-    final who = nickname.isEmpty ? showdownName : '$nickname ($showdownName)';
-    final gender = member.gender == null ? '' : ' (${member.gender!.code})';
     final lines = <String>[
-      member.item.isEmpty ? '$who$gender' : '$who$gender @ ${member.item}',
+      member.item.isEmpty ? showdownName : '$showdownName @ ${member.item}',
       if (member.ability.isNotEmpty) 'Ability: ${member.ability}',
       'Level: $level',
-      if (member.shiny) 'Shiny: Yes',
     ];
     final points = [
       for (final stat in BattleStat.values)
@@ -174,8 +166,7 @@ class ShowdownCodec {
     final at = head.indexOf(' @ ');
     final left = at < 0 ? head : head.substring(0, at);
     final item = at < 0 ? '' : head.substring(at + 3).trim();
-    final (:species, :nickname, gender: parsedGender) = _identityFrom(left);
-    final speciesName = species;
+    final speciesName = _speciesFrom(left);
     final pokemon = byName[normalizeName(speciesName)];
     if (pokemon == null) {
       warnings.add(
@@ -184,8 +175,6 @@ class ShowdownCodec {
       return null;
     }
 
-    var gender = parsedGender;
-    var shiny = false;
     var ability = '';
     var nature = Nature.hardy;
     var points = StatPoints.zero;
@@ -213,22 +202,12 @@ class ShowdownCodec {
         } else {
           nature = parsed;
         }
-      } else if (RegExp(
-        r'^shiny:\s*yes\s*$',
-        caseSensitive: false,
-      ).hasMatch(line)) {
-        shiny = true;
-      } else if (RegExp(r'^gender:', caseSensitive: false).hasMatch(line)) {
-        gender ??= MemberGender.fromCode(line.substring(7));
       } else if (!_ignored.hasMatch(line)) {
         warnings.add('Miembro $slot: línea no reconocida «$line».');
       }
     }
     return TeamMember(
       showdownId: pokemon.showdownId,
-      nickname: nickname,
-      gender: gender,
-      shiny: shiny,
       ability: ability,
       item: item,
       nature: nature,
@@ -239,35 +218,19 @@ class ShowdownCodec {
 
   /// Líneas de Showdown que Champions no usa y se ignoran sin avisar.
   static final _ignored = RegExp(
-    r'^(level|ivs|shiny|happiness|tera type|dynamax level|gigantamax|pokeball|hidden power):',
+    r'^(level|ivs|shiny|gender|happiness|tera type|dynamax level|gigantamax|pokeball|hidden power):',
     caseSensitive: false,
   );
 
-  /// Especie, apodo y género de `Apodo (Especie) (M)` o `Especie`. El apodo se
-  /// recorta a [TeamMember.maxNicknameLength] caracteres.
-  ({String species, String nickname, MemberGender? gender}) _identityFrom(
-    String left,
-  ) {
-    var text = left.trim();
-    MemberGender? gender;
-    final genderMatch = RegExp(
-      r'\s*\((M|F)\)$',
-      caseSensitive: false,
-    ).firstMatch(text);
-    if (genderMatch != null) {
-      gender = MemberGender.fromCode(genderMatch.group(1)!);
-      text = text.substring(0, genderMatch.start).trim();
-    }
-    var nickname = '';
-    final nick = RegExp(r'^(.*?)\s*\(([^()]+)\)$').firstMatch(text);
-    if (nick != null) {
-      nickname = nick.group(1)!.trim();
-      text = nick.group(2)!;
-    }
-    if (nickname.length > TeamMember.maxNicknameLength) {
-      nickname = nickname.substring(0, TeamMember.maxNicknameLength);
-    }
-    return (species: text.trim(), nickname: nickname, gender: gender);
+  /// Nombre de especie dentro de `Apodo (Especie) (M)` o `Especie`.
+  String _speciesFrom(String left) {
+    var text = left.trim().replaceFirst(
+      RegExp(r'\s+\((M|F)\)$', caseSensitive: false),
+      '',
+    );
+    final nick = RegExp(r'^.*\((.+)\)$').firstMatch(text);
+    if (nick != null) text = nick.group(1)!;
+    return text.trim();
   }
 
   StatPoints _parsePoints(String text, int slot, List<String> warnings) {

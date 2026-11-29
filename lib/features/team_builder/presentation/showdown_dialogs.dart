@@ -10,7 +10,6 @@ import '../domain/regulation.dart';
 import '../domain/showdown_codec.dart';
 import '../domain/team.dart';
 import '../domain/team_format.dart';
-import 'showdown_highlight.dart';
 
 /// Texto de Showdown de [team], con los nombres de especie del plantel guardado
 /// y el nivel de la regulación vigente.
@@ -100,7 +99,7 @@ class _ImportDialog extends ConsumerStatefulWidget {
 }
 
 class _ImportDialogState extends ConsumerState<_ImportDialog> {
-  final _controller = ShowdownTextController();
+  final _controller = TextEditingController();
   int? _savedId;
   var _imported = 0;
   var _warnings = const <String>[];
@@ -163,13 +162,8 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
               controller: _controller,
               minLines: 5,
               maxLines: 10,
-              style: const TextStyle(
-                color: RegiInk.onShell,
-                fontFamily: 'monospace',
-                fontSize: 13,
-              ),
+              style: const TextStyle(color: RegiInk.onShell),
               cursorColor: RegiInk.onShell,
-              autofocus: false,
               decoration: const InputDecoration(
                 labelText: 'Texto del equipo',
                 labelStyle: TextStyle(color: RegiInk.onShellMuted),

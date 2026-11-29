@@ -6,9 +6,7 @@ import 'package:regi_dex/features/team_builder/domain/nature.dart';
 import 'package:regi_dex/features/team_builder/domain/stat_points.dart';
 import 'package:regi_dex/features/team_builder/domain/team.dart';
 import 'package:regi_dex/features/team_builder/domain/team_format.dart';
-import 'package:regi_dex/features/team_builder/presentation/team_tile.dart';
-import 'package:regi_dex/ui/components/pokemon_image.dart';
-import 'package:regi_dex/ui/components/pokedex_shell.dart';
+import 'package:regi_dex/ui/components/hub_buttons.dart';
 
 import '../fake_champions_repository.dart';
 import 'team_builder_test_host.dart';
@@ -24,42 +22,27 @@ Future<int> _save(
       Team(name: name, format: format, regulationId: 'M-B', members: members),
     );
 
-Finder _bar(String label) => find.widgetWithText(ShellBarButton, label);
+Finder _hex(String label) =>
+    find.widgetWithText(HexButton, label.toUpperCase());
 
 bool _enabled(WidgetTester tester, String label) =>
-    tester.widget<ShellBarButton>(_bar(label)).onPressed != null;
+    tester
+        .widget<HexButton>(find.widgetWithText(HexButton, label.toUpperCase()))
+        .onPressed !=
+    null;
 
 void main() {
-  group('sin equipos', () {
-    testWidgets('explica cómo crear uno y no repite el título «Equipos»', (
-      tester,
-    ) async {
-      await pumpTeamBuilder(tester);
+  testWidgets('sin equipos explica cómo crear uno y ofrece los tres botones', (
+    tester,
+  ) async {
+    await pumpTeamBuilder(tester);
 
-      expect(find.textContaining('Aún no tienes equipos'), findsOneWidget);
-      expect(find.textContaining('«Crear»'), findsOneWidget);
-      expect(find.text('Equipos'), findsNothing);
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets(
-      '«Crear» e «Importar» están en la barra inferior, a los lados de Inicio',
-      (tester) async {
-        await pumpTeamBuilder(tester);
-
-        final create = tester.getCenter(_bar('Crear')).dx;
-        final home = tester.getCenter(find.text('Inicio')).dx;
-        final import = tester.getCenter(_bar('Importar')).dx;
-        expect(create, lessThan(home));
-        expect(home, lessThan(import));
-        expect(_enabled(tester, 'Crear'), isTrue);
-        expect(_enabled(tester, 'Importar'), isTrue);
-        // Ya no hay botones «Nuevo…» dentro de la pantalla.
-        expect(find.text('NUEVO SINGLES'), findsNothing);
-        expect(find.text('NUEVO DOBLES'), findsNothing);
-        await disposeTeamBuilder(tester);
-      },
-    );
+    expect(find.textContaining('Aún no tienes equipos'), findsOneWidget);
+    for (final label in ['Nuevo Singles', 'Nuevo Dobles', 'Importar']) {
+      expect(_hex(label), findsOneWidget);
+      expect(_enabled(tester, label), isTrue, reason: label);
+    }
+    await disposeTeamBuilder(tester);
   });
 
   testWidgets('lista los equipos con su formato, su cuenta y sus miembros', (
@@ -90,400 +73,73 @@ void main() {
     await disposeTeamBuilder(tester);
   });
 
-  group('tarjeta de cada equipo', () {
-    testWidgets('ocupa todo el ancho de la lista', (tester) async {
-      final host = await pumpTeamBuilder(tester);
-      await _save(host, 'Uno');
-      await _save(
-        host,
-        'Dos',
-        members: const [TeamMember(showdownId: 'garchomp')],
-      );
-      await tester.pumpAndSettle();
+  testWidgets('el filtro muestra solo los equipos del formato elegido', (
+    tester,
+  ) async {
+    final host = await pumpTeamBuilder(tester);
+    await _save(host, 'De dobles');
+    await _save(host, 'De singles', format: TeamFormat.singles);
+    await tester.pumpAndSettle();
 
-      final list = tester.getRect(find.byType(ListView));
-      for (final tile in tester.widgetList(find.byType(TeamTile)).indexed) {
-        final rect = tester.getRect(find.byType(TeamTile).at(tile.$1));
-        expect(rect.left, list.left + 16, reason: 'tarjeta ${tile.$1}');
-        expect(rect.right, list.right - 16, reason: 'tarjeta ${tile.$1}');
-      }
-      await disposeTeamBuilder(tester);
-    });
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Singles'));
+    await tester.pumpAndSettle();
+    expect(find.text('De singles'), findsOneWidget);
+    expect(find.text('De dobles'), findsNothing);
 
-    testWidgets('siempre muestra las 6 casillas, aunque estén vacías', (
-      tester,
-    ) async {
-      final host = await pumpTeamBuilder(tester);
-      await _save(host, 'Vacío', members: const []);
-      await _save(
-        host,
-        'Con dos',
-        members: const [
-          TeamMember(showdownId: 'garchomp'),
-          TeamMember(showdownId: 'mimikyu'),
-        ],
-      );
-      await _save(
-        host,
-        'Lleno',
-        members: [
-          for (final id in ['garchomp', 'mimikyu', 'raichualola'])
-            TeamMember(showdownId: id),
-          for (final id in ['garchomp', 'mimikyu', 'raichualola'])
-            TeamMember(showdownId: id),
-        ],
-      );
-      await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Dobles'));
+    await tester.pumpAndSettle();
+    expect(find.text('De dobles'), findsOneWidget);
+    expect(find.text('De singles'), findsNothing);
 
-      for (final (name, filled) in [
-        ('Vacío', 0),
-        ('Con dos', 2),
-        ('Lleno', 6),
-      ]) {
-        final tile = find.ancestor(
-          of: find.text(name),
-          matching: find.byType(TeamTile),
-        );
-        expect(
-          find.descendant(of: tile, matching: find.byType(PokemonImage)),
-          findsNWidgets(filled),
-          reason: '$name: casillas con Pokémon',
-        );
-        expect(
-          find.descendant(of: tile, matching: find.byType(EmptyTeamSlot)),
-          findsNWidgets(6 - filled),
-          reason: '$name: casillas vacías',
-        );
-      }
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('todas las tarjetas miden lo mismo de alto y de ancho', (
-      tester,
-    ) async {
-      final host = await pumpTeamBuilder(tester);
-      await _save(host, 'A', members: const []);
-      await _save(
-        host,
-        'Un equipo con un nombre larguísimo que no cabe en una sola línea',
-        members: [
-          for (final id in ['garchomp', 'mimikyu', 'raichualola'])
-            TeamMember(showdownId: id),
-        ],
-      );
-      await _save(
-        host,
-        'Singles lleno',
-        format: TeamFormat.singles,
-        members: [
-          for (var i = 0; i < 6; i++) const TeamMember(showdownId: 'garchomp'),
-        ],
-      );
-      await tester.pumpAndSettle();
-
-      final sizes = {
-        for (final i in List.generate(3, (i) => i))
-          tester.getSize(find.byType(TeamTile).at(i)),
-      };
-      expect(sizes, hasLength(1), reason: '$sizes');
-      expect(sizes.single.width, 358);
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('con texto al 200 % siguen midiendo lo mismo entre sí', (
-      tester,
-    ) async {
-      final host = await pumpTeamBuilder(
-        tester,
-        size: const Size(320, 568),
-        textScale: 2,
-      );
-      await _save(host, 'A', members: const []);
-      await _save(
-        host,
-        'Un equipo con un nombre larguísimo que no cabe',
-        members: [
-          for (final id in ['garchomp', 'mimikyu']) TeamMember(showdownId: id),
-        ],
-      );
-      await tester.pumpAndSettle();
-
-      expect(tester.takeException(), isNull);
-      expect(
-        tester.getSize(find.byType(TeamTile).at(0)),
-        tester.getSize(find.byType(TeamTile).at(1)),
-      );
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets(
-      'es compacta: no pasa de 96 dp de alto a tamaño de texto normal',
-      (tester) async {
-        final host = await pumpTeamBuilder(tester);
-        await _save(
-          host,
-          'Uno',
-          members: const [TeamMember(showdownId: 'garchomp')],
-        );
-        await tester.pumpAndSettle();
-
-        expect(
-          tester.getSize(find.byType(TeamTile)).height,
-          lessThanOrEqualTo(96),
-        );
-        await disposeTeamBuilder(tester);
-      },
-    );
-
-    testWidgets('el menú «⋮» queda dentro de la tarjeta', (tester) async {
-      final host = await pumpTeamBuilder(tester);
-      await _save(host, 'Uno');
-      await _save(
-        host,
-        'Dos',
-        members: const [TeamMember(showdownId: 'garchomp')],
-      );
-      await tester.pumpAndSettle();
-
-      for (final name in ['Uno', 'Dos']) {
-        final tile = tester.getRect(
-          find.ancestor(of: find.text(name), matching: find.byType(TeamTile)),
-        );
-        final menu = tester.getRect(find.byTooltip('Acciones de $name'));
-        expect(tile.contains(menu.center), isTrue, reason: name);
-        expect(menu.right, lessThanOrEqualTo(tile.right), reason: name);
-        // Pegado al borde derecho de la tarjeta, no flotando en medio.
-        expect(tile.right - menu.right, lessThan(24), reason: name);
-        // Y no encima del texto.
-        expect(menu.left, greaterThan(tester.getRect(find.text(name)).right));
-      }
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('con texto al 200 % la tarjeta y el menú siguen ordenados', (
-      tester,
-    ) async {
-      final host = await pumpTeamBuilder(
-        tester,
-        size: const Size(320, 568),
-        textScale: 2,
-      );
-      await _save(host, 'Un equipo con nombre largo');
-      await tester.pumpAndSettle();
-
-      final tile = tester.getRect(find.byType(TeamTile));
-      final menu = tester.getRect(
-        find.byTooltip('Acciones de Un equipo con nombre largo'),
-      );
-      expect(tile.contains(menu.center), isTrue);
-      expect(tester.takeException(), isNull);
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('tocar cualquier punto de la tarjeta la abre', (tester) async {
-      final host = await pumpTeamBuilder(tester);
-      await _save(host, 'Uno');
-      await tester.pumpAndSettle();
-      final rect = tester.getRect(find.byType(TeamTile));
-
-      // Cerca del borde izquierdo, donde antes no había nada tocable.
-      await tester.tapAt(Offset(rect.left + 40, rect.center.dy));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Miembros (0 de 6)'), findsOneWidget);
-      await disposeTeamBuilder(tester);
-    });
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Todos'));
+    await tester.pumpAndSettle();
+    expect(find.text('De dobles'), findsOneWidget);
+    expect(find.text('De singles'), findsOneWidget);
+    await disposeTeamBuilder(tester);
   });
 
-  group('filtros fijos arriba', () {
-    testWidgets('al desplazar la lista los filtros no se mueven', (
-      tester,
-    ) async {
-      final host = await pumpTeamBuilder(tester, size: const Size(390, 600));
-      for (var i = 1; i <= 14; i++) {
-        await _save(host, 'Equipo $i');
-      }
-      await tester.pumpAndSettle();
-      final before = tester.getTopLeft(
-        find.widgetWithText(ChoiceChip, 'Todos'),
-      );
-      final shownBefore = {
-        for (final w in tester.widgetList<Text>(find.textContaining('Equipo ')))
-          w.data,
-      };
+  testWidgets('un formato sin equipos lo dice', (tester) async {
+    final host = await pumpTeamBuilder(tester);
+    await _save(host, 'De dobles');
+    await tester.pumpAndSettle();
 
-      await tester.drag(find.byType(ListView), const Offset(0, -800));
-      await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Singles'));
+    await tester.pumpAndSettle();
 
-      expect(
-        tester.getTopLeft(find.widgetWithText(ChoiceChip, 'Todos')),
-        before,
-      );
-      expect(find.widgetWithText(ChoiceChip, 'Dobles'), findsOneWidget);
-      // La lista sí se movió: ya no se ven los mismos equipos.
-      final after = {
-        for (final w in tester.widgetList<Text>(find.textContaining('Equipo ')))
-          w.data,
-      };
-      expect(after, isNot(equals(shownBefore)));
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('lo único desplazable son los equipos', (tester) async {
-      final host = await pumpTeamBuilder(tester);
-      await _save(host, 'Uno');
-      await tester.pumpAndSettle();
-
-      expect(
-        find.descendant(
-          of: find.byType(ChoiceChip),
-          matching: find.byType(Scrollable),
-        ),
-        findsNothing,
-      );
-      expect(find.byType(ListView), findsOneWidget);
-      expect(
-        tester.getBottomLeft(find.widgetWithText(ChoiceChip, 'Todos')).dy,
-        lessThan(tester.getTopLeft(find.text('Uno')).dy),
-      );
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('el filtro muestra solo los equipos del formato elegido', (
-      tester,
-    ) async {
-      final host = await pumpTeamBuilder(tester);
-      await _save(host, 'De dobles');
-      await _save(host, 'De singles', format: TeamFormat.singles);
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Singles'));
-      await tester.pumpAndSettle();
-      expect(find.text('De singles'), findsOneWidget);
-      expect(find.text('De dobles'), findsNothing);
-
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Dobles'));
-      await tester.pumpAndSettle();
-      expect(find.text('De dobles'), findsOneWidget);
-      expect(find.text('De singles'), findsNothing);
-
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Todos'));
-      await tester.pumpAndSettle();
-      expect(find.text('De dobles'), findsOneWidget);
-      expect(find.text('De singles'), findsOneWidget);
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('un formato sin equipos lo dice', (tester) async {
-      final host = await pumpTeamBuilder(tester);
-      await _save(host, 'De dobles');
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Singles'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('No hay equipos de este formato.'), findsOneWidget);
-      // Los filtros siguen a la vista aunque no haya equipos.
-      expect(find.widgetWithText(ChoiceChip, 'Todos'), findsOneWidget);
-      await disposeTeamBuilder(tester);
-    });
+    expect(find.text('No hay equipos de este formato.'), findsOneWidget);
+    await disposeTeamBuilder(tester);
   });
 
-  group('«Crear»', () {
-    testWidgets(
-      'abre una ventana con Singles y Dobles, cada uno con icono y título',
-      (tester) async {
-        await pumpTeamBuilder(tester);
-
-        await tester.tap(_bar('Crear'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('NUEVO EQUIPO'), findsOneWidget);
-        for (final (title, icon) in [
-          ('SINGLES', Icons.person),
-          ('DOBLES', Icons.people),
-        ]) {
-          final option = find.ancestor(
-            of: find.text(title),
-            matching: find.byType(InkWell),
-          );
-          expect(option, findsOneWidget, reason: title);
-          expect(
-            find.descendant(of: option, matching: find.byIcon(icon)),
-            findsOneWidget,
-            reason: title,
-          );
-        }
-        await disposeTeamBuilder(tester);
-      },
-    );
-
-    testWidgets('elegir Dobles abre el editor de un equipo nuevo de Dobles', (
-      tester,
-    ) async {
-      await pumpTeamBuilder(tester);
-      await tester.tap(_bar('Crear'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('DOBLES'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('NUEVO EQUIPO'), findsNothing);
-      expect(find.text('Miembros (0 de 6)'), findsOneWidget);
-      expect(find.textContaining('Sin nombre · Dobles'), findsOneWidget);
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('elegir Singles abre el editor en Singles', (tester) async {
-      await pumpTeamBuilder(tester);
-      await tester.tap(_bar('Crear'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('SINGLES'));
-      await tester.pumpAndSettle();
-
-      expect(find.textContaining('Sin nombre · Singles'), findsOneWidget);
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('«Cancelar» cierra la ventana sin abrir nada', (tester) async {
-      await pumpTeamBuilder(tester);
-      await tester.tap(_bar('Crear'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('CANCELAR'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('NUEVO EQUIPO'), findsNothing);
-      expect(find.textContaining('Miembros ('), findsNothing);
-      expect(find.textContaining('Aún no tienes equipos'), findsOneWidget);
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('la ventana cabe a 320 de ancho con el texto al 200 %', (
-      tester,
-    ) async {
-      await pumpTeamBuilder(tester, size: const Size(320, 568), textScale: 2);
-
-      await tester.tap(_bar('Crear'));
-      await tester.pumpAndSettle();
-
-      expect(tester.takeException(), isNull);
-      expect(find.text('SINGLES'), findsOneWidget);
-      expect(find.text('DOBLES'), findsOneWidget);
-      await disposeTeamBuilder(tester);
-    });
-  });
-
-  testWidgets('«Importar» abre la ventana para pegar el equipo', (
+  testWidgets('«Nuevo Dobles» abre el editor de un equipo nuevo', (
     tester,
   ) async {
     await pumpTeamBuilder(tester);
 
-    await tester.tap(_bar('Importar'));
+    await tester.tap(_hex('Nuevo Dobles'));
     await tester.pumpAndSettle();
 
-    expect(find.text('IMPORTAR EQUIPO'), findsOneWidget);
+    expect(find.text('Nuevo equipo'), findsOneWidget);
+    final selected = tester
+        .widget<SegmentedButton<TeamFormat>>(
+          find.byType(SegmentedButton<TeamFormat>),
+        )
+        .selected;
+    expect(selected, {TeamFormat.doubles});
+    await disposeTeamBuilder(tester);
+  });
+
+  testWidgets('«Nuevo Singles» abre el editor en Singles', (tester) async {
+    await pumpTeamBuilder(tester);
+
+    await tester.tap(_hex('Nuevo Singles'));
+    await tester.pumpAndSettle();
+
+    final selected = tester
+        .widget<SegmentedButton<TeamFormat>>(
+          find.byType(SegmentedButton<TeamFormat>),
+        )
+        .selected;
+    expect(selected, {TeamFormat.singles});
     await disposeTeamBuilder(tester);
   });
 
@@ -503,8 +159,8 @@ void main() {
     await tester.tap(find.text('Mi equipo'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Miembros (1 de 6)'), findsOneWidget);
-    expect(find.textContaining('Mi equipo · Dobles'), findsOneWidget);
+    expect(find.text('Editar equipo'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Mi equipo'), findsOneWidget);
     expect(find.text('Garchomp'), findsOneWidget);
     await disposeTeamBuilder(tester);
   });
@@ -593,6 +249,21 @@ void main() {
   });
 
   group('datos de Champions', () {
+    testWidgets(
+      'el pie trae la atribución, el enlace y la fecha de los datos',
+      (tester) async {
+        await pumpTeamBuilder(tester);
+
+        expect(
+          find.text('Battle data provided by Pokémon Champions Battle Data'),
+          findsOneWidget,
+        );
+        expect(find.text('https://championsbattledata.com/'), findsOneWidget);
+        expect(find.textContaining('Datos del '), findsOneWidget);
+        await disposeTeamBuilder(tester);
+      },
+    );
+
     testWidgets('al abrir pide actualizar los datos', (tester) async {
       final host = await pumpTeamBuilder(tester);
 
@@ -600,19 +271,8 @@ void main() {
       await disposeTeamBuilder(tester);
     });
 
-    testWidgets('la atribución ya no está en esta pantalla', (tester) async {
-      await pumpTeamBuilder(tester);
-
-      expect(
-        find.text('Battle data provided by Pokémon Champions Battle Data'),
-        findsNothing,
-      );
-      expect(find.textContaining('Datos del '), findsNothing);
-      await disposeTeamBuilder(tester);
-    });
-
     testWidgets(
-      'sin datos ni red, «Crear» e «Importar» quedan deshabilitados y se explica',
+      'sin datos guardados y sin red no deja crear equipos y lo explica',
       (tester) async {
         final champions = FakeChampionsRepository(
           refreshFailure: const NetworkFailure(),
@@ -623,8 +283,10 @@ void main() {
           find.textContaining('No hay datos de Champions guardados'),
           findsOneWidget,
         );
-        expect(_enabled(tester, 'Crear'), isFalse);
-        expect(_enabled(tester, 'Importar'), isFalse);
+        expect(find.text('Aún no hay datos descargados.'), findsOneWidget);
+        for (final label in ['Nuevo Singles', 'Nuevo Dobles', 'Importar']) {
+          expect(_enabled(tester, label), isFalse, reason: label);
+        }
         await disposeTeamBuilder(tester);
       },
     );
@@ -637,7 +299,7 @@ void main() {
       await pumpTeamBuilder(tester, champions: champions);
 
       expect(find.textContaining('se usan los guardados'), findsOneWidget);
-      expect(_enabled(tester, 'Crear'), isTrue);
+      expect(_enabled(tester, 'Nuevo Dobles'), isTrue);
       await disposeTeamBuilder(tester);
     });
   });
@@ -662,20 +324,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(
+      find.textContaining('Battle data provided'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(tester.takeException(), isNull);
     await disposeTeamBuilder(tester);
   });
 
-  testWidgets('los botones de la barra y el menú miden al menos 48 dp', (
-    tester,
-  ) async {
+  testWidgets('los botones y el menú miden al menos 48 dp', (tester) async {
     final host = await pumpTeamBuilder(tester);
     await _save(host, 'Uno');
     await tester.pumpAndSettle();
 
-    for (final label in ['Crear', 'Importar']) {
-      final size = tester.getSize(_bar(label));
-      expect(size.width, greaterThanOrEqualTo(48), reason: label);
-      expect(size.height, greaterThanOrEqualTo(48), reason: label);
+    for (final label in ['Nuevo Singles', 'Nuevo Dobles', 'Importar']) {
+      expect(tester.getSize(_hex(label)).height, greaterThanOrEqualTo(48));
     }
     final menu = tester.getSize(find.byTooltip('Acciones de Uno'));
     expect(menu.width, greaterThanOrEqualTo(48));

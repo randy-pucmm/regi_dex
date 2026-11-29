@@ -1,8 +1,5 @@
-import 'dart:async';
-
 import 'package:clock/clock.dart';
 
-import '../../../core/images/static_sprites.dart';
 import '../../../core/network/champions_config.dart';
 import '../../../core/sync/sync_coordinator.dart';
 import '../domain/team_format.dart';
@@ -22,7 +19,6 @@ class ChampionsUsageSync {
     required this._remote,
     required this._local,
     required this._coordinator,
-    this.prefetchImages,
   });
 
   /// Prefijo de las claves de `sync_metadata` del uso.
@@ -35,10 +31,6 @@ class ChampionsUsageSync {
   final ChampionsRemoteSource _remote;
   final ChampionsLocalSource _local;
   final SyncCoordinator _coordinator;
-
-  /// Baja a la caché las imágenes de los objetos que salen en el uso, para que
-  /// sigan disponibles sin conexión. Es opcional y su fallo se ignora.
-  final Future<void> Function(List<String> urls)? prefetchImages;
 
   /// Indica si el uso de [showdownId] en [format] se descargó hace menos de 24 h.
   Future<bool> isFresh(String showdownId, TeamFormat format) async {
@@ -72,20 +64,6 @@ class ChampionsUsageSync {
       format: format,
     );
     await _local.replaceUsage(showdownId, format, record);
-    _prefetchItemSprites(record);
     return true;
-  }
-
-  /// Lanza, sin esperar, la descarga de los sprites de los objetos de [record].
-  void _prefetchItemSprites(ChampionsUsageRecord record) {
-    final prefetch = prefetchImages;
-    if (prefetch == null) return;
-    final urls = {
-      for (final row in record.rows)
-        if (row.category.value == UsageCategory.heldItem)
-          ?itemSpriteUrl(row.name.value),
-    }.toList();
-    if (urls.isEmpty) return;
-    unawaited(prefetch(urls).catchError((_) {}));
   }
 }

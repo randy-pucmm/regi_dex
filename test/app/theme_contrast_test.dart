@@ -7,7 +7,6 @@ import 'package:regi_dex/app/app.dart';
 import 'package:regi_dex/app/favorite_pins.dart';
 import 'package:regi_dex/app/image_providers.dart';
 import 'package:regi_dex/app/providers.dart';
-import 'package:regi_dex/app/static_image_auto_sync.dart';
 import 'package:regi_dex/app/router.dart';
 import 'package:regi_dex/core/sync/sync_status.dart';
 import 'package:regi_dex/features/pokemon/domain/pokemon.dart';
@@ -57,7 +56,6 @@ void main() {
               pokemonDetailRefreshProvider(1).overrideWith((ref) => true),
               imageCacheManagerProvider.overrideWithValue(FakeImageCache()),
               favoritePinsProvider.overrideWithValue(null),
-              staticImageAutoSyncProvider.overrideWithValue(null),
               favoriteIdsProvider.overrideWith((ref) => Stream.value({1})),
               syncStatusProvider.overrideWith(
                 (ref) => Stream.value(SyncStatus.inactiva),

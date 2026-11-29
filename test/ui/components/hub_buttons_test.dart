@@ -146,36 +146,6 @@ void main() {
       expect(taps, 1);
     });
 
-    testWidgets('no lleva bordes: ni el octógono ni el nombre', (tester) async {
-      await tester.pumpWidget(
-        regiHost(
-          OctagonHubButton(
-            label: 'Pokémon',
-            size: 200,
-            onPressed: () {},
-            child: const Text('ojos'),
-          ),
-        ),
-      );
-
-      final material = tester.widget<Material>(
-        find.descendant(
-          of: find.byType(OctagonHubButton),
-          matching: find.byType(Material),
-        ),
-      );
-      expect((material.shape! as OutlinedBorder).side, BorderSide.none);
-      // Sin placa del nombre ni marcos: solo el texto sobre el octógono.
-      expect(
-        find.descendant(
-          of: find.byType(OctagonHubButton),
-          matching: find.byType(DecoratedBox),
-        ),
-        findsNothing,
-      );
-      expect(find.text('POKÉMON'), findsOneWidget);
-    });
-
     testWidgets('se anuncia como botón y no desborda a 150 de ancho al 200 %', (
       tester,
     ) async {

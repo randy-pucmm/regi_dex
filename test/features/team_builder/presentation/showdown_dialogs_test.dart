@@ -6,8 +6,7 @@ import 'package:regi_dex/features/team_builder/domain/nature.dart';
 import 'package:regi_dex/features/team_builder/domain/stat_points.dart';
 import 'package:regi_dex/features/team_builder/domain/team.dart';
 import 'package:regi_dex/features/team_builder/domain/team_format.dart';
-import 'package:regi_dex/features/team_builder/presentation/showdown_highlight.dart';
-import 'package:regi_dex/ui/components/pokedex_shell.dart';
+import 'package:regi_dex/ui/components/hub_buttons.dart';
 
 import 'team_builder_test_host.dart';
 
@@ -35,7 +34,7 @@ Future<TeamBuilderHost> _openImport(
   double textScale = 1,
 }) async {
   final host = await pumpTeamBuilder(tester, size: size, textScale: textScale);
-  await tester.tap(find.widgetWithText(ShellBarButton, 'Importar'));
+  await tester.tap(find.widgetWithText(HexButton, 'IMPORTAR'));
   await tester.pumpAndSettle();
   return host;
 }
@@ -50,44 +49,6 @@ void main() {
     expect(find.text('IMPORTAR EQUIPO'), findsOneWidget);
     expect(find.textContaining('formato de Pokémon Showdown'), findsOneWidget);
     expect(_field(), findsOneWidget);
-    await disposeTeamBuilder(tester);
-  });
-
-  testWidgets('el campo resalta la sintaxis de Showdown al escribir', (
-    tester,
-  ) async {
-    await _openImport(tester);
-
-    await tester.enterText(_field(), _text);
-    await tester.pump();
-
-    final editable = tester.widget<EditableText>(find.byType(EditableText));
-    expect(editable.controller, isA<ShowdownTextController>());
-    final span = editable.controller.buildTextSpan(
-      context: tester.element(find.byType(EditableText)),
-      style: editable.style,
-      withComposing: false,
-    );
-    expect(span.toPlainText(), _text);
-    Color? colorOf(String fragment) => span.children!
-        .whereType<TextSpan>()
-        .firstWhere((s) => s.text == fragment)
-        .style
-        ?.color;
-    expect(colorOf('Life Orb'), ShowdownPalette.regi.item);
-    expect(colorOf('Jolly'), ShowdownPalette.regi.nature);
-    expect(colorOf(' Protect'), ShowdownPalette.regi.move);
-    await disposeTeamBuilder(tester);
-  });
-
-  testWidgets('el campo no abre el teclado solo al mostrar la ventana', (
-    tester,
-  ) async {
-    await _openImport(tester);
-
-    final editable = tester.widget<EditableText>(find.byType(EditableText));
-    expect(editable.autofocus, isFalse);
-    expect(editable.focusNode.hasFocus, isFalse);
     await disposeTeamBuilder(tester);
   });
 
@@ -113,8 +74,8 @@ void main() {
 
     await tester.tap(find.text('ABRIR EQUIPO'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Miembros ('), findsOneWidget);
-    expect(find.textContaining('Importado ·'), findsOneWidget);
+    expect(find.text('Editar equipo'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Importado'), findsOneWidget);
     await disposeTeamBuilder(tester);
   });
 
@@ -124,7 +85,7 @@ void main() {
       final host = await pumpTeamBuilder(tester);
       await tester.tap(find.widgetWithText(ChoiceChip, 'Singles'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ShellBarButton, 'Importar'));
+      await tester.tap(find.widgetWithText(HexButton, 'IMPORTAR'));
       await tester.pumpAndSettle();
 
       await tester.enterText(_field(), 'Mimikyu\nAbility: Disguise\n');
@@ -263,7 +224,7 @@ void main() {
     await tester.tap(find.text('CERRAR'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(ShellBarButton, 'Importar'));
+    await tester.tap(find.widgetWithText(HexButton, 'IMPORTAR'));
     await tester.pumpAndSettle();
     await tester.enterText(_field(), text);
     await tester.tap(find.text('IMPORTAR').last);

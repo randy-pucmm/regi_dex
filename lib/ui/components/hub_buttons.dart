@@ -131,8 +131,6 @@ class HexIconButton extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   label.toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: text.labelSmall?.copyWith(
                     color: labelColor,
                     fontWeight: FontWeight.w700,
@@ -148,8 +146,8 @@ class HexIconButton extends StatelessWidget {
   }
 }
 
-/// Botón octogonal regular de Inicio, sin bordes: [child] arriba (los ojos) y
-/// el nombre debajo, dentro del mismo octógono.
+/// Botón octogonal regular de Inicio: [child] arriba (los ojos) y el nombre en
+/// una placa hexagonal.
 class OctagonHubButton extends StatelessWidget {
   const OctagonHubButton({
     super.key,
@@ -168,12 +166,30 @@ class OctagonHubButton extends StatelessWidget {
   /// Hace iguales los ocho lados: 1 / (2 + √2) del lado.
   static const chamferRatio = 1 / (2 + math.sqrt2);
 
+  static const _outerWidth = 3.0;
+  static const _innerWidth = 2.0;
+
   @override
   Widget build(BuildContext context) {
     final regi = RegiTheme.of(context);
     final text = Theme.of(context).textTheme;
-    final shape = BeveledRectangleBorder(
-      borderRadius: BorderRadius.circular(size * chamferRatio),
+    final chamfer = size * chamferRatio;
+    final outer = BeveledRectangleBorder(
+      borderRadius: BorderRadius.circular(chamfer),
+      side: const BorderSide(color: Colors.white, width: _outerWidth),
+    );
+    // Al entrar el marco, cada bisel se acorta 3·(2 − √2) para seguir paralelo.
+    final inner = BeveledRectangleBorder(
+      borderRadius: BorderRadius.circular(
+        chamfer - _outerWidth * (2 - math.sqrt2),
+      ),
+      side: BorderSide(color: regi.frame, width: _innerWidth),
+    );
+    final plateHeight = size * .245;
+    final plate = HexagonBorder(
+      pointAxis: Axis.horizontal,
+      depth: plateHeight * .33,
+      side: BorderSide(color: regi.frame, width: 2),
     );
     final onTap = hapticTap(onPressed);
     return Semantics(
@@ -185,33 +201,56 @@ class OctagonHubButton extends StatelessWidget {
         dimension: size,
         child: Material(
           color: RegiInk.panel,
-          shape: shape,
+          shape: outer,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
-            customBorder: shape,
-            child: Stack(
-              children: [
-                if (child != null)
-                  Align(alignment: const Alignment(0, -.45), child: child),
-                Align(
-                  alignment: const Alignment(0, .62),
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: size * .12),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        label.toUpperCase(),
-                        style: text.titleLarge?.copyWith(
-                          color: regi.onShell,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 2,
+            customBorder: outer,
+            child: Padding(
+              padding: const EdgeInsets.all(_outerWidth),
+              child: DecoratedBox(
+                decoration: ShapeDecoration(shape: inner),
+                child: Stack(
+                  children: [
+                    if (child != null)
+                      Align(alignment: const Alignment(0, -.5), child: child),
+                    Align(
+                      alignment: const Alignment(0, .43),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: DecoratedBox(
+                          decoration: ShapeDecoration(
+                            color: regi.shell,
+                            shape: plate,
+                          ),
+                          child: SizedBox(
+                            height: plateHeight,
+                            width: double.infinity,
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: plateHeight * .33 + 6,
+                              ),
+                              child: Center(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    label.toUpperCase(),
+                                    style: text.titleLarge?.copyWith(
+                                      color: regi.onShell,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 2,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
