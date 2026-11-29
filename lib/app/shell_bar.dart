@@ -70,7 +70,8 @@ final shellBarProvider = NotifierProvider<ShellBarController, ShellBarState>(
 ///
 /// Uso: `ShellBarScope(left: [...], right: [...], child: pantalla)`. Las
 /// acciones se vuelven a publicar en cada reconstrucción, así que sus
-/// `onPressed` siempre ven el estado actual.
+/// `onPressed` siempre ven el estado actual. Solo publica la pantalla que está
+/// a la vista (la ruta actual): las que quedan debajo no tocan la barra.
 class ShellBarScope extends ConsumerStatefulWidget {
   const ShellBarScope({
     super.key,
@@ -109,14 +110,19 @@ class _ShellBarScopeState extends ConsumerState<ShellBarScope> {
 
   @override
   Widget build(BuildContext context) {
-    final next = ShellBarState(
-      left: widget.left,
-      right: widget.right,
-      homeGuard: widget.homeGuard,
-    );
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _controller.publish(this, next);
-    });
+    // Una pantalla tapada por otra (o por una ventana) no publica: si lo
+    // hiciera, al reconstruirse pisaría la barra de la que está a la vista.
+    // `ModalRoute.of` reconstruye esta pantalla cuando vuelve a ser la visible.
+    if (ModalRoute.of(context)?.isCurrent ?? true) {
+      final next = ShellBarState(
+        left: widget.left,
+        right: widget.right,
+        homeGuard: widget.homeGuard,
+      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _controller.publish(this, next);
+      });
+    }
     return widget.child;
   }
 }

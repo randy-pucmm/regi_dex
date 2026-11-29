@@ -71,6 +71,22 @@ class _PageState extends State<_Page> {
   );
 }
 
+/// Pantalla que se reconstruye cuando cambia [_tick] y publica su cuenta.
+final _tick = ValueNotifier<int>(0);
+
+class _Ticker extends StatelessWidget {
+  const _Ticker();
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: _tick,
+    builder: (context, value, _) => ShellBarScope(
+      left: [ShellBarAction(icon: Icons.timer, label: 'Cuenta$value')],
+      child: const Center(child: Text('Reloj')),
+    ),
+  );
+}
+
 Future<GoRouter> _pump(
   WidgetTester tester, {
   required List<String> log,
@@ -102,6 +118,7 @@ Future<GoRouter> _pump(
             builder: (context, state) =>
                 const Center(child: Text('Otra pantalla')),
           ),
+          GoRoute(path: '/d', builder: (context, state) => const _Ticker()),
           GoRoute(
             path: '/c',
             builder: (context, state) => _Page(log: log, showAll: false),
@@ -233,6 +250,35 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
   });
+
+  testWidgets(
+    'una pantalla tapada por otra no pisa la barra de la que está a la vista',
+    (tester) async {
+      _tick.value = 0;
+      final router = await _pump(tester, log: []);
+      router.go('/d');
+      await tester.pumpAndSettle();
+      expect(find.text('Cuenta0'), findsOneWidget);
+
+      unawaited(router.push('/c'));
+      await tester.pumpAndSettle();
+      expect(find.text('Agregar'), findsOneWidget);
+
+      // La de abajo se reconstruye, pero no toca la barra.
+      _tick.value = 1;
+      await tester.pumpAndSettle();
+      expect(find.text('Agregar'), findsOneWidget);
+      expect(find.text('Cuenta1'), findsNothing);
+
+      // Al volver, publica de nuevo con lo último.
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Cuenta1'), findsOneWidget);
+      expect(find.text('Agregar'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    },
+  );
 
   group('«Inicio»', () {
     testWidgets('sin guarda navega a Inicio', (tester) async {
