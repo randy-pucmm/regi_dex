@@ -93,7 +93,6 @@ class ChampionsLocalSource {
           power: row.power,
           accuracy: row.accuracy,
           pp: row.pp,
-          priority: row.priority,
         ),
     });
   }

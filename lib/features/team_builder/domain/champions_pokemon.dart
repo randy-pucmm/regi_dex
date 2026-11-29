@@ -1,5 +1,3 @@
-import 'battle_stat.dart';
-
 /// Estadísticas de un Pokémon en Champions: las de nivel 50 con 0 SP y
 /// naturaleza neutra (la API ya las entrega así). Sobre ellas se suman los SP.
 class ChampionsStats {
@@ -18,16 +16,6 @@ class ChampionsStats {
   final int spAttack;
   final int spDefense;
   final int speed;
-
-  /// El valor de [stat].
-  int operator [](BattleStat stat) => switch (stat) {
-    BattleStat.hp => hp,
-    BattleStat.attack => attack,
-    BattleStat.defense => defense,
-    BattleStat.spAttack => spAttack,
-    BattleStat.spDefense => spDefense,
-    BattleStat.speed => speed,
-  };
 
   @override
   bool operator ==(Object other) =>

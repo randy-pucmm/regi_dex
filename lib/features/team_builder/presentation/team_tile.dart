@@ -42,10 +42,6 @@ class TeamTile extends StatelessWidget {
   static const _depth = 18.0;
   static const _menuWidth = 48.0;
 
-  /// Alto de cada casilla de Pokémon y separación entre casillas.
-  static const slotSize = 30.0;
-  static const slotGap = 4.0;
-
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -66,67 +62,54 @@ class TeamTile extends StatelessWidget {
       onTap: onOpen,
       child: GestureDetector(
         onTap: onOpen,
-        behavior: HitTestBehavior.opaque,
-        // Ocupa todo el ancho; el menú «⋮» queda dentro de la ficha.
-        child: SizedBox(
-          width: double.infinity,
-          child: DecoratedBox(
-            decoration: const ShapeDecoration(
-              color: RegiInk.shell,
-              shape: HexagonBorder(
-                pointAxis: Axis.horizontal,
-                depth: _depth,
-                side: BorderSide(color: RegiInk.onShellMuted, width: 1.5),
-              ),
+        child: DecoratedBox(
+          decoration: const ShapeDecoration(
+            color: RegiInk.shell,
+            shape: HexagonBorder(
+              pointAxis: Axis.horizontal,
+              depth: _depth,
+              side: BorderSide(color: RegiInk.onShellMuted, width: 1.5),
             ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                _depth + 4,
-                8,
-                _depth + _menuWidth,
-                8,
-              ),
-              // Misma estructura en todas las fichas (nombre y resumen de una
-              // sola línea, siempre todas las casillas): todas miden igual.
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 3,
-                children: [
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.titleSmall?.copyWith(
-                      color: RegiInk.onShell,
-                      fontWeight: FontWeight.w700,
-                    ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              _depth + 4,
+              10,
+              _depth + _menuWidth,
+              10,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 6,
+              children: [
+                Text(
+                  name,
+                  style: text.titleMedium?.copyWith(
+                    color: RegiInk.onShell,
+                    fontWeight: FontWeight.w700,
                   ),
-                  Text(
-                    summary,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.labelSmall?.copyWith(
-                      color: RegiInk.onShellMuted,
-                    ),
+                ),
+                Text(
+                  summary,
+                  style: text.labelMedium?.copyWith(
+                    color: RegiInk.onShellMuted,
                   ),
-                  Row(
-                    spacing: slotGap,
+                ),
+                if (team.members.isNotEmpty)
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
                     children: [
-                      for (var slot = 0; slot < maxMembers; slot++)
-                        slot < team.members.length
-                            ? PokemonImage(
-                                url: pool[team.members[slot].showdownId]
-                                    ?.spriteUrl,
-                                size: slotSize,
-                                cacheManager: cacheManager,
-                                label:
-                                    pool[team.members[slot].showdownId]?.name,
-                              )
-                            : const EmptyTeamSlot(size: slotSize),
+                      for (final member in team.members)
+                        PokemonImage(
+                          url: pool[member.showdownId]?.spriteUrl,
+                          size: 40,
+                          cacheManager: cacheManager,
+                          label: pool[member.showdownId]?.name,
+                        ),
                     ],
                   ),
-                ],
-              ),
+              ],
             ),
           ),
         ),
@@ -165,26 +148,4 @@ class TeamTile extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Casilla de un Pokémon que aún no está en el equipo: el contorno de su placa.
-class EmptyTeamSlot extends StatelessWidget {
-  const EmptyTeamSlot({super.key, required this.size});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: SizedBox(
-      width: size * .866,
-      height: size,
-      child: const DecoratedBox(
-        decoration: ShapeDecoration(
-          shape: HexagonBorder(
-            side: BorderSide(color: RegiInk.onShellMuted, width: 1),
-          ),
-        ),
-      ),
-    ),
-  );
 }

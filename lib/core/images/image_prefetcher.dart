@@ -72,7 +72,6 @@ class ImagePrefetcher {
   final int maxConsecutiveFailures;
   final _progress = StreamController<ImagePrefetchProgress>.broadcast();
   var _current = ImagePrefetchProgress.idle;
-  Future<void> _queue = Future.value();
 
   /// Avance actual.
   ImagePrefetchProgress get current => _current;
@@ -84,16 +83,8 @@ class ImagePrefetcher {
   }
 
   /// Descarga las [urls] que falten y devuelve cuántas se descargaron, ya
-  /// estaban, no existen o fallaron. Los duplicados se descargan una vez. Las
-  /// llamadas se ejecutan una tras otra: comparten el avance y no deben
-  /// mezclarse.
-  Future<ImagePrefetchResult> prefetch(Iterable<String> urls) {
-    final run = _queue.then((_) => _prefetch(urls.toList()));
-    _queue = run.then<void>((_) {}, onError: (Object _) {});
-    return run;
-  }
-
-  Future<ImagePrefetchResult> _prefetch(List<String> urls) async {
+  /// estaban, no existen o fallaron. Los duplicados se descargan una vez.
+  Future<ImagePrefetchResult> prefetch(Iterable<String> urls) async {
     final pending = urls.toSet().toList();
     var downloaded = 0, cached = 0, missing = 0, failed = 0;
     var done = 0, streak = 0, next = 0;

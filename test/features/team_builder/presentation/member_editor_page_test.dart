@@ -11,13 +11,8 @@ import 'package:regi_dex/features/team_builder/domain/stat_points.dart';
 import 'package:regi_dex/features/team_builder/domain/team.dart';
 import 'package:regi_dex/features/team_builder/domain/team_format.dart';
 import 'package:regi_dex/features/team_builder/domain/usage_suggestions.dart';
-import 'package:regi_dex/features/team_builder/presentation/member_header.dart';
-import 'package:regi_dex/features/team_builder/presentation/team_builder_page.dart';
 import 'package:regi_dex/features/team_builder/presentation/team_draft.dart';
-import 'package:regi_dex/ui/components/cached_sprite.dart';
-import 'package:regi_dex/ui/components/move_card.dart';
-import 'package:regi_dex/ui/components/pokedex_shell.dart';
-import 'package:regi_dex/ui/components/stat_value_bar.dart';
+import 'package:regi_dex/ui/components/hub_buttons.dart';
 
 import '../../../helpers/ui_test_helpers.dart';
 import '../fake_champions_repository.dart';
@@ -29,10 +24,7 @@ const _usage = UsageSuggestions(
     UsageEntry(name: 'Rock Slide', percentage: 64),
     UsageEntry(name: 'Surf', percentage: 50),
   ],
-  items: [
-    UsageEntry(name: 'Life Orb', percentage: 31.1),
-    UsageEntry(name: 'Leftovers', percentage: 20),
-  ],
+  items: [UsageEntry(name: 'Life Orb', percentage: 31.1)],
   abilities: [
     UsageEntry(name: 'Rough Skin', percentage: 97.1),
     UsageEntry(name: 'Sand Veil', percentage: 2.9),
@@ -46,14 +38,22 @@ const _usage = UsageSuggestions(
       points: StatPoints(hp: 2, attack: 32, speed: 32),
       percentage: 33.5,
     ),
+    SpreadUsage(
+      points: StatPoints(hp: 2, spAttack: 32, speed: 32),
+      percentage: 12.2,
+    ),
   ],
 );
 
 const _garchomp = TeamMember(showdownId: 'garchomp', ability: 'Sand Veil');
 
+/// Tamaño alto: el reparto de SP está al final de la pantalla.
+const _tall = Size(390, 3600);
+
 DraftKey _key(int id) => (id: id, format: TeamFormat.doubles);
 
-Finder _bar(String label) => find.widgetWithText(ShellBarButton, label);
+Finder _hex(String label) =>
+    find.widgetWithText(HexButton, label.toUpperCase());
 
 Finder _button(String tooltip) => find.ancestor(
   of: find.byTooltip(tooltip),
@@ -71,17 +71,14 @@ Future<void> _tap(WidgetTester tester, String tooltip, int times) async {
   await tester.pumpAndSettle();
 }
 
-/// Abre la vista [part] (`null` es el resumen) del miembro 1 de un equipo con
-/// [members]. Entra por el resumen, como en la app.
+/// Abre el editor del miembro 1 de un equipo con [members].
 Future<(TeamBuilderHost, int)> _open(
   WidgetTester tester, {
   List<TeamMember> members = const [_garchomp],
   FakeChampionsRepository? champions,
-  Size size = const Size(390, 844),
+  Size size = _tall,
   double textScale = 1,
-  String? part,
-  bool pokemonView = false,
-  bool train = false,
+  int slot = 1,
 }) async {
   final host = await pumpTeamBuilder(
     tester,
@@ -99,244 +96,330 @@ Future<(TeamBuilderHost, int)> _open(
           members: members,
         ),
       );
-  host.router.push(AppRoutes.teamMember(id.toString(), 1));
+  host.router.push(AppRoutes.teamMember(id.toString(), slot));
   await tester.pumpAndSettle();
-  if (pokemonView) {
-    host.router.push(AppRoutes.memberPokemon(id.toString(), 1));
-    await tester.pumpAndSettle();
-  }
-  if (train || part != null) {
-    host.router.push(AppRoutes.memberTrain(id.toString(), 1));
-    await tester.pumpAndSettle();
-  }
-  if (part != null) {
-    host.router.push(AppRoutes.memberTrainPart(id.toString(), 1, part));
-    await tester.pumpAndSettle();
-  }
   return (host, id);
 }
 
 FakeChampionsRepository _withUsage() =>
     testChampions()..usage = {'garchomp': _usage};
 
-TeamMember _member(TeamBuilderHost host, int id) => host.container
+TeamMember _member(TeamBuilderHost host, int id, {int slot = 1}) => host
+    .container
     .read(teamDraftProvider(_key(id)))
     .requireValue
     .team
-    .members
-    .first;
-
-/// Guarda tipos y movimientos de PokéAPI para que las tarjetas tengan datos.
-Future<void> _seedMoveData(TeamBuilderHost host) =>
-    host.db.referenceDao.upsertReferenceData(
-      types: [
-        TypesCompanion.insert(
-          id: const Value(13),
-          name: 'ground',
-          nameEs: const Value('Tierra'),
-        ),
-        TypesCompanion.insert(
-          id: const Value(1),
-          name: 'normal',
-          nameEs: const Value('Normal'),
-        ),
-      ],
-      moves: [
-        MovesCompanion.insert(
-          id: const Value(1),
-          name: 'earthquake',
-          typeId: const Value(13),
-          power: const Value(100),
-          accuracy: const Value(100),
-          pp: const Value(10),
-          damageClassId: const Value(2),
-        ),
-        MovesCompanion.insert(
-          id: const Value(2),
-          name: 'protect',
-          typeId: const Value(1),
-          pp: const Value(16),
-          priority: const Value(4),
-          damageClassId: const Value(1),
-        ),
-      ],
-    );
+    .members[slot - 1];
 
 void main() {
-  group('resumen (sin desplazamiento)', () {
+  testWidgets('muestra el Pokémon, sus tipos y sus habilidades', (
+    tester,
+  ) async {
+    await _open(tester);
+
+    expect(find.text('Garchomp'), findsOneWidget);
+    expect(find.text('Sand Veil'), findsOneWidget);
+    expect(find.text('Rough Skin'), findsOneWidget);
+    expect(
+      tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Sand Veil'))
+          .selected,
+      isTrue,
+    );
+    await disposeTeamBuilder(tester);
+  });
+
+  testWidgets('pide el uso del Pokémon al abrir', (tester) async {
+    final (host, _) = await _open(tester);
+
+    expect(host.champions.usageRefreshes, ['Doubles:garchomp']);
+    await disposeTeamBuilder(tester);
+  });
+
+  testWidgets('un miembro que no existe lo avisa y permite volver', (
+    tester,
+  ) async {
+    await _open(tester, slot: 5);
+
+    expect(
+      find.text('No se encontró este miembro del equipo.'),
+      findsOneWidget,
+    );
+    await tester.tap(_hex('Volver'));
+    await tester.pumpAndSettle();
+    expect(find.text('Equipos'), findsOneWidget);
+    await disposeTeamBuilder(tester);
+  });
+
+  group('habilidad', () {
+    testWidgets('elegir una habilidad la guarda en el borrador', (
+      tester,
+    ) async {
+      final (host, id) = await _open(tester);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Rough Skin'));
+      await tester.pumpAndSettle();
+
+      expect(_member(host, id).ability, 'Rough Skin');
+      await disposeTeamBuilder(tester);
+    });
+
+    testWidgets('las habilidades llevan el porcentaje de uso', (tester) async {
+      await _open(tester, champions: _withUsage());
+
+      expect(find.text('Rough Skin · 97 %'), findsOneWidget);
+      expect(find.text('Sand Veil · 3 %'), findsOneWidget);
+      await disposeTeamBuilder(tester);
+    });
+  });
+
+  group('objeto', () {
+    testWidgets('escribir un objeto lo guarda y vaciarlo lo quita', (
+      tester,
+    ) async {
+      final (host, id) = await _open(tester);
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Objeto'),
+        'Focus Sash',
+      );
+      await tester.pump();
+      expect(_member(host, id).item, 'Focus Sash');
+
+      await tester.enterText(find.widgetWithText(TextField, 'Objeto'), '');
+      await tester.pump();
+      expect(_member(host, id).item, '');
+      await disposeTeamBuilder(tester);
+    });
+
+    testWidgets('una sugerencia de uso rellena el objeto', (tester) async {
+      final (host, id) = await _open(tester, champions: _withUsage());
+
+      await tester.tap(find.widgetWithText(ActionChip, 'Life Orb · 31 %'));
+      await tester.pumpAndSettle();
+
+      expect(_member(host, id).item, 'Life Orb');
+      expect(find.widgetWithText(TextField, 'Life Orb'), findsOneWidget);
+      await disposeTeamBuilder(tester);
+    });
+
+    testWidgets('sin uso no hay sugerencias de objeto', (tester) async {
+      await _open(tester);
+
+      expect(find.byType(ActionChip), findsNothing);
+      await disposeTeamBuilder(tester);
+    });
+  });
+
+  group('naturaleza', () {
+    testWidgets('el desplegable ofrece las 25 y guarda la elegida', (
+      tester,
+    ) async {
+      final (host, id) = await _open(tester);
+
+      await tester.tap(find.byType(DropdownButtonFormField<Nature>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Jolly (+Velocidad, −At. Esp.)').last);
+      await tester.pumpAndSettle();
+
+      expect(_member(host, id).nature, Nature.jolly);
+      await disposeTeamBuilder(tester);
+    });
+
+    testWidgets('las neutras se marcan como tales', (tester) async {
+      await _open(tester);
+
+      await tester.tap(find.byType(DropdownButtonFormField<Nature>));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Hardy (neutra)'), findsWidgets);
+      await disposeTeamBuilder(tester);
+    });
+
+    testWidgets('una sugerencia de uso fija la naturaleza', (tester) async {
+      final (host, id) = await _open(tester, champions: _withUsage());
+
+      await tester.tap(find.widgetWithText(ActionChip, 'Adamant · 35 %'));
+      await tester.pumpAndSettle();
+
+      expect(_member(host, id).nature, Nature.adamant);
+      await disposeTeamBuilder(tester);
+    });
+  });
+
+  group('movimientos', () {
+    testWidgets('agregar un movimiento del selector lo pone en la lista', (
+      tester,
+    ) async {
+      final (host, id) = await _open(tester);
+
+      await tester.tap(_hex('Agregar movimiento'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Earthquake'));
+      await tester.pumpAndSettle();
+
+      expect(_member(host, id).moves, ['Earthquake']);
+      expect(find.text('Movimientos (1 de 4)'), findsOneWidget);
+      await disposeTeamBuilder(tester);
+    });
+
     testWidgets(
-      'muestra nombre, objeto, habilidad, movimientos y estadísticas',
+      'el selector ordena por uso, busca y no ofrece los ya elegidos',
       (tester) async {
         await _open(
           tester,
           members: const [
             TeamMember(
               showdownId: 'garchomp',
-              nickname: 'Rocky',
-              ability: 'Rough Skin',
-              item: 'Life Orb',
-              nature: Nature.jolly,
-              points: StatPoints(hp: 2, speed: 32),
-              moves: ['Earthquake', 'Protect'],
+              ability: 'Sand Veil',
+              moves: ['Earthquake'],
             ),
           ],
+          champions: _withUsage(),
         );
 
-        expect(find.text('Rocky'), findsOneWidget);
-        expect(find.text('Garchomp'), findsOneWidget);
-        expect(find.text('Life Orb'), findsOneWidget);
-        expect(find.text('Rough Skin'), findsOneWidget);
-        // Cuatro casillas: dos con movimiento y dos vacías.
-        expect(find.byType(MoveCard), findsNWidgets(4));
-        expect(find.text('Vacío'), findsNWidgets(2));
-        expect(find.text('Earthquake'), findsOneWidget);
-        // Estadísticas finales a nivel 50.
-        expect(find.byType(StatValueBar), findsNWidgets(6));
-        expect(find.text('185 · SP 2'), findsOneWidget); // PS 183 + 2
-        expect(find.text('169 · SP 32'), findsOneWidget); // (122 + 32) × 1,1
-        expect(find.text('90 · SP 0'), findsOneWidget); // At. Esp. 100 × 0,9
+        await tester.tap(_hex('Agregar movimiento'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Earthquake'),
+          findsOneWidget,
+        ); // solo en la lista del miembro
+        final protect = tester.getTopLeft(find.text('Protect').last).dy;
+        final rock = tester.getTopLeft(find.text('Rock Slide').last).dy;
+        final claw = tester.getTopLeft(find.text('Dragon Claw')).dy;
+        expect(protect, lessThan(rock));
+        expect(rock, lessThan(claw));
+        expect(find.text('68 %'), findsOneWidget);
+
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Buscar movimiento'),
+          'claw',
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Dragon Claw'), findsOneWidget);
+        expect(find.text('Rock Slide'), findsNothing);
+
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Buscar movimiento'),
+          'xyz',
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Ningún movimiento coincide.'), findsOneWidget);
         await disposeTeamBuilder(tester);
       },
     );
 
-    testWidgets('muestra la naturaleza y los SP que quedan', (tester) async {
+    testWidgets('quitar un movimiento lo saca de la lista', (tester) async {
+      final (host, id) = await _open(
+        tester,
+        members: const [
+          TeamMember(
+            showdownId: 'garchomp',
+            ability: 'Sand Veil',
+            moves: ['Protect', 'Earthquake'],
+          ),
+        ],
+      );
+
+      await tester.tap(find.byTooltip('Quitar Protect'));
+      await tester.pumpAndSettle();
+
+      expect(_member(host, id).moves, ['Earthquake']);
+      await disposeTeamBuilder(tester);
+    });
+
+    testWidgets('con 4 movimientos no deja agregar más', (tester) async {
       await _open(
         tester,
         members: const [
           TeamMember(
             showdownId: 'garchomp',
             ability: 'Sand Veil',
-            nature: Nature.jolly,
-            points: StatPoints(hp: 2, speed: 32),
+            moves: ['Protect', 'Earthquake', 'Rock Slide', 'Dragon Claw'],
           ),
         ],
       );
 
-      expect(find.text('Naturaleza'), findsOneWidget);
-      expect(find.text('Jolly'), findsOneWidget);
-      expect(find.text('+Velocidad, −At. Esp.'), findsOneWidget);
-      expect(find.text('SP restantes: 32 de 66'), findsOneWidget);
+      expect(find.text('Movimientos (4 de 4)'), findsOneWidget);
+      expect(
+        tester.widget<HexButton>(_hex('Agregar movimiento')).onPressed,
+        isNull,
+      );
       await disposeTeamBuilder(tester);
     });
 
-    testWidgets('lo ganado con SP y naturaleza va de otro color', (
-      tester,
-    ) async {
+    testWidgets(
+      'las sugerencias solo ofrecen movimientos que aprende y agregan uno',
+      (tester) async {
+        final (host, id) = await _open(tester, champions: _withUsage());
+
+        // «Surf» es popular pero Garchomp no lo aprende en Champions.
+        expect(find.widgetWithText(ActionChip, 'Surf · 50 %'), findsNothing);
+        await tester.tap(find.widgetWithText(ActionChip, 'Protect · 68 %'));
+        await tester.pumpAndSettle();
+
+        expect(_member(host, id).moves, ['Protect']);
+        // Ya elegido: deja de sugerirse.
+        expect(find.widgetWithText(ActionChip, 'Protect · 68 %'), findsNothing);
+        await disposeTeamBuilder(tester);
+      },
+    );
+
+    testWidgets('un movimiento que no aprende se señala', (tester) async {
       await _open(
         tester,
         members: const [
           TeamMember(
             showdownId: 'garchomp',
             ability: 'Sand Veil',
-            nature: Nature.jolly,
-            points: StatPoints(hp: 2, speed: 32),
-          ),
-        ],
-      );
-
-      final bars = {
-        for (final bar in tester.widgetList<StatValueBar>(
-          find.byType(StatValueBar),
-        ))
-          bar.label: bar,
-      };
-      // Velocidad: base 122 → 169; PS: base 183 → 185; Ataque sin ganancia.
-      expect(bars['Velocidad']!.value - bars['Velocidad']!.base!, 47);
-      expect(bars['PS']!.value - bars['PS']!.base!, 2);
-      expect(bars['Ataque']!.value, bars['Ataque']!.base);
-      expect(bars['Velocidad']!.trend, 1);
-      expect(bars['At. Esp.']!.trend, -1);
-      expect(bars['Ataque']!.trend, 0);
-      expect(find.text('SP + naturaleza'), findsOneWidget);
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('separa sus tres secciones con divisores', (tester) async {
-      await _open(tester);
-
-      // Identidad | movimientos | estadísticas.
-      expect(find.byType(Divider), findsNWidgets(2));
-      final ability = tester.getRect(find.text('Sand Veil'));
-      final firstMove = tester.getRect(find.byType(MoveCard).first);
-      final nature = tester.getRect(find.text('Naturaleza'));
-      expect(
-        tester.getRect(find.byType(Divider).first).top,
-        allOf(greaterThan(ability.bottom), lessThan(firstMove.top)),
-      );
-      expect(
-        tester.getRect(find.byType(Divider).last).top,
-        allOf(greaterThan(firstMove.bottom), lessThan(nature.top)),
-      );
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('no tiene ningún elemento desplazable', (tester) async {
-      await _open(tester);
-
-      expect(find.byType(Scrollable), findsNothing);
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('a 320×568 con el texto al 200 % cabe sin desplazarse', (
-      tester,
-    ) async {
-      await _open(
-        tester,
-        size: const Size(320, 568),
-        textScale: 2,
-        members: const [
-          TeamMember(
-            showdownId: 'garchomp',
-            nickname: 'Un apodo largo',
-            ability: 'Rough Skin',
-            item: 'Un objeto con un nombre larguísimo',
-            moves: ['Earthquake', 'Protect', 'Rock Slide', 'Dragon Claw'],
-          ),
-        ],
-      );
-
-      expect(tester.takeException(), isNull);
-      expect(find.byType(Scrollable), findsNothing);
-      // Todo sigue a la vista, por encima de la barra inferior.
-      final lastBar = tester.getRect(find.byType(StatValueBar).last);
-      final bottomBar = tester.getRect(find.byType(ShellBottomBar));
-      expect(lastBar.bottom, lessThanOrEqualTo(bottomBar.top));
-      expect(lastBar.top, greaterThan(0));
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('lleva el sprite del objeto y los tipos en el encabezado', (
-      tester,
-    ) async {
-      await _open(
-        tester,
-        members: const [
-          TeamMember(
-            showdownId: 'garchomp',
-            ability: 'Sand Veil',
-            item: 'Life Orb',
+            moves: ['Surf'],
           ),
         ],
       );
 
       expect(
-        tester.widget<CachedSprite>(find.byType(CachedSprite)).url,
-        endsWith('/items/life-orb.png'),
-      );
-      expect(
-        findAssetImage('assets/icons/types/light/dragon.png'),
-        findsOneWidget,
-      );
-      expect(
-        findAssetImage('assets/icons/types/light/ground.png'),
+        find.text('«Surf» no lo aprende este Pokémon en Champions.'),
         findsOneWidget,
       );
       await disposeTeamBuilder(tester);
     });
+  });
 
-    testWidgets('las tarjetas de movimiento llevan tipo y PP', (tester) async {
-      final host = await pumpTeamBuilder(tester, size: const Size(390, 844));
-      await _seedMoveData(host);
+  group('movimientos con tipo y PP', () {
+    Future<TeamBuilderHost> openWithMoveData(WidgetTester tester) async {
+      final host = await pumpTeamBuilder(tester, size: _tall);
+      await host.db.referenceDao.upsertReferenceData(
+        types: [
+          TypesCompanion.insert(
+            id: const Value(10),
+            name: 'fire',
+            nameEs: const Value('Fuego'),
+          ),
+          TypesCompanion.insert(
+            id: const Value(13),
+            name: 'ground',
+            nameEs: const Value('Tierra'),
+          ),
+        ],
+        moves: [
+          MovesCompanion.insert(
+            id: const Value(1),
+            name: 'earthquake',
+            typeId: const Value(13),
+            power: const Value(100),
+            accuracy: const Value(100),
+            pp: const Value(10),
+            damageClassId: const Value(2),
+          ),
+          MovesCompanion.insert(
+            id: const Value(2),
+            name: 'rock-slide',
+            typeId: const Value(13),
+            pp: const Value(10),
+          ),
+        ],
+      );
       final id = await host.container
           .read(teamRepositoryProvider)
           .save(
@@ -353,683 +436,70 @@ void main() {
               ],
             ),
           );
-      host.router.push(AppRoutes.teamMember('$id', 1));
+      host.router.push(AppRoutes.teamMember(id.toString(), 1));
       await tester.pumpAndSettle();
+      return host;
+    }
 
-      expect(find.text('PP 10'), findsOneWidget);
-      expect(find.text('PP 16'), findsOneWidget);
+    testWidgets('cada movimiento muestra su tipo, su resumen y sus PP', (
+      tester,
+    ) async {
+      await openWithMoveData(tester);
+
+      expect(find.text('TIERRA'), findsOneWidget);
+      expect(find.text('Físico · Pot. 100 · Prec. 100'), findsOneWidget);
+      expect(find.text('10'), findsWidgets);
       expect(
         findAssetImage('assets/icons/types/light/ground.png'),
-        findsWidgets,
-      );
-      expect(
-        find.bySemanticsLabel(RegExp(r'Earthquake, tipo Tierra, PP 10')),
         findsOneWidget,
       );
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('muestra los problemas del miembro', (tester) async {
-      await _open(
-        tester,
-        members: const [
-          TeamMember(
-            showdownId: 'garchomp',
-            ability: 'Intimidate',
-            points: StatPoints(attack: 33),
-          ),
-        ],
-      );
-
-      expect(find.textContaining('2 problemas'), findsOneWidget);
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('«Pokémon» a la izquierda y «Entrenar» a la derecha', (
-      tester,
-    ) async {
-      await _open(tester);
-
-      final pokemon = tester.getCenter(_bar('Pokémon')).dx;
-      final home = tester.getCenter(find.byType(ShellHomeButton)).dx;
-      final train = tester.getCenter(_bar('Entrenar')).dx;
-      expect(pokemon, lessThan(home));
-      expect(home, lessThan(train));
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('un miembro que no existe lo avisa y permite volver', (
-      tester,
-    ) async {
-      final (host, id) = await _open(tester);
-      host.router.push(AppRoutes.teamMember('$id', 5));
-      await tester.pumpAndSettle();
-
       expect(
-        find.text('No se encontró este miembro del equipo.'),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('VOLVER'));
-      await tester.pumpAndSettle();
-      expect(find.byType(MemberHeader), findsOneWidget);
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('pide el uso del Pokémon al abrir', (tester) async {
-      final (host, _) = await _open(tester);
-
-      expect(host.champions.usageRefreshes, ['Doubles:garchomp']);
-      await disposeTeamBuilder(tester);
-    });
-  });
-
-  group('«Pokémon»', () {
-    testWidgets('se abre desde la barra del resumen', (tester) async {
-      await _open(tester);
-
-      await tester.tap(_bar('Pokémon'));
-      await tester.pumpAndSettle();
-
-      expect(find.widgetWithText(TextField, 'Apodo'), findsOneWidget);
-      expect(find.text('Variocolor (shiny)'), findsOneWidget);
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('el apodo se guarda en el borrador y sale en el encabezado', (
-      tester,
-    ) async {
-      final (host, id) = await _open(tester, pokemonView: true);
-
-      await tester.enterText(find.widgetWithText(TextField, 'Apodo'), 'Rocky');
-      await tester.pumpAndSettle();
-
-      expect(_member(host, id).nickname, 'Rocky');
-      expect(
-        find.descendant(
-          of: find.byType(MemberHeader),
-          matching: find.text('Rocky'),
+        find.bySemanticsLabel(
+          RegExp(r'Earthquake, tipo Tierra, PP 10, Físico'),
         ),
         findsOneWidget,
       );
       await disposeTeamBuilder(tester);
     });
 
-    testWidgets('el apodo admite 12 caracteres como máximo', (tester) async {
-      final (host, id) = await _open(tester, pokemonView: true);
-
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Apodo'),
-        'Un apodo demasiado largo',
-      );
-      await tester.pumpAndSettle();
-
-      expect(_member(host, id).nickname, 'Un apodo dem');
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('borrar el apodo vuelve a la especie', (tester) async {
-      final (host, id) = await _open(
-        tester,
-        pokemonView: true,
-        members: const [
-          TeamMember(
-            showdownId: 'garchomp',
-            ability: 'Sand Veil',
-            nickname: 'Rocky',
-          ),
-        ],
-      );
-
-      await tester.tap(find.byTooltip('Borrar el apodo'));
-      await tester.pumpAndSettle();
-
-      expect(_member(host, id).nickname, isEmpty);
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('el género se elige y se puede dejar sin definir', (
+    testWidgets('un movimiento sin datos de PokéAPI sigue mostrándose', (
       tester,
     ) async {
-      final (host, id) = await _open(tester, pokemonView: true);
+      await openWithMoveData(tester);
 
-      await tester.tap(find.text('Hembra'));
-      await tester.pumpAndSettle();
-      expect(_member(host, id).gender, MemberGender.female);
-      expect(find.byIcon(Icons.female), findsOneWidget);
-
-      await tester.tap(find.text('Sin definir'));
-      await tester.pumpAndSettle();
-      expect(_member(host, id).gender, isNull);
-      expect(find.byIcon(Icons.female), findsNothing);
+      // «Protect» no está en la referencia de prueba.
+      expect(find.text('Protect'), findsOneWidget);
+      expect(find.byIcon(Icons.help_outline), findsOneWidget);
       await disposeTeamBuilder(tester);
     });
 
-    testWidgets('el interruptor marca shiny y el encabezado lo señala', (
+    testWidgets('el selector ofrece el tipo de cada movimiento', (
       tester,
     ) async {
-      final (host, id) = await _open(tester, pokemonView: true);
-      expect(find.byIcon(Icons.auto_awesome), findsNothing);
+      await openWithMoveData(tester);
 
-      await tester.tap(find.byType(Switch));
+      await tester.tap(_hex('Agregar movimiento'));
       await tester.pumpAndSettle();
 
-      expect(_member(host, id).shiny, isTrue);
-      expect(find.byIcon(Icons.auto_awesome), findsWidgets);
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('no abre el teclado por sí sola', (tester) async {
-      await _open(tester, pokemonView: true);
-
-      final editable = tester.widget<EditableText>(find.byType(EditableText));
-      expect(editable.focusNode.hasFocus, isFalse);
-      expect(tester.testTextInput.isVisible, isFalse);
-      await disposeTeamBuilder(tester);
-    });
-  });
-
-  group('«Entrenar»', () {
-    testWidgets('lista las cinco vistas con su valor actual', (tester) async {
-      await _open(
-        tester,
-        train: true,
-        members: const [
-          TeamMember(
-            showdownId: 'garchomp',
-            ability: 'Sand Veil',
-            item: 'Life Orb',
-            nature: Nature.jolly,
-            points: StatPoints(attack: 30),
-            moves: ['Protect'],
-          ),
-        ],
-      );
-
-      expect(find.text('Habilidad'), findsOneWidget);
-      expect(find.text('Sand Veil'), findsOneWidget);
-      expect(find.text('Objeto'), findsOneWidget);
-      expect(find.text('Life Orb'), findsOneWidget);
-      expect(find.text('Naturaleza'), findsOneWidget);
-      expect(find.text('Jolly'), findsOneWidget);
-      expect(find.text('Movimientos'), findsOneWidget);
-      expect(find.text('1 de 4'), findsOneWidget);
-      expect(find.text('Puntos de estadística'), findsOneWidget);
-      expect(find.text('Quedan 36 de 66'), findsOneWidget);
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('el encabezado con tipo, nombre y género sigue en cada vista', (
-      tester,
-    ) async {
-      final (host, id) = await _open(
-        tester,
-        train: true,
-        members: const [
-          TeamMember(
-            showdownId: 'garchomp',
-            ability: 'Sand Veil',
-            nickname: 'Rocky',
-            gender: MemberGender.male,
-          ),
-        ],
-      );
-
-      for (final part in ['ability', 'item', 'nature', 'moves', 'stats']) {
-        host.router.push(AppRoutes.memberTrainPart('$id', 1, part));
-        await tester.pumpAndSettle();
-
-        expect(find.byType(MemberHeader), findsOneWidget, reason: part);
-        expect(find.text('Rocky'), findsWidgets, reason: part);
-        expect(find.byIcon(Icons.male), findsOneWidget, reason: part);
-        host.router.pop();
-        await tester.pumpAndSettle();
-      }
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('abre cada vista al tocarla', (tester) async {
-      await _open(tester, train: true);
-
-      await tester.tap(find.text('Movimientos'));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(MoveCard), findsNWidgets(4));
-      await disposeTeamBuilder(tester);
-    });
-  });
-
-  group('habilidad', () {
-    testWidgets('lleva el porcentaje de uso y marca la elegida', (
-      tester,
-    ) async {
-      await _open(tester, part: 'ability', champions: _withUsage());
-
-      expect(find.text('97 %'), findsOneWidget);
-      expect(find.text('3 %'), findsOneWidget);
-      expect(find.byIcon(Icons.check), findsOneWidget);
-      // La más usada va primero.
+      expect(find.text('Rock Slide'), findsOneWidget);
+      // «Earthquake» ya está en el equipo: el selector solo trae los demás.
       expect(
-        tester.getTopLeft(find.text('Rough Skin')).dy,
-        lessThan(tester.getTopLeft(find.text('Sand Veil')).dy),
+        findAssetImage('assets/icons/types/light/ground.png'),
+        findsNWidgets(2),
       );
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('elegir una la guarda y vuelve a «Entrenar»', (tester) async {
-      final (host, id) = await _open(tester, part: 'ability');
-
-      await tester.tap(find.text('Rough Skin'));
-      await tester.pumpAndSettle();
-
-      expect(_member(host, id).ability, 'Rough Skin');
-      expect(find.text('Puntos de estadística'), findsOneWidget);
-      await disposeTeamBuilder(tester);
-    });
-  });
-
-  group('objeto', () {
-    testWidgets('ofrece «Sin objeto» y los más usados con su sprite', (
-      tester,
-    ) async {
-      await _open(tester, part: 'item', champions: _withUsage());
-
-      expect(find.text('Sin objeto'), findsOneWidget);
-      expect(find.text('Life Orb'), findsOneWidget);
-      expect(find.text('31 %'), findsOneWidget);
-      final urls = tester
-          .widgetList<CachedSprite>(find.byType(CachedSprite))
-          .map((s) => s.url);
-      expect(
-        urls,
-        containsAll([
-          endsWith('/items/life-orb.png'),
-          endsWith('/items/leftovers.png'),
-        ]),
-      );
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('elegir una sugerencia rellena el objeto y vuelve', (
-      tester,
-    ) async {
-      final (host, id) = await _open(
-        tester,
-        part: 'item',
-        champions: _withUsage(),
-      );
-
-      await tester.tap(find.text('Life Orb'));
-      await tester.pumpAndSettle();
-
-      expect(_member(host, id).item, 'Life Orb');
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('«Sin objeto» lo quita', (tester) async {
-      final (host, id) = await _open(
-        tester,
-        part: 'item',
-        champions: _withUsage(),
-        members: const [
-          TeamMember(
-            showdownId: 'garchomp',
-            ability: 'Sand Veil',
-            item: 'Life Orb',
-          ),
-        ],
-      );
-
-      await tester.tap(find.text('Sin objeto'));
-      await tester.pumpAndSettle();
-
-      expect(_member(host, id).item, isEmpty);
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('el buscador filtra y lo escrito se puede usar tal cual', (
-      tester,
-    ) async {
-      final (host, id) = await _open(
-        tester,
-        part: 'item',
-        champions: _withUsage(),
-      );
-
-      await tester.enterText(find.byType(TextField), 'left');
-      await tester.pumpAndSettle();
-      expect(find.text('Leftovers'), findsOneWidget);
-      expect(find.text('Life Orb'), findsNothing);
-
-      await tester.enterText(find.byType(TextField), 'Choice Band');
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Usar «Choice Band»'));
-      await tester.pumpAndSettle();
-
-      expect(_member(host, id).item, 'Choice Band');
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('sin uso guardado solo hay «Sin objeto» y se avisa sin red', (
-      tester,
-    ) async {
-      final champions = testChampions()..usageFailure = const NetworkFailure();
-      await _open(tester, part: 'item', champions: champions);
-
-      expect(find.text('Sin objeto'), findsOneWidget);
-      expect(find.textContaining('Sin conexión'), findsOneWidget);
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('no abre el teclado por sí sola', (tester) async {
-      await _open(tester, part: 'item');
-
-      final editable = tester.widget<EditableText>(find.byType(EditableText));
-      expect(editable.focusNode.hasFocus, isFalse);
-      await disposeTeamBuilder(tester);
-    });
-  });
-
-  group('naturaleza', () {
-    testWidgets('ofrece las 25, las más usadas primero', (tester) async {
-      await _open(
-        tester,
-        part: 'nature',
-        champions: _withUsage(),
-        size: const Size(390, 4000),
-      );
-
-      expect(find.byType(Card), findsNWidgets(Nature.values.length));
-      expect(find.text('35 %'), findsNWidgets(2)); // Jolly 35,4 y Adamant 34,5
-      expect(
-        tester.getTopLeft(find.text('Jolly')).dy,
-        lessThan(tester.getTopLeft(find.text('Adamant')).dy),
-      );
-      expect(
-        tester.getTopLeft(find.text('Adamant')).dy,
-        lessThan(tester.getTopLeft(find.text('Bold')).dy),
-      );
-      expect(find.text('+Ataque, −At. Esp.'), findsWidgets);
-      expect(find.text('Neutra'), findsWidgets);
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('elegir una la guarda y vuelve', (tester) async {
-      final (host, id) = await _open(tester, part: 'nature');
-
-      await tester.tap(find.text('Adamant'));
-      await tester.pumpAndSettle();
-
-      expect(_member(host, id).nature, Nature.adamant);
-      expect(find.text('Puntos de estadística'), findsOneWidget);
-      await disposeTeamBuilder(tester);
-    });
-  });
-
-  group('movimientos', () {
-    testWidgets('siempre hay 4 casillas y ningún botón «Agregar movimiento»', (
-      tester,
-    ) async {
-      await _open(tester, part: 'moves');
-
-      expect(find.byType(MoveCard), findsNWidgets(4));
-      expect(find.text('Vacío'), findsNWidgets(4));
-      expect(find.textContaining('Agregar movimiento'), findsNothing);
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('tocar una casilla vacía abre la hoja y agrega el elegido', (
-      tester,
-    ) async {
-      final (host, id) = await _open(tester, part: 'moves');
-
-      await tester.tap(find.byType(MoveCard).first);
-      await tester.pumpAndSettle();
-      expect(find.text('Buscar movimiento'), findsOneWidget);
-      await tester.tap(find.text('Earthquake'));
-      await tester.pumpAndSettle();
-
-      expect(_member(host, id).moves, ['Earthquake']);
-      expect(find.text('Vacío'), findsNWidgets(3));
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('la hoja ordena por uso, busca y no ofrece los ya elegidos', (
-      tester,
-    ) async {
-      await _open(
-        tester,
-        part: 'moves',
-        champions: _withUsage(),
-        members: const [
-          TeamMember(
-            showdownId: 'garchomp',
-            ability: 'Sand Veil',
-            moves: ['Earthquake'],
-          ),
-        ],
-      );
-
-      await tester.tap(find.byType(MoveCard).at(1));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Earthquake'), findsOneWidget); // solo la tarjeta
-      expect(find.text('68 %'), findsOneWidget);
-      // «Surf» es popular pero Garchomp no lo aprende.
-      expect(find.text('Surf'), findsNothing);
-      expect(
-        tester.getTopLeft(find.text('Protect')).dy,
-        lessThan(tester.getTopLeft(find.text('Rock Slide')).dy),
-      );
-      expect(
-        tester.getTopLeft(find.text('Rock Slide')).dy,
-        lessThan(tester.getTopLeft(find.text('Double-Edge')).dy),
-      );
-
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Buscar movimiento'),
-        'dragon',
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Dragon Claw'), findsOneWidget);
-      expect(find.text('Protect'), findsNothing);
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Buscar movimiento'),
-        'zzz',
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Ningún movimiento coincide.'), findsOneWidget);
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('tocar un movimiento puesto lo reemplaza', (tester) async {
-      final (host, id) = await _open(
-        tester,
-        part: 'moves',
-        members: const [
-          TeamMember(
-            showdownId: 'garchomp',
-            ability: 'Sand Veil',
-            moves: ['Earthquake', 'Protect'],
-          ),
-        ],
-      );
-
-      await tester.tap(find.byType(MoveCard).first);
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Rock Slide'));
       await tester.pumpAndSettle();
-
-      expect(_member(host, id).moves, ['Rock Slide', 'Protect']);
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('«Quitar» en la hoja lo saca de la casilla', (tester) async {
-      final (host, id) = await _open(
-        tester,
-        part: 'moves',
-        members: const [
-          TeamMember(
-            showdownId: 'garchomp',
-            ability: 'Sand Veil',
-            moves: ['Earthquake', 'Protect'],
-          ),
-        ],
-      );
-
-      await tester.tap(find.byType(MoveCard).first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Quitar'));
-      await tester.pumpAndSettle();
-
-      expect(_member(host, id).moves, ['Protect']);
-      expect(find.byType(MoveCard), findsNWidgets(4));
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('con las 4 casillas llenas siguen siendo 4 tarjetas', (
-      tester,
-    ) async {
-      await _open(
-        tester,
-        part: 'moves',
-        members: const [
-          TeamMember(
-            showdownId: 'garchomp',
-            ability: 'Sand Veil',
-            moves: ['Earthquake', 'Protect', 'Rock Slide', 'Dragon Claw'],
-          ),
-        ],
-      );
-
-      expect(find.byType(MoveCard), findsNWidgets(4));
-      expect(find.text('Vacío'), findsNothing);
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('mantener pulsado un movimiento muestra su información', (
-      tester,
-    ) async {
-      final host = await pumpTeamBuilder(tester, size: const Size(390, 844));
-      await _seedMoveData(host);
-      final id = await host.container
-          .read(teamRepositoryProvider)
-          .save(
-            const Team(
-              name: 'Mi equipo',
-              format: TeamFormat.doubles,
-              regulationId: 'M-B',
-              members: [
-                TeamMember(
-                  showdownId: 'garchomp',
-                  ability: 'Sand Veil',
-                  moves: ['Protect'],
-                ),
-              ],
-            ),
-          );
-      host.router.push(AppRoutes.memberTrainPart('$id', 1, 'moves'));
-      await tester.pumpAndSettle();
-
-      await tester.longPress(find.byType(MoveCard).first);
-      await tester.pumpAndSettle();
-
-      expect(find.text('PROTECT'), findsOneWidget);
-      expect(find.text('Tipo'), findsOneWidget);
-      expect(find.text('Normal'), findsOneWidget);
-      expect(find.text('Categoría'), findsOneWidget);
-      expect(find.text('Estado'), findsOneWidget);
-      expect(find.text('PP'), findsOneWidget);
-      expect(find.text('16'), findsOneWidget);
-      expect(find.text('Prioridad'), findsOneWidget);
-      expect(find.text('+4'), findsOneWidget);
-      // Solo muestra la información: no cambió nada.
-      await tester.tap(find.text('CERRAR'));
-      await tester.pumpAndSettle();
-      expect(_member(host, id).moves, ['Protect']);
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('mantener pulsado en la hoja informa sin elegir', (
-      tester,
-    ) async {
-      final (host, id) = await _open(tester, part: 'moves');
-
-      await tester.tap(find.byType(MoveCard).first);
-      await tester.pumpAndSettle();
-      await tester.longPress(find.text('Earthquake'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Prioridad'), findsOneWidget);
-      await tester.tap(find.text('CERRAR'));
-      await tester.pumpAndSettle();
-      expect(_member(host, id).moves, isEmpty);
-      expect(find.text('Buscar movimiento'), findsOneWidget);
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('una casilla vacía no muestra información al mantenerla', (
-      tester,
-    ) async {
-      await _open(tester, part: 'moves');
-
-      await tester.longPress(find.byType(MoveCard).first);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Prioridad'), findsNothing);
+      expect(find.text('Movimientos (3 de 4)'), findsOneWidget);
       await disposeTeamBuilder(tester);
     });
   });
 
-  group('puntos de estadística (RF-TB-04, PA-20)', () {
-    Future<void> openSheet(WidgetTester tester, String stat) async {
-      await tester.tap(find.widgetWithText(StatValueBar, stat));
-      await tester.pumpAndSettle();
-    }
-
-    testWidgets('muestra las seis estadísticas finales con sus SP', (
+  group('reparto de SP (RF-TB-04, PA-20)', () {
+    testWidgets('empieza con 66 por repartir y cada fila con 0', (
       tester,
     ) async {
-      await _open(
-        tester,
-        part: 'stats',
-        members: const [
-          TeamMember(
-            showdownId: 'garchomp',
-            ability: 'Sand Veil',
-            nature: Nature.jolly,
-            points: StatPoints(hp: 2, speed: 32),
-          ),
-        ],
-      );
+      await _open(tester);
 
-      expect(find.byType(StatValueBar), findsNWidgets(6));
-      expect(find.text('185 · SP 2'), findsOneWidget); // PS 183 + 2
-      expect(find.text('169 · SP 32'), findsOneWidget); // (122 + 32) × 1,1
-      expect(find.text('90 · SP 0'), findsOneWidget); // At. Esp. 100 × 0,9
-      expect(find.text('150 · SP 0'), findsOneWidget); // Ataque sin cambios
-      expect(find.textContaining('Quedan 32 de 66 SP'), findsOneWidget);
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('las barras cambian de rojo a verde con el valor', (
-      tester,
-    ) async {
-      await _open(tester, part: 'stats');
-
-      final bars = tester.widgetList<StatValueBar>(find.byType(StatValueBar));
-      expect(bars.map((b) => b.max).toSet(), {255});
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('tocar una estadística abre la hoja para repartirle SP', (
-      tester,
-    ) async {
-      await _open(tester, part: 'stats');
-      expect(find.byType(Slider), findsNothing);
-
-      await openSheet(tester, 'Ataque');
-
-      expect(find.byType(Slider), findsOneWidget);
       expect(
         find.text('Quedan 66 de 66 SP (máximo 32 por estadística)'),
         findsOneWidget,
@@ -1040,8 +510,7 @@ void main() {
     });
 
     testWidgets('no permite 33 SP en una estadística', (tester) async {
-      final (host, id) = await _open(tester, part: 'stats');
-      await openSheet(tester, 'Ataque');
+      final (host, id) = await _open(tester);
 
       await _tap(tester, 'Añadir 1 SP a Ataque', 32);
 
@@ -1061,20 +530,11 @@ void main() {
     });
 
     testWidgets('no permite más de 66 SP en total', (tester) async {
-      final (host, id) = await _open(
-        tester,
-        part: 'stats',
-        members: const [
-          TeamMember(
-            showdownId: 'garchomp',
-            ability: 'Sand Veil',
-            points: StatPoints(attack: 32, speed: 32),
-          ),
-        ],
-      );
-      await openSheet(tester, 'PS');
+      final (host, id) = await _open(tester);
+      await _tap(tester, 'Añadir 1 SP a Ataque', 32);
+      await _tap(tester, 'Añadir 1 SP a Velocidad', 32);
 
-      // Quedan 2: PS solo admite 2 más.
+      // Quedan 2: la tercera estadística solo admite 2 más.
       await _tap(tester, 'Añadir 1 SP a PS', 5);
 
       expect(
@@ -1086,7 +546,12 @@ void main() {
         find.text('Quedan 0 de 66 SP (máximo 32 por estadística)'),
         findsOneWidget,
       );
-      expect(_enabled(tester, 'Añadir 1 SP a PS'), isFalse);
+      for (final stat in ['PS', 'Defensa', 'At. Esp.', 'Def. Esp.']) {
+        expect(_enabled(tester, 'Añadir 1 SP a $stat'), isFalse, reason: stat);
+      }
+      // Quitar sigue disponible y devuelve margen.
+      await _tap(tester, 'Quitar 1 SP de Ataque', 1);
+      expect(_enabled(tester, 'Añadir 1 SP a Defensa'), isTrue);
       await disposeTeamBuilder(tester);
     });
 
@@ -1095,7 +560,6 @@ void main() {
     ) async {
       final (host, id) = await _open(
         tester,
-        part: 'stats',
         members: const [
           TeamMember(
             showdownId: 'garchomp',
@@ -1104,9 +568,9 @@ void main() {
           ),
         ],
       );
-      await openSheet(tester, 'Velocidad');
 
-      await tester.drag(find.byType(Slider), const Offset(2000, 0));
+      final slider = find.byType(Slider).at(5); // Velocidad
+      await tester.drag(slider, const Offset(2000, 0));
       await tester.pumpAndSettle();
 
       expect(_member(host, id).points.speed, 4);
@@ -1115,22 +579,18 @@ void main() {
     });
 
     testWidgets('el deslizador llega a 32 y no pasa de ahí', (tester) async {
-      final (host, id) = await _open(tester, part: 'stats');
-      await openSheet(tester, 'Ataque');
+      final (host, id) = await _open(tester);
 
-      await tester.drag(find.byType(Slider), const Offset(5000, 0));
+      await tester.drag(find.byType(Slider).at(1), const Offset(5000, 0));
       await tester.pumpAndSettle();
 
       expect(_member(host, id).points.attack, 32);
       await disposeTeamBuilder(tester);
     });
 
-    testWidgets('quitar SP no baja de 0 y la barra se actualiza', (
-      tester,
-    ) async {
+    testWidgets('quitar SP no baja de 0', (tester) async {
       final (host, id) = await _open(
         tester,
-        part: 'stats',
         members: const [
           TeamMember(
             showdownId: 'garchomp',
@@ -1139,23 +599,41 @@ void main() {
           ),
         ],
       );
-      await openSheet(tester, 'Ataque');
 
       await _tap(tester, 'Quitar 1 SP de Ataque', 1);
 
       expect(_member(host, id).points.attack, 0);
       expect(_enabled(tester, 'Quitar 1 SP de Ataque'), isFalse);
-      await tester.tap(find.text('Listo'));
-      await tester.pumpAndSettle();
-      expect(find.text('150 · SP 0'), findsOneWidget);
+      await disposeTeamBuilder(tester);
+    });
+
+    testWidgets('muestra la estadística final a nivel 50 con SP y naturaleza', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        members: const [
+          TeamMember(
+            showdownId: 'garchomp',
+            ability: 'Sand Veil',
+            nature: Nature.jolly,
+            points: StatPoints(hp: 2, speed: 32),
+          ),
+        ],
+      );
+
+      expect(find.text('Final: 185'), findsOneWidget); // PS 183 + 2
+      expect(find.text('Final: 169'), findsOneWidget); // (122 + 32) × 1,1
+      expect(find.text('Final: 90'), findsOneWidget); // At. Esp. 100 × 0,9
+      expect(find.text('Final: 150'), findsOneWidget); // Ataque sin cambios
+      expect(find.text('Velocidad (sube un 10 %)'), findsOneWidget);
+      expect(find.text('At. Esp. (baja un 10 %)'), findsOneWidget);
       await disposeTeamBuilder(tester);
     });
 
     testWidgets('un reparto popular reemplaza el anterior', (tester) async {
       final (host, id) = await _open(
         tester,
-        part: 'stats',
-        champions: _withUsage(),
         members: const [
           TeamMember(
             showdownId: 'garchomp',
@@ -1163,6 +641,7 @@ void main() {
             points: StatPoints(defense: 20, spDefense: 10),
           ),
         ],
+        champions: _withUsage(),
       );
 
       await tester.tap(
@@ -1177,13 +656,12 @@ void main() {
       await disposeTeamBuilder(tester);
     });
 
-    testWidgets('la hoja y los botones se anuncian con su estadística', (
+    testWidgets('el deslizador y los botones se anuncian con su estadística', (
       tester,
     ) async {
       final handle = tester.ensureSemantics();
       await _open(
         tester,
-        part: 'stats',
         members: const [
           TeamMember(
             showdownId: 'garchomp',
@@ -1194,12 +672,9 @@ void main() {
       );
 
       expect(
-        find.bySemanticsLabel(
-          RegExp(r'^Ataque: 157, SP 7, 7 ganados con SP y naturaleza\. Toca'),
-        ),
+        find.bySemanticsLabel(RegExp(r'^Ataque: 7 SP\. Final: 157\.')),
         findsOneWidget,
       );
-      await openSheet(tester, 'Ataque');
       expect(
         find.bySemanticsLabel(
           RegExp(r'Quedan 59 SP de 66\. Máximo 32 por estadística\.'),
@@ -1209,100 +684,92 @@ void main() {
       handle.dispose();
       await disposeTeamBuilder(tester);
     });
-
-    testWidgets('los botones de SP miden al menos 48 dp', (tester) async {
-      await _open(tester, part: 'stats');
-      await openSheet(tester, 'Ataque');
-
-      for (final tooltip in ['Quitar 1 SP de Ataque', 'Añadir 1 SP a Ataque']) {
-        final size = tester.getSize(_button(tooltip));
-        expect(size.width, greaterThanOrEqualTo(48), reason: tooltip);
-        expect(size.height, greaterThanOrEqualTo(48), reason: tooltip);
-      }
-      await disposeTeamBuilder(tester);
-    });
   });
 
-  group('sugerencias sin conexión', () {
-    testWidgets('sin conexión y sin uso guardado lo avisa', (tester) async {
-      final champions = testChampions()..usageFailure = const NetworkFailure();
-      await _open(tester, part: 'ability', champions: champions);
-
-      expect(
-        find.text(
-          'Sin conexión: aún no hay sugerencias de uso para este Pokémon.',
-        ),
-        findsOneWidget,
-      );
-      await disposeTeamBuilder(tester);
-    });
-
-    testWidgets('sin conexión pero con uso guardado no muestra el aviso', (
+  testWidgets('muestra los problemas del miembro', (tester) async {
+    await _open(
       tester,
-    ) async {
-      final champions = _withUsage()..usageFailure = const NetworkFailure();
-      await _open(tester, part: 'ability', champions: champions);
+      members: const [
+        TeamMember(
+          showdownId: 'garchomp',
+          ability: 'Intimidate',
+          points: StatPoints(attack: 33),
+        ),
+      ],
+    );
 
-      expect(find.textContaining('Sin conexión'), findsNothing);
-      expect(find.text('97 %'), findsOneWidget);
-      await disposeTeamBuilder(tester);
-    });
-  });
-
-  testWidgets('«Inicio» con cambios sin guardar pregunta antes de salir', (
-    tester,
-  ) async {
-    final (host, id) = await _open(tester, part: 'ability');
-    await tester.tap(find.text('Rough Skin'));
-    await tester.pumpAndSettle();
-    expect(_member(host, id).ability, 'Rough Skin');
-
-    await tester.tap(find.byType(ShellHomeButton));
-    await tester.pumpAndSettle();
-
-    expect(find.text('CAMBIOS SIN GUARDAR'), findsOneWidget);
-    await tester.tap(find.text('SEGUIR EDITANDO'));
-    await tester.pumpAndSettle();
-    expect(find.byType(TeamBuilderPage), findsNothing);
+    expect(
+      find.text('«Intimidate» no es una habilidad válida para este Pokémon.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('33 SP en Ataque: cada estadística admite de 0 a 32.'),
+      findsOneWidget,
+    );
     await disposeTeamBuilder(tester);
   });
 
-  testWidgets(
-    'las vistas de Entrenar caben a 320 de ancho con el texto al 200 %',
-    (tester) async {
-      final (host, id) = await _open(
-        tester,
-        size: const Size(320, 568),
-        textScale: 2,
-        champions: _withUsage(),
-        members: const [
-          TeamMember(
-            showdownId: 'garchomp',
-            nickname: 'Un apodo largo',
-            ability: 'Rough Skin',
-            item: 'Un objeto con un nombre larguísimo',
-            moves: ['Earthquake', 'Protect', 'Rock Slide', 'Dragon Claw'],
-          ),
-        ],
-      );
+  testWidgets('sin conexión y sin uso guardado lo avisa', (tester) async {
+    final champions = testChampions()..usageFailure = const NetworkFailure();
+    await _open(tester, champions: champions);
 
-      for (final part in [
-        null,
-        'ability',
-        'item',
-        'nature',
-        'moves',
-        'stats',
-      ]) {
-        host.router.push(
-          part == null
-              ? AppRoutes.memberTrain('$id', 1)
-              : AppRoutes.memberTrainPart('$id', 1, part),
-        );
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: '$part');
-      }
-      await disposeTeamBuilder(tester);
-    },
-  );
+    expect(
+      find.text(
+        'Sin conexión: aún no hay sugerencias de uso para este Pokémon.',
+      ),
+      findsOneWidget,
+    );
+    await disposeTeamBuilder(tester);
+  });
+
+  testWidgets('sin conexión pero con uso guardado no muestra el aviso', (
+    tester,
+  ) async {
+    final champions = _withUsage()..usageFailure = const NetworkFailure();
+    await _open(tester, champions: champions);
+
+    expect(find.textContaining('Sin conexión'), findsNothing);
+    expect(find.widgetWithText(ActionChip, 'Life Orb · 31 %'), findsOneWidget);
+    await disposeTeamBuilder(tester);
+  });
+
+  testWidgets('cabe a 320 de ancho con el texto al 200 % y se desplaza', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      members: const [
+        TeamMember(
+          showdownId: 'garchomp',
+          ability: 'Sand Veil',
+          item: 'Un objeto con un nombre larguísimo',
+          moves: ['Earthquake', 'Protect', 'Rock Slide', 'Dragon Claw'],
+          points: StatPoints(hp: 2, attack: 32, speed: 32),
+        ),
+      ],
+      champions: _withUsage(),
+      size: const Size(320, 568),
+      textScale: 2,
+    );
+
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(
+      find.textContaining('Repartos populares'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(tester.takeException(), isNull);
+    await disposeTeamBuilder(tester);
+  });
+
+  testWidgets('los botones de SP miden al menos 48 dp', (tester) async {
+    await _open(tester);
+
+    for (final tooltip in ['Añadir 1 SP a Ataque', 'Quitar 1 SP de Ataque']) {
+      final size = tester.getSize(_button(tooltip));
+      expect(size.width, greaterThanOrEqualTo(48), reason: tooltip);
+      expect(size.height, greaterThanOrEqualTo(48), reason: tooltip);
+    }
+    await disposeTeamBuilder(tester);
+  });
 }

@@ -296,57 +296,6 @@ void main() {
     });
   });
 
-  group('apodo, género y shiny', () {
-    test('se exportan en la primera línea y en «Shiny: Yes»', () {
-      const team = Team(
-        name: 'x',
-        format: TeamFormat.singles,
-        regulationId: 'M-B',
-        members: [
-          TeamMember(
-            showdownId: 'garchomp',
-            nickname: 'Rocky',
-            gender: MemberGender.female,
-            shiny: true,
-            item: 'Life Orb',
-          ),
-        ],
-      );
-
-      expect(
-        _codec.encode(team, nameOf: _nameOf),
-        '=== [Singles] x ===\n\n'
-        'Rocky (Garchomp) (F) @ Life Orb\n'
-        'Level: 50\n'
-        'Shiny: Yes\n'
-        'Hardy Nature\n',
-      );
-    });
-
-    test('ida y vuelta con apodo, género y shiny', () {
-      const team = Team(
-        name: 'x',
-        format: TeamFormat.doubles,
-        regulationId: 'M-B',
-        members: [
-          TeamMember(
-            showdownId: 'raichualola',
-            nickname: 'Rai',
-            gender: MemberGender.male,
-            shiny: true,
-          ),
-          TeamMember(showdownId: 'mimikyu', gender: MemberGender.female),
-          TeamMember(showdownId: 'mrmime', nickname: 'Mimo', item: 'Leftovers'),
-        ],
-      );
-
-      final result = _decode(_codec.encode(team, nameOf: _nameOf));
-
-      expect(result.warnings, isEmpty);
-      expect(result.team, team);
-    });
-  });
-
   group('importar texto de Showdown ajeno', () {
     test('sin cabecera usa el formato y el nombre por defecto', () {
       final result = _decode('Garchomp @ Life Orb\nAbility: Rough Skin\n');
@@ -385,42 +334,8 @@ void main() {
         'Rocky (Garchomp) (M) @ Leftovers\nAbility: Rough Skin\n',
       );
 
-      final member = result.team.members.single;
-      expect(member.showdownId, 'garchomp');
-      expect(member.item, 'Leftovers');
-      expect(member.nickname, 'Rocky');
-      expect(member.gender, MemberGender.male);
-      expect(member.shiny, isFalse);
-    });
-
-    test('lee el género sin apodo y la línea «Shiny: Yes»', () {
-      final result = _decode('Mimikyu (F)\nShiny: Yes\nAbility: Disguise\n');
-
-      final member = result.team.members.single;
-      expect(result.warnings, isEmpty);
-      expect(member.nickname, isEmpty);
-      expect(member.gender, MemberGender.female);
-      expect(member.shiny, isTrue);
-    });
-
-    test('«Gender:» se usa si la primera línea no trae género', () {
-      final result = _decode('Mimikyu\nGender: F\n');
-
-      expect(result.team.members.single.gender, MemberGender.female);
-    });
-
-    test('«Shiny: No» no marca variocolor y no avisa', () {
-      final result = _decode('Mimikyu\nShiny: No\n');
-
-      expect(result.team.members.single.shiny, isFalse);
-      expect(result.warnings, isEmpty);
-    });
-
-    test('un apodo largo se recorta a 12 caracteres', () {
-      final result = _decode('Chompchompchompchomp (Garchomp)\n');
-
-      expect(result.team.members.single.nickname, 'Chompchompch');
       expect(result.team.members.single.showdownId, 'garchomp');
+      expect(result.team.members.single.item, 'Leftovers');
     });
 
     test('reconoce el Pokémon por nombre de Showdown, id o nombre, sin distinguir mayúsculas', () {

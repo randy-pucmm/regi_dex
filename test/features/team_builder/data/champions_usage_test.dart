@@ -7,7 +7,6 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:regi_dex/core/database/app_database.dart';
 import 'package:regi_dex/core/error/failure.dart';
-import 'package:regi_dex/core/images/static_sprites.dart';
 import 'package:regi_dex/core/sync/backoff_policy.dart';
 import 'package:regi_dex/core/sync/sync_coordinator.dart';
 import 'package:regi_dex/features/team_builder/data/champions_local_source.dart';
@@ -382,67 +381,6 @@ void main() {
       );
 
       expect(await db.championsDao.getUsage('nadie', 'Singles'), isEmpty);
-    });
-  });
-
-  group('imágenes de los objetos', () {
-    ChampionsUsageSync build(
-      List<List<String>> batches, {
-      bool fails = false,
-    }) => ChampionsUsageSync(
-      remote: ChampionsRemoteSource(
-        endpoint: Uri.parse('https://champions.test'),
-        client: MockClient((request) => handler(request)),
-        log: (_) {},
-      ),
-      local: local,
-      coordinator: coordinator,
-      prefetchImages: (urls) async {
-        batches.add(urls);
-        if (fails) throw StateError('sin red');
-      },
-    );
-
-    test('al guardar el uso baja los sprites de los objetos', () async {
-      final batches = <List<String>>[];
-
-      await time.run(() => build(batches).sync('garchomp', TeamFormat.doubles));
-
-      expect(batches.single, [itemSpriteUrl('Life Orb')]);
-    });
-
-    test('no descarga nada si el uso no trae objetos', () async {
-      handler = (_) async => _ok(_battle(rows: [_row('move', 1, 'Protect')]));
-      final batches = <List<String>>[];
-
-      await time.run(() => build(batches).sync('garchomp', TeamFormat.doubles));
-
-      expect(batches, isEmpty);
-    });
-
-    test('si la descarga de imágenes falla, el uso se guarda igual', () async {
-      final batches = <List<String>>[];
-
-      final fetched = await time.run(
-        () => build(batches, fails: true).sync('garchomp', TeamFormat.doubles),
-      );
-      await pumpEventQueue();
-
-      expect(fetched, isTrue);
-      expect(
-        await db.championsDao.getUsage('garchomp', 'Doubles'),
-        hasLength(9),
-      );
-    });
-
-    test('con el uso vigente no vuelve a pedir imágenes', () async {
-      final batches = <List<String>>[];
-      final sync = build(batches);
-      await time.run(() => sync.sync('garchomp', TeamFormat.doubles));
-
-      await time.run(() => sync.sync('garchomp', TeamFormat.doubles));
-
-      expect(batches, hasLength(1));
     });
   });
 

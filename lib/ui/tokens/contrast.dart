@@ -18,15 +18,3 @@ Color readableOn(Color background) =>
         contrastRatio(_nearWhite, background)
     ? _nearBlack
     : _nearWhite;
-
-/// [color] aclarado lo justo para que contraste al menos [ratio] con
-/// [background] (3:1 es el mínimo de WCAG para bordes de controles). Si ya
-/// contrasta, se devuelve igual.
-Color lightenForContrast(Color color, Color background, {double ratio = 3}) {
-  var result = color;
-  for (var step = 1; step <= 20; step++) {
-    if (contrastRatio(result, background) >= ratio) return result;
-    result = Color.lerp(color, _nearWhite, step / 20)!;
-  }
-  return result;
-}

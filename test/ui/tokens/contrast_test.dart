@@ -45,46 +45,4 @@ void main() {
       }
     });
   });
-
-  group('lightenForContrast', () {
-    const panel = Color(0xFF14181B);
-
-    test('un color que ya contrasta se devuelve igual', () {
-      const bright = Color(0xFFFFC53D);
-
-      expect(lightenForContrast(bright, panel), bright);
-    });
-
-    test('un color oscuro se aclara hasta llegar a 3:1', () {
-      const dark = Color(0xFF3A2A22);
-
-      final result = lightenForContrast(dark, panel);
-
-      expect(result, isNot(dark));
-      expect(contrastRatio(result, panel), greaterThanOrEqualTo(3));
-    });
-
-    test('aclara lo justo: no llega al blanco si antes alcanza', () {
-      const dark = Color(0xFF5A3A2A);
-
-      final result = lightenForContrast(dark, panel);
-
-      expect(result, isNot(const Color(0xFFFFFFFF)));
-    });
-
-    test('con un fondo imposible termina en blanco sin romperse', () {
-      expect(
-        lightenForContrast(const Color(0xFF000000), const Color(0xFF000000)),
-        isNotNull,
-      );
-    });
-
-    test('respeta una razón distinta de 3', () {
-      const color = Color(0xFF6A6A6A);
-
-      final result = lightenForContrast(color, panel, ratio: 7);
-
-      expect(contrastRatio(result, panel), greaterThanOrEqualTo(7));
-    });
-  });
 }
