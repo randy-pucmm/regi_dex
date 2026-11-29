@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../ui/components/reduced_motion.dart';
+import '../../../l10n/l10n.dart';
 
 class FavoriteButton extends ConsumerWidget {
   const FavoriteButton({super.key, required this.pokemonId, this.color});
@@ -15,7 +16,9 @@ class FavoriteButton extends ConsumerWidget {
     final isFavorite =
         ref.watch(favoriteIdsProvider).value?.contains(pokemonId) ?? false;
     return IconButton(
-      tooltip: isFavorite ? 'Quitar de favoritos' : 'Agregar a favoritos',
+      tooltip: isFavorite
+          ? context.l10n.favoriteRemove
+          : context.l10n.favoriteAdd,
       color: color,
       onPressed: () {
         final favorites = ref.read(appDatabaseProvider).favoriteDao;

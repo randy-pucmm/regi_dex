@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../ui/themes/regi_theme.dart';
 import 'catalog_search.dart';
+import '../../../l10n/l10n.dart';
 
 /// Campo de búsqueda del catálogo: nombre («pika») o número nacional («25»,
 /// «#025»). Cada cambio llega a [CatalogSearch] con su debounce de 350 ms; el
@@ -53,8 +54,8 @@ class _CatalogSearchFieldState extends ConsumerState<CatalogSearchField> {
       style: TextStyle(color: regi.onScreen),
       cursorColor: regi.onScreen,
       decoration: InputDecoration(
-        labelText: 'Buscar por nombre o número',
-        hintText: 'pika, 25 o #025',
+        labelText: context.l10n.searchLabel,
+        hintText: context.l10n.searchHint,
         labelStyle: TextStyle(color: regi.onScreen),
         hintStyle: TextStyle(color: regi.onScreen.withValues(alpha: 0.7)),
         prefixIcon: Icon(Icons.search, color: regi.onScreen),
@@ -63,7 +64,7 @@ class _CatalogSearchFieldState extends ConsumerState<CatalogSearchField> {
           builder: (context, _) => _controller.text.isEmpty
               ? const SizedBox.shrink()
               : IconButton(
-                  tooltip: 'Borrar búsqueda',
+                  tooltip: context.l10n.clearSearch,
                   icon: Icon(Icons.close, color: regi.onScreen),
                   onPressed: _clear,
                 ),

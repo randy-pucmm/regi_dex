@@ -15,6 +15,7 @@ import 'catalog_search.dart';
 import 'catalog_search_field.dart';
 import 'catalog_state.dart';
 import 'pokemon_tile.dart';
+import '../../../l10n/l10n.dart';
 
 class CatalogPage extends ConsumerWidget {
   const CatalogPage({super.key});
@@ -43,25 +44,21 @@ class CatalogPage extends ConsumerWidget {
               pokemon: pokemon,
               cacheManager: ref.watch(imageCacheManagerProvider),
             ),
-            CatalogNoResults() => _noResults(state, ref),
-            CatalogLoading() => const _Message(
-              title: 'Descargando el catálogo…',
-              body: 'La primera vez tarda unos segundos.',
+            CatalogNoResults() => _noResults(context.l10n, state, ref),
+            CatalogLoading() => _Message(
+              title: context.l10n.catalogDownloadingTitle,
+              body: context.l10n.catalogDownloadingBody,
             ),
             CatalogEmpty() => _Message(
-              title: 'Aún no hay catálogo',
-              body:
-                  'Conéctate a Internet una vez para descargarlo. '
-                  'Después funciona sin conexión.',
-              actionLabel: 'Reintentar',
+              title: context.l10n.catalogEmptyTitle,
+              body: context.l10n.catalogEmptyBody,
+              actionLabel: context.l10n.retry,
               onAction: retry,
             ),
             CatalogError() => _Message(
-              title: 'No se pudo descargar el catálogo',
-              body:
-                  'PokéAPI no respondió. La app lo reintenta sola; también '
-                  'puedes hacerlo ahora.',
-              actionLabel: 'Reintentar',
+              title: context.l10n.catalogErrorTitle,
+              body: context.l10n.catalogErrorBody,
+              actionLabel: context.l10n.retry,
               onAction: retry,
             ),
           },
@@ -71,34 +68,34 @@ class CatalogPage extends ConsumerWidget {
   }
 
   /// Mensaje de «sin resultados» según haya búsqueda, filtros o ambos.
-  Widget _noResults(CatalogNoResults state, WidgetRef ref) {
+  Widget _noResults(
+    AppLocalizations l10n,
+    CatalogNoResults state,
+    WidgetRef ref,
+  ) {
     final hasSearch = state.search.isNotEmpty;
     if (state.searching) {
       return _Message(
-        title: hasSearch ? 'Buscando…' : 'Descargando el catálogo…',
+        title: hasSearch ? l10n.searching : l10n.catalogDownloadingTitle,
         body: hasSearch
-            ? 'Consultando PokéAPI por «${state.search}».'
-            : 'Los resultados aparecen a medida que llegan.',
+            ? l10n.searchingRemote(state.search)
+            : l10n.resultsArriving,
       );
     }
     final String body;
     if (state.filtered) {
       body = hasSearch
-          ? 'Ningún Pokémon con «${state.search}» cumple los filtros elegidos.'
-          : 'Ningún Pokémon cumple los filtros elegidos.';
+          ? l10n.noMatchFilteredSearch(state.search)
+          : l10n.noMatchFiltered;
     } else if (state.offline) {
-      body =
-          'No hay ningún Pokémon descargado con «${state.search}». Sin '
-          'conexión solo se busca en lo ya descargado.';
+      body = l10n.noMatchOffline(state.search);
     } else {
-      body =
-          'No hay ningún Pokémon con «${state.search}». Prueba con otro '
-          'nombre o con su número nacional.';
+      body = l10n.noMatch(state.search);
     }
     return _Message(
-      title: 'Sin resultados',
+      title: l10n.noResults,
       body: body,
-      actionLabel: state.filtered ? 'Limpiar filtros' : null,
+      actionLabel: state.filtered ? l10n.clearFilters : null,
       onAction: state.filtered
           ? ref.read(catalogQueryProvider.notifier).clearFilters
           : null,
@@ -122,11 +119,7 @@ class _Toolbar extends ConsumerWidget {
       ),
     );
     final active = count + (ordered ? 1 : 0);
-    final label = switch (active) {
-      0 => 'Filtros y orden',
-      1 => 'Filtros y orden, 1 activo',
-      _ => 'Filtros y orden, $active activos',
-    };
+    final label = context.l10n.filtersActive(active);
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
       child: Align(
@@ -145,7 +138,7 @@ class _Toolbar extends ConsumerWidget {
                 excludeSemantics: true,
                 onTap: () => showCatalogFilters(context),
                 child: IconButton(
-                  tooltip: 'Filtros y orden',
+                  tooltip: context.l10n.filtersTitle,
                   constraints: const BoxConstraints(
                     minWidth: 56,
                     minHeight: 56,
@@ -208,11 +201,13 @@ class _ActiveFilters extends ConsumerWidget {
                   label: Text(entry.option.label),
                   onDeleted: () =>
                       controller.toggle(entry.category, entry.option.id),
-                  deleteButtonTooltipMessage: 'Quitar ${entry.option.label}',
+                  deleteButtonTooltipMessage: context.l10n.removeFilter(
+                    entry.option.label,
+                  ),
                 ),
               TextButton(
                 onPressed: controller.clearFilters,
-                child: const Text('Limpiar filtros'),
+                child: Text(context.l10n.clearFilters),
               ),
             ],
           ),
@@ -231,9 +226,11 @@ class _AvailabilityNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final regi = RegiTheme.of(context);
-    final text =
-        '${availability.available} de ${availability.total} disponibles '
-        'sin conexión';
+    // Solo se construye con el catálogo parcial, así que hay total.
+    final text = context.l10n.availableOffline(
+      availability.available,
+      availability.total!,
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
       child: Align(

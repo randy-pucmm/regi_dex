@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../tokens/contrast.dart';
 import '../tokens/regi_colors.dart';
+import '../../l10n/l10n.dart';
 
 /// Etiqueta de tipo Pokémon. [typeKey] es la clave de PokéAPI (`rock`) y
 /// [label] el nombre traducido; con [onTap] es un botón de al menos 48 dp. Con
@@ -66,13 +67,13 @@ class TypeChip extends StatelessWidget {
 
     if (onTap == null) {
       return Semantics(
-        label: 'Tipo $label',
+        label: context.l10n.typeSemantics(label),
         excludeSemantics: true,
         child: chip,
       );
     }
     return Semantics(
-      label: 'Tipo $label',
+      label: context.l10n.typeSemantics(label),
       button: true,
       selected: selected,
       excludeSemantics: true,

@@ -9,6 +9,7 @@ import '../../../ui/components/type_chip.dart';
 import '../../../ui/tokens/regi_colors.dart';
 import '../../favorites/presentation/favorite_button.dart';
 import '../domain/pokemon.dart';
+import '../../../l10n/l10n.dart';
 
 class PokemonTile extends StatelessWidget {
   const PokemonTile({
@@ -27,14 +28,17 @@ class PokemonTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final name = _capitalize(pokemon.name);
-    final types = [for (final type in pokemon.types) type.nameEs ?? type.name];
+    final l10n = context.l10n;
+    final types = [
+      for (final type in pokemon.types) l10n.pick(type.name, type.nameEs),
+    ];
     final kinds = types.isEmpty
         ? ''
-        : ', ${types.length == 1 ? 'tipo' : 'tipos'} ${types.join(' y ')}';
+        : ', ${l10n.tileTypes(types.length, types.join(' ${l10n.and} '))}';
     void open() => context.push(AppRoutes.pokemon(pokemon.id), extra: pokemon);
 
     final tile = Semantics(
-      label: '$name, número ${pokemon.id}$kinds',
+      label: '${l10n.tileSemantics(name, pokemon.id)}$kinds',
       button: true,
       excludeSemantics: true,
       onTap: open,
@@ -87,7 +91,9 @@ class PokemonTile extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            'N.º ${pokemon.id.toString().padLeft(4, '0')}',
+                            l10n.dexNumber(
+                              pokemon.id.toString().padLeft(4, '0'),
+                            ),
                             style: text.labelSmall?.copyWith(
                               color: RegiInk.onShellMuted,
                             ),
@@ -101,7 +107,7 @@ class PokemonTile extends StatelessWidget {
                           for (final type in pokemon.types)
                             TypeChip(
                               typeKey: type.name,
-                              label: type.nameEs ?? type.name,
+                              label: l10n.pick(type.name, type.nameEs),
                             ),
                         ],
                       ),

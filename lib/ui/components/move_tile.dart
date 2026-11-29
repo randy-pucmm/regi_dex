@@ -4,6 +4,7 @@ import '../tokens/contrast.dart';
 import '../tokens/regi_colors.dart';
 import '../tokens/regi_type_icons.dart';
 import 'hexagon_border.dart';
+import '../../l10n/l10n.dart';
 
 /// Fila de un movimiento al estilo de Pokémon Champions, adaptada a pantalla
 /// vertical y al tema Regi: el icono de su tipo, el nombre, un resumen y los PP. Con [onTap] es un botón de al menos 48 dp;
@@ -42,7 +43,7 @@ class MoveTile extends StatelessWidget {
     final color = RegiTypeColors.of(typeKey ?? '');
     final spoken = [
       name,
-      if (typeLabel != null) 'tipo $typeLabel',
+      if (typeLabel != null) context.l10n.moveTypeSpoken(typeLabel!),
       if (pp != null) 'PP $pp',
       if (detail != null && detail!.isNotEmpty) detail!,
     ].join(', ');

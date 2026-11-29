@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../themes/regi_theme.dart';
 import '../tokens/regi_colors.dart';
+import '../../l10n/l10n.dart';
 
 /// Una estadística base con su barra proporcional, para fondos oscuros.
 class StatBar extends StatelessWidget {
@@ -26,14 +27,23 @@ class StatBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final regi = RegiTheme.of(context);
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
+    final label = switch (stat) {
+      RegiStat.hp => l10n.statHp,
+      RegiStat.attack => l10n.statAttack,
+      RegiStat.defense => l10n.statDefense,
+      RegiStat.specialAttack => l10n.statSpecialAttack,
+      RegiStat.specialDefense => l10n.statSpecialDefense,
+      RegiStat.speed => l10n.statSpeed,
+    };
     return Semantics(
-      label: '${stat.label}: $value de $max, $percent %',
+      label: l10n.statSemantics(label, value, max, percent),
       excludeSemantics: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            stat.label,
+            label,
             style: text.labelSmall?.copyWith(
               color: stat.color,
               fontWeight: FontWeight.w700,
