@@ -1,11 +1,14 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/image_providers.dart';
 import '../../../ui/components/hex_choice.dart';
 import '../../../ui/components/regi_dialog.dart';
 import '../../../ui/themes/regi_theme.dart';
 import '../../../ui/tokens/regi_colors.dart';
 import '../../../ui/tokens/regi_palette.dart';
+import '../debug/api_outage.dart';
 import 'appearance_controller.dart';
 
 /// Ajustes en una ventana bajo la cabecera, para ver el cambio de tema en vivo.
@@ -80,6 +83,33 @@ class SettingsDialog extends ConsumerWidget {
               ),
             ],
           ),
+          const SizedBox(height: 22),
+          const _SectionLabel('Datos'),
+          const SizedBox(height: 10),
+          HexChoice(
+            label: 'Borrar caché de imágenes',
+            onPressed: () async {
+              // Las fijadas de favoritos están en otra carpeta y no se tocan (ADR-004).
+              await ref.read(imageCacheManagerProvider).emptyCache();
+              PaintingBinding.instance.imageCache.clear();
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Caché de imágenes borrada')),
+                );
+              }
+            },
+          ),
+          if (!kReleaseMode) ...[
+            const SizedBox(height: 22),
+            const _SectionLabel('Depuración'),
+            const SizedBox(height: 10),
+            HexChoice(
+              label: 'Simular API caída',
+              multiple: true,
+              selected: ref.watch(apiOutageProvider),
+              onPressed: ref.read(apiOutageProvider.notifier).toggle,
+            ),
+          ],
           const SizedBox(height: 22),
           Align(
             alignment: Alignment.centerLeft,

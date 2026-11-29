@@ -40,6 +40,7 @@ import '../features/pokemon/domain/search_pokemon_remote.dart';
 import '../features/pokemon/domain/sync_pokemon_detail.dart';
 import '../features/pokemon/domain/type_chart.dart';
 import '../features/pokemon/domain/watch_pokemon.dart';
+import '../features/settings/debug/api_outage.dart';
 import '../features/team_builder/data/champions_local_source.dart';
 import '../features/team_builder/data/champions_remote_source.dart';
 import '../features/team_builder/data/champions_repository_impl.dart';
@@ -71,13 +72,15 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
 });
 
 /// Endpoint GraphQL de PokéAPI. Se cambia con `--dart-define=POKEAPI_ENDPOINT=...`
-/// o sobrescribiendo el provider (simulador de API caída, PA-08).
+/// o con «Simular API caída» (PA-08).
 final pokeApiEndpointProvider = Provider<Uri>(
   (ref) => Uri.parse(
-    const String.fromEnvironment(
-      'POKEAPI_ENDPOINT',
-      defaultValue: defaultPokeApiEndpoint,
-    ),
+    ref.watch(apiOutageProvider)
+        ? outageEndpoint
+        : const String.fromEnvironment(
+            'POKEAPI_ENDPOINT',
+            defaultValue: defaultPokeApiEndpoint,
+          ),
   ),
 );
 
