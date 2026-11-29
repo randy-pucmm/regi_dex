@@ -19,7 +19,8 @@ import 'pokemon_picker.dart';
 import 'showdown_dialogs.dart';
 import 'team_draft.dart';
 import 'team_editor_dialogs.dart';
-import 'team_tile.dart';
+import '../../../l10n/l10n.dart';
+import 'team_texts.dart';
 
 /// Editor de un equipo (RF-TB-01, RF-TB-06): solo muestra a los miembros. El
 /// encabezado «Miembros (x de 6)» queda fijo y únicamente la lista se desplaza.
@@ -84,7 +85,7 @@ class _TeamEditorPageState extends ConsumerState<TeamEditorPage> {
     final issues = ref.read(teamIssuesProvider(_key));
     if (issues.isNotEmpty) {
       if (mounted) {
-        await showTeamIssuesDialog(context, action: 'guardar', issues: issues);
+        await showTeamIssuesDialog(context, forExport: false, issues: issues);
       }
       return;
     }
@@ -97,7 +98,7 @@ class _TeamEditorPageState extends ConsumerState<TeamEditorPage> {
     final issues = ref.read(teamIssuesProvider(_key));
     if (!mounted) return;
     if (issues.isNotEmpty) {
-      await showTeamIssuesDialog(context, action: 'exportar', issues: issues);
+      await showTeamIssuesDialog(context, forExport: true, issues: issues);
       return;
     }
     await showExportTeamDialog(context, ref, _team);
@@ -116,7 +117,7 @@ class _TeamEditorPageState extends ConsumerState<TeamEditorPage> {
     return switch (draft) {
       AsyncData(:final value) => _content(context, value),
       AsyncError() => _Notice(
-        message: 'No se encontró el equipo.',
+        message: context.l10n.teamNotFound,
         onBack: () => context.go(AppRoutes.teamBuilder),
       ),
       _ => const Center(child: CircularProgressIndicator()),
@@ -139,7 +140,10 @@ class _TeamEditorPageState extends ConsumerState<TeamEditorPage> {
     };
     final full = team.members.length >= regulation.teamSize;
     final unsaved = draft.dirty || team.id == null;
-    final name = team.name.trim().isEmpty ? 'Sin nombre' : team.name.trim();
+    final l10n = context.l10n;
+    final name = team.name.trim().isEmpty
+        ? l10n.teamUntitled
+        : team.name.trim();
 
     return PopScope(
       canPop: !draft.dirty,
@@ -153,24 +157,24 @@ class _TeamEditorPageState extends ConsumerState<TeamEditorPage> {
         left: [
           ShellBarAction(
             icon: Icons.add,
-            label: 'Agregar',
+            label: l10n.teamAdd,
             onPressed: full ? null : _addMember,
           ),
           ShellBarAction(
             icon: Icons.save_outlined,
-            label: 'Guardar',
+            label: l10n.teamSave,
             onPressed: unsaved ? _save : null,
           ),
         ],
         right: [
           ShellBarAction(
             icon: Icons.edit_outlined,
-            label: 'Editar',
+            label: l10n.teamEdit,
             onPressed: _edit,
           ),
           ShellBarAction(
             icon: Icons.ios_share,
-            label: 'Exportar',
+            label: l10n.teamExport,
             onPressed: team.members.isEmpty ? null : _export,
           ),
         ],
@@ -182,7 +186,7 @@ class _TeamEditorPageState extends ConsumerState<TeamEditorPage> {
               child: Row(
                 children: [
                   IconButton(
-                    tooltip: 'Volver',
+                    tooltip: l10n.back,
                     constraints: const BoxConstraints.tightFor(
                       width: 48,
                       height: 48,
@@ -197,8 +201,10 @@ class _TeamEditorPageState extends ConsumerState<TeamEditorPage> {
                         Semantics(
                           header: true,
                           child: Text(
-                            'Miembros (${team.members.length} de '
-                            '${regulation.teamSize})',
+                            l10n.teamMembers(
+                              team.members.length,
+                              regulation.teamSize,
+                            ),
                             style: text.titleMedium,
                           ),
                         ),
@@ -207,7 +213,7 @@ class _TeamEditorPageState extends ConsumerState<TeamEditorPage> {
                           spacing: 8,
                           children: [
                             Text(
-                              '$name · ${teamFormatLabel(team.format)}',
+                              '$name · ${teamFormatLabel(team.format, l10n)}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: text.labelMedium,
@@ -215,7 +221,7 @@ class _TeamEditorPageState extends ConsumerState<TeamEditorPage> {
                             Semantics(
                               liveRegion: true,
                               child: Text(
-                                unsaved ? 'Sin guardar' : 'Guardado',
+                                unsaved ? l10n.teamUnsaved : l10n.teamSaved,
                                 style: text.labelMedium,
                               ),
                             ),
@@ -250,7 +256,7 @@ class _TeamEditorPageState extends ConsumerState<TeamEditorPage> {
                               const Icon(Icons.error_outline, size: 18),
                               Expanded(
                                 child: Text(
-                                  issue.message,
+                                  teamIssueMessage(issue, l10n),
                                   style: text.bodySmall,
                                 ),
                               ),
@@ -267,8 +273,7 @@ class _TeamEditorPageState extends ConsumerState<TeamEditorPage> {
                       child: Padding(
                         padding: const EdgeInsets.all(24),
                         child: Text(
-                          'Aún no hay Pokémon en este equipo. '
-                          'Usa «Agregar» para sumar el primero.',
+                          l10n.teamNoMembers,
                           textAlign: TextAlign.center,
                           style: text.bodyMedium,
                         ),
@@ -334,10 +339,9 @@ class _MemberCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final species = pokemon?.name ?? member.showdownId;
     final name = member.nickname.isEmpty ? species : member.nickname;
-    final item = member.item.isEmpty ? 'Sin objeto' : member.item;
-    final problemText = problems == 0
-        ? ''
-        : '$problems ${problems == 1 ? 'problema' : 'problemas'}';
+    final l10n = context.l10n;
+    final item = member.item.isEmpty ? l10n.noItem : member.item;
+    final problemText = problems == 0 ? '' : l10n.problemCount(problems);
     final subtitle = [
       if (member.nickname.isNotEmpty) species,
       item,
@@ -351,7 +355,7 @@ class _MemberCard extends StatelessWidget {
             child: Semantics(
               button: true,
               excludeSemantics: true,
-              label: 'Miembro $slot, $name. $subtitle',
+              label: l10n.memberSemantics(slot, name, subtitle),
               onTap: onOpen,
               child: InkWell(
                 onTap: onOpen,
@@ -402,7 +406,7 @@ class _MemberCard extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Quitar a $name',
+            tooltip: l10n.removeMember(name),
             constraints: const BoxConstraints.tightFor(width: 48, height: 48),
             onPressed: onRemove,
             icon: const Icon(Icons.delete_outline),
@@ -429,7 +433,7 @@ class _Notice extends StatelessWidget {
         SizedBox(
           width: 200,
           child: HexButton(
-            label: 'Volver',
+            label: context.l10n.back,
             color: RegiInk.onShell,
             onPressed: onBack,
           ),

@@ -4,7 +4,8 @@ import '../../../ui/components/hex_choice.dart';
 import '../../../ui/components/regi_dialog.dart';
 import '../../../ui/tokens/regi_colors.dart';
 import '../domain/team_format.dart';
-import 'team_tile.dart';
+import '../../../l10n/l10n.dart';
+import 'team_texts.dart';
 
 /// Ventana para elegir el formato de un equipo nuevo: «Singles» o «Dobles», cada
 /// una con su icono y su título. Devuelve el elegido, o null si se cierra sin
@@ -29,13 +30,13 @@ class CreateTeamDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return RegiDialog(
-      title: 'Nuevo equipo',
+      title: context.l10n.teamNew,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 16,
         children: [
           Text(
-            '¿En qué formato lo vas a usar?',
+            context.l10n.teamNewQuestion,
             style: text.bodyMedium?.copyWith(color: RegiInk.onShell),
           ),
           SizedBox(
@@ -46,7 +47,7 @@ class CreateTeamDialog extends StatelessWidget {
                 for (final format in TeamFormat.values)
                   Expanded(
                     child: HexChoice(
-                      label: teamFormatLabel(format),
+                      label: teamFormatLabel(format, context.l10n),
                       vertical: true,
                       accent: RegiHubColors.teams,
                       leading: Icon(
@@ -61,7 +62,7 @@ class CreateTeamDialog extends StatelessWidget {
             ),
           ),
           HexChoice(
-            label: 'Cancelar',
+            label: context.l10n.cancel,
             onPressed: () => Navigator.of(context).pop(),
           ),
         ],

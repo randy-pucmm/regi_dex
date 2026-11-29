@@ -6,13 +6,8 @@ import '../../../ui/components/pokemon_image.dart';
 import '../../../ui/tokens/regi_colors.dart';
 import '../domain/champions_pokemon.dart';
 import '../domain/team.dart';
-import '../domain/team_format.dart';
-
-/// Nombre del formato para mostrar.
-String teamFormatLabel(TeamFormat format) => switch (format) {
-  TeamFormat.singles => 'Singles',
-  TeamFormat.doubles => 'Dobles',
-};
+import '../../../l10n/l10n.dart';
+import 'team_texts.dart';
 
 /// Acciones del menú de un equipo.
 enum TeamAction { duplicate, export, delete }
@@ -50,9 +45,13 @@ class TeamTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final count = team.members.length;
-    final name = team.name.isEmpty ? 'Sin nombre' : team.name;
-    final summary =
-        '${teamFormatLabel(team.format)} · $count de $maxMembers Pokémon';
+    final l10n = context.l10n;
+    final name = team.name.isEmpty ? l10n.teamUntitled : team.name;
+    final summary = l10n.teamSummary(
+      teamFormatLabel(team.format, l10n),
+      count,
+      maxMembers,
+    );
     final members = [
       for (final member in team.members)
         pool[member.showdownId]?.name ?? member.showdownId,
@@ -141,22 +140,22 @@ class TeamTile extends StatelessWidget {
           bottom: 0,
           child: Center(
             child: PopupMenuButton<TeamAction>(
-              tooltip: 'Acciones de $name',
+              tooltip: l10n.teamActions(name),
               iconColor: RegiInk.onShell,
               style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
               onSelected: onAction,
-              itemBuilder: (context) => const [
+              itemBuilder: (context) => [
                 PopupMenuItem(
                   value: TeamAction.duplicate,
-                  child: Text('Duplicar'),
+                  child: Text(l10n.teamDuplicate),
                 ),
                 PopupMenuItem(
                   value: TeamAction.export,
-                  child: Text('Exportar'),
+                  child: Text(l10n.teamExport),
                 ),
                 PopupMenuItem(
                   value: TeamAction.delete,
-                  child: Text('Eliminar'),
+                  child: Text(l10n.teamDelete),
                 ),
               ],
             ),

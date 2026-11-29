@@ -15,6 +15,8 @@ import '../domain/stat_calculator.dart';
 import 'member_scaffold.dart';
 import 'nature_label.dart';
 import 'team_draft.dart';
+import '../../../l10n/l10n.dart';
+import 'team_texts.dart';
 
 /// Resumen de un miembro (RF-TB-03), en tres secciones separadas: especie,
 /// apodo, tipos, objeto y habilidad; movimientos; y estadísticas finales con
@@ -53,7 +55,7 @@ class MemberEditorPage extends ConsumerWidget {
       right: [
         ShellBarAction(
           icon: Icons.fitness_center,
-          label: 'Entrenar',
+          label: context.l10n.train,
           onPressed: () =>
               context.push(AppRoutes.memberTrain(teamId, slot, format: format)),
         ),
@@ -71,6 +73,7 @@ class _Summary extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     final data = member.member;
     final issues = [
       for (final issue in ref.watch(teamIssuesProvider(member.args.key)))
@@ -103,7 +106,7 @@ class _Summary extends ConsumerWidget {
         child: MoveCard(
           name: move,
           typeKey: info?.typeKey,
-          typeLabel: info?.typeLabel,
+          typeLabel: moveTypeLabel(info, l10n),
           pp: info?.pp,
         ),
       );
@@ -123,7 +126,7 @@ class _Summary extends ConsumerWidget {
             spacing: 12,
             children: [
               cell(
-                'Objeto',
+                l10n.item,
                 Row(
                   spacing: 6,
                   children: [
@@ -136,7 +139,7 @@ class _Summary extends ConsumerWidget {
                       ),
                     Expanded(
                       child: Text(
-                        data.item.isEmpty ? 'Sin objeto' : data.item,
+                        data.item.isEmpty ? l10n.noItem : data.item,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: text.titleSmall,
@@ -146,9 +149,9 @@ class _Summary extends ConsumerWidget {
                 ),
               ),
               cell(
-                'Habilidad',
+                l10n.ability,
                 Text(
-                  data.ability.isEmpty ? 'Sin habilidad' : data.ability,
+                  data.ability.isEmpty ? l10n.noAbility : data.ability,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: text.titleSmall,
@@ -174,7 +177,7 @@ class _Summary extends ConsumerWidget {
             spacing: 12,
             children: [
               cell(
-                'Naturaleza',
+                l10n.nature,
                 Text(
                   nature.displayName,
                   maxLines: 1,
@@ -183,9 +186,9 @@ class _Summary extends ConsumerWidget {
                 ),
               ),
               cell(
-                'Efecto',
+                l10n.natureEffect,
                 Text(
-                  natureEffectLabel(nature),
+                  natureEffectLabel(nature, l10n),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: text.titleSmall,
@@ -199,7 +202,7 @@ class _Summary extends ConsumerWidget {
             children: [
               for (final stat in BattleStat.values)
                 StatValueBar(
-                  label: stat.label,
+                  label: battleStatLabel(stat, l10n),
                   value: finals?[stat] ?? 0,
                   base: stats?[stat],
                   trend: nature.up == stat
@@ -220,7 +223,7 @@ class _Summary extends ConsumerWidget {
               ),
               Expanded(
                 child: Text(
-                  'SP + naturaleza',
+                  l10n.spPlusNature,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: text.labelSmall,
@@ -228,7 +231,7 @@ class _Summary extends ConsumerWidget {
               ),
               Flexible(
                 child: Text(
-                  'SP restantes: $remaining de ${member.regulation.maxPointsTotal}',
+                  l10n.spRemaining(remaining, member.regulation.maxPointsTotal),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: text.labelSmall,
@@ -246,9 +249,8 @@ class _Summary extends ConsumerWidget {
                   const Icon(Icons.error_outline, size: 18),
                   Expanded(
                     child: Text(
-                      '${issues.length} '
-                      '${issues.length == 1 ? 'problema' : 'problemas'}: '
-                      '${issues.first.detail}',
+                      '${l10n.problemCount(issues.length)}: '
+                      '${teamIssueDetail(issues.first, l10n)}',
                       style: text.bodySmall,
                     ),
                   ),

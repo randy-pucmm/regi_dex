@@ -5,6 +5,7 @@ import '../../../app/image_providers.dart';
 import '../../../ui/components/pokemon_image.dart';
 import '../domain/team.dart';
 import 'member_scaffold.dart';
+import '../../../l10n/l10n.dart';
 
 /// Vista «Pokémon» de un miembro: su imagen y especie, y lo cosmético que se
 /// edita aquí: apodo (hasta 12 caracteres), género y shiny. Las imágenes de
@@ -82,13 +83,13 @@ class _PokemonBodyState extends ConsumerState<_PokemonBody> {
           maxLength: TeamMember.maxNicknameLength,
           textCapitalization: TextCapitalization.words,
           decoration: InputDecoration(
-            labelText: 'Apodo',
-            helperText: 'Déjalo vacío para usar el nombre de la especie.',
+            labelText: context.l10n.nickname,
+            helperText: context.l10n.nicknameHelp,
             counterText: '',
             suffixIcon: _nickname.text.isEmpty
                 ? null
                 : IconButton(
-                    tooltip: 'Borrar el apodo',
+                    tooltip: context.l10n.nicknameClear,
                     onPressed: () {
                       setState(_nickname.clear);
                       _update((m) => m.copyWith(nickname: ''));
@@ -102,14 +103,23 @@ class _PokemonBodyState extends ConsumerState<_PokemonBody> {
           },
         ),
         const SizedBox(height: 16),
-        Semantics(header: true, child: Text('Género', style: text.titleSmall)),
+        Semantics(
+          header: true,
+          child: Text(context.l10n.gender, style: text.titleSmall),
+        ),
         const SizedBox(height: 8),
         SegmentedButton<MemberGender?>(
           emptySelectionAllowed: false,
-          segments: const [
-            ButtonSegment(value: MemberGender.male, label: Text('Macho')),
-            ButtonSegment(value: MemberGender.female, label: Text('Hembra')),
-            ButtonSegment(value: null, label: Text('Sin definir')),
+          segments: [
+            ButtonSegment(
+              value: MemberGender.male,
+              label: Text(context.l10n.genderMale),
+            ),
+            ButtonSegment(
+              value: MemberGender.female,
+              label: Text(context.l10n.genderFemale),
+            ),
+            ButtonSegment(value: null, label: Text(context.l10n.genderNone)),
           ],
           selected: {data.gender},
           onSelectionChanged: (selection) => _update(
@@ -121,7 +131,7 @@ class _PokemonBodyState extends ConsumerState<_PokemonBody> {
         const SizedBox(height: 8),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Variocolor (shiny)'),
+          title: Text(context.l10n.shinyToggle),
           value: data.shiny,
           onChanged: (value) => _update((m) => m.copyWith(shiny: value)),
         ),

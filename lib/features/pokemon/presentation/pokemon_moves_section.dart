@@ -9,6 +9,13 @@ import '../../../ui/tokens/regi_colors.dart';
 import '../domain/pokemon_move.dart';
 import '../../../l10n/l10n.dart';
 
+String moveCategoryLabel(MoveCategory category, AppLocalizations l10n) =>
+    switch (category) {
+      MoveCategory.status => l10n.categoryStatus,
+      MoveCategory.physical => l10n.categoryPhysical,
+      MoveCategory.special => l10n.categorySpecial,
+    };
+
 class PokemonMovesSection extends ConsumerStatefulWidget {
   const PokemonMovesSection({super.key, required this.pokemonId});
 
@@ -232,12 +239,9 @@ class _MoveRow extends StatelessWidget {
     final type = move.typeName;
     final category = move.category;
     final l10n = context.l10n;
-    final categoryLabel = switch (category) {
-      MoveCategory.status => l10n.categoryStatus,
-      MoveCategory.physical => l10n.categoryPhysical,
-      MoveCategory.special => l10n.categorySpecial,
-      null => '',
-    };
+    final categoryLabel = category == null
+        ? ''
+        : moveCategoryLabel(category, l10n);
     final stats = [
       if (move.power != null) l10n.movePower(move.power!),
       if (move.accuracy != null) l10n.moveAccuracy(move.accuracy!),

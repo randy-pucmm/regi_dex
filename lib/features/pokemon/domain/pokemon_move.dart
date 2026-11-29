@@ -14,13 +14,9 @@ enum MoveMethod {
 }
 
 enum MoveCategory {
-  status('Estado'),
-  physical('Físico'),
-  special('Especial');
-
-  const MoveCategory(this.label);
-
-  final String label;
+  status,
+  physical,
+  special;
 
   /// La de [damageClassId] (1 estado, 2 físico, 3 especial), o null.
   static MoveCategory? fromId(int? damageClassId) => switch (damageClassId) {

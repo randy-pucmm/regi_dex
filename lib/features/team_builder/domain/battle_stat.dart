@@ -1,16 +1,13 @@
 /// Las seis estadísticas de combate.
 enum BattleStat {
-  hp('PS', 'HP'),
-  attack('Ataque', 'Atk'),
-  defense('Defensa', 'Def'),
-  spAttack('At. Esp.', 'SpA'),
-  spDefense('Def. Esp.', 'SpD'),
-  speed('Velocidad', 'Spe');
+  hp('HP'),
+  attack('Atk'),
+  defense('Def'),
+  spAttack('SpA'),
+  spDefense('SpD'),
+  speed('Spe');
 
-  const BattleStat(this.label, this.showdownLabel);
-
-  /// Nombre para mostrar y para los mensajes.
-  final String label;
+  const BattleStat(this.showdownLabel);
 
   /// Abreviatura del texto de Showdown.
   final String showdownLabel;

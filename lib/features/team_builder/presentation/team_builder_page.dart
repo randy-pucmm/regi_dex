@@ -16,6 +16,7 @@ import '../domain/team_format.dart';
 import 'create_team_dialog.dart';
 import 'showdown_dialogs.dart';
 import 'team_tile.dart';
+import '../../../l10n/l10n.dart';
 
 /// Lista de equipos del usuario (RF-TB-01): filtros fijos arriba y, debajo, solo
 /// los equipos se desplazan. Crear (Singles o Dobles) e importar texto de
@@ -37,7 +38,9 @@ class _TeamBuilderPageState extends ConsumerState<TeamBuilderPage> {
     if (id == null) return;
     switch (action) {
       case TeamAction.duplicate:
-        await ref.read(teamRepositoryProvider).duplicate(id);
+        await ref
+            .read(teamRepositoryProvider)
+            .duplicate(id, suffix: context.l10n.teamCopySuffix);
       case TeamAction.export:
         await showExportTeamDialog(context, ref, team);
       case TeamAction.delete:
@@ -50,24 +53,25 @@ class _TeamBuilderPageState extends ConsumerState<TeamBuilderPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => RegiDialog(
-        title: 'Eliminar equipo',
+        title: context.l10n.teamDeleteTitle,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 12,
           children: [
             Text(
-              '¿Eliminar «${team.name.isEmpty ? 'Sin nombre' : team.name}»? '
-              'No se puede deshacer.',
+              context.l10n.teamDeleteConfirm(
+                team.name.isEmpty ? context.l10n.teamUntitled : team.name,
+              ),
               style: const TextStyle(color: RegiInk.onShell),
             ),
             HexChoice(
-              label: 'Eliminar',
+              label: context.l10n.teamDelete,
               filled: true,
               selected: true,
               onPressed: () => Navigator.of(context).pop(true),
             ),
             HexChoice(
-              label: 'Cancelar',
+              label: context.l10n.cancel,
               onPressed: () => Navigator.of(context).pop(false),
             ),
           ],
@@ -104,16 +108,13 @@ class _TeamBuilderPageState extends ConsumerState<TeamBuilderPage> {
     ];
     final hasData = pool.isNotEmpty;
     final failed = refresh.value != null;
+    final l10n = context.l10n;
     final notice = !hasData && refresh.isLoading
-        ? 'Descargando los datos de Champions…'
+        ? l10n.championsDownloading
         : !hasData
-        ? (failed
-              ? 'No hay datos de Champions guardados y no se pudieron '
-                    'descargar. Conéctate para poder armar equipos.'
-              : 'Aún no hay datos de Champions.')
+        ? (failed ? l10n.championsUnavailable : l10n.championsNone)
         : failed
-        ? 'No se pudieron actualizar los datos de Champions; se usan los '
-              'guardados.'
+        ? l10n.championsStale
         : null;
 
     // Las acciones van en la barra inferior, a los lados de «Inicio».
@@ -121,14 +122,14 @@ class _TeamBuilderPageState extends ConsumerState<TeamBuilderPage> {
       left: [
         ShellBarAction(
           icon: Icons.add,
-          label: 'Crear',
+          label: l10n.teamCreate,
           onPressed: hasData ? _create : null,
         ),
       ],
       right: [
         ShellBarAction(
           icon: Icons.download_outlined,
-          label: 'Importar',
+          label: l10n.teamImport,
           onPressed: hasData ? _import : null,
         ),
       ],
@@ -143,9 +144,9 @@ class _TeamBuilderPageState extends ConsumerState<TeamBuilderPage> {
                 spacing: 8,
                 children: [
                   for (final (label, format) in [
-                    ('Todos', null),
-                    ('Singles', TeamFormat.singles),
-                    ('Dobles', TeamFormat.doubles),
+                    (l10n.filterAll, null),
+                    (l10n.formatSingles, TeamFormat.singles),
+                    (l10n.formatDoubles, TeamFormat.doubles),
                   ])
                     ChoiceChip(
                       label: Text(label),
@@ -156,34 +157,29 @@ class _TeamBuilderPageState extends ConsumerState<TeamBuilderPage> {
               ),
             ),
           ),
-          if (notice != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-              child: Semantics(
-                liveRegion: true,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(notice, style: text.bodySmall),
-                ),
-              ),
-            ),
+          // Sin equipos, el aviso se desplaza con el mensaje: con letra grande
+          // no caben fijos.
+          if (notice != null && shown.isNotEmpty) _Notice(notice),
           Expanded(
             child: teams == null
                 ? const SizedBox.shrink()
                 : shown.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        teams.isEmpty
-                            ? 'Aún no tienes equipos. Toca «Crear» en la '
-                                  'barra inferior para armar uno, o '
-                                  '«Importar» para pegar uno de Showdown.'
-                            : 'No hay equipos de este formato.',
-                        style: text.bodyMedium,
+                ? ListView(
+                    children: [
+                      if (notice != null) _Notice(notice),
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            teams.isEmpty
+                                ? l10n.teamsEmpty
+                                : l10n.teamsEmptyFormat,
+                            style: text.bodyMedium,
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   )
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
@@ -207,4 +203,22 @@ class _TeamBuilderPageState extends ConsumerState<TeamBuilderPage> {
       ),
     );
   }
+}
+
+class _Notice extends StatelessWidget {
+  const _Notice(this.message);
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+    child: Semantics(
+      liveRegion: true,
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(message, style: Theme.of(context).textTheme.bodySmall),
+      ),
+    ),
+  );
 }

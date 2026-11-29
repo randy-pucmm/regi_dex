@@ -4,16 +4,13 @@ import 'team_format.dart';
 
 /// Género de un miembro. Es cosmético: Champions no publica reglas de género.
 enum MemberGender {
-  male('M', 'Macho'),
-  female('F', 'Hembra');
+  male('M'),
+  female('F');
 
-  const MemberGender(this.code, this.label);
+  const MemberGender(this.code);
 
   /// Letra que usa Showdown: `(M)` o `(F)`.
   final String code;
-
-  /// Nombre para mostrar.
-  final String label;
 
   /// El género con la letra [code] (sin distinguir mayúsculas), o null.
   static MemberGender? fromCode(String code) {

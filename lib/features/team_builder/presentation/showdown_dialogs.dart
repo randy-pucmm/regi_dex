@@ -11,6 +11,8 @@ import '../domain/showdown_codec.dart';
 import '../domain/team.dart';
 import '../domain/team_format.dart';
 import 'showdown_highlight.dart';
+import '../../../l10n/l10n.dart';
+import 'team_texts.dart';
 
 /// Texto de Showdown de [team], con los nombres de especie del plantel guardado
 /// y el nivel de la regulación vigente.
@@ -36,13 +38,13 @@ Future<void> showExportTeamDialog(
   return showDialog<void>(
     context: context,
     builder: (context) => RegiDialog(
-      title: 'Exportar equipo',
+      title: context.l10n.exportTitle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
           Semantics(
-            label: 'Texto del equipo en formato Showdown',
+            label: context.l10n.showdownText,
             child: SelectableText(
               text,
               style: const TextStyle(
@@ -53,22 +55,22 @@ Future<void> showExportTeamDialog(
             ),
           ),
           HexChoice(
-            label: 'Copiar',
+            label: context.l10n.copy,
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: text));
               if (context.mounted) {
-                ScaffoldMessenger.maybeOf(
-                  context,
-                )?.showSnackBar(const SnackBar(content: Text('Texto copiado')));
+                ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                  SnackBar(content: Text(context.l10n.textCopied)),
+                );
               }
             },
           ),
           HexChoice(
-            label: 'Compartir',
+            label: context.l10n.share,
             onPressed: () => ref.read(shareTextProvider)(text),
           ),
           HexChoice(
-            label: 'Cerrar',
+            label: context.l10n.close,
             onPressed: () => Navigator.of(context).pop(),
           ),
         ],
@@ -103,7 +105,7 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
   final _controller = ShowdownTextController();
   int? _savedId;
   var _imported = 0;
-  var _warnings = const <String>[];
+  var _warnings = const <ShowdownWarning>[];
   String? _error;
 
   @override
@@ -120,8 +122,11 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
   Future<void> _import() async {
     final pool = await ref.read(championsPoolProvider.future);
     final regulation = await ref.read(regulationProvider.future);
+    if (!mounted) return;
+    final l10n = context.l10n;
     final result = const ShowdownCodec().decode(
       _controller.text,
+      defaultName: l10n.importedTeamName,
       pool: pool,
       regulationId: regulation.id,
       defaultFormat: widget.defaultFormat,
@@ -129,9 +134,7 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
     if (result.team.members.isEmpty) {
       setState(() {
         _warnings = result.warnings;
-        _error = pool.isEmpty
-            ? 'Aún no hay datos de Champions para reconocer a los Pokémon.'
-            : 'No se encontró ningún Pokémon en el texto.';
+        _error = pool.isEmpty ? l10n.importNoData : l10n.importNothing;
       });
       return;
     }
@@ -149,15 +152,15 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
   Widget build(BuildContext context) {
     final savedId = _savedId;
     return RegiDialog(
-      title: 'Importar equipo',
+      title: context.l10n.importTitle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
           if (savedId == null) ...[
-            const Text(
-              'Pega el equipo en formato de Pokémon Showdown.',
-              style: TextStyle(color: RegiInk.onShell),
+            Text(
+              context.l10n.importHelp,
+              style: const TextStyle(color: RegiInk.onShell),
             ),
             TextField(
               controller: _controller,
@@ -170,14 +173,14 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
               ),
               cursorColor: RegiInk.onShell,
               autofocus: false,
-              decoration: const InputDecoration(
-                labelText: 'Texto del equipo',
-                labelStyle: TextStyle(color: RegiInk.onShellMuted),
-                floatingLabelStyle: TextStyle(color: RegiInk.onShell),
-                enabledBorder: OutlineInputBorder(
+              decoration: InputDecoration(
+                labelText: context.l10n.teamText,
+                labelStyle: const TextStyle(color: RegiInk.onShellMuted),
+                floatingLabelStyle: const TextStyle(color: RegiInk.onShell),
+                enabledBorder: const OutlineInputBorder(
                   borderSide: BorderSide(color: RegiInk.onShellMuted),
                 ),
-                focusedBorder: OutlineInputBorder(
+                focusedBorder: const OutlineInputBorder(
                   borderSide: BorderSide(color: RegiInk.onShell, width: 2),
                 ),
               ),
@@ -190,9 +193,9 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
                   style: const TextStyle(color: RegiLedColors.down),
                 ),
               ),
-            HexChoice(label: 'Pegar', onPressed: _paste),
+            HexChoice(label: context.l10n.paste, onPressed: _paste),
             HexChoice(
-              label: 'Importar',
+              label: context.l10n.teamImport,
               onPressed: _import,
               filled: true,
               selected: true,
@@ -201,17 +204,18 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
             Semantics(
               liveRegion: true,
               child: Text(
-                _imported == 1
-                    ? 'Se importó 1 Pokémon.'
-                    : 'Se importaron $_imported Pokémon.',
+                context.l10n.imported(_imported),
                 style: const TextStyle(color: RegiInk.onShell),
               ),
             ),
           for (final warning in _warnings)
-            Text(warning, style: const TextStyle(color: RegiInk.onShellMuted)),
+            Text(
+              showdownWarningText(warning, context.l10n),
+              style: const TextStyle(color: RegiInk.onShellMuted),
+            ),
           if (savedId != null)
             HexChoice(
-              label: 'Abrir equipo',
+              label: context.l10n.openTeam,
               filled: true,
               selected: true,
               onPressed: () {
@@ -220,7 +224,7 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
               },
             ),
           HexChoice(
-            label: savedId == null ? 'Cancelar' : 'Cerrar',
+            label: savedId == null ? context.l10n.cancel : context.l10n.close,
             onPressed: () => Navigator.of(context).pop(),
           ),
         ],

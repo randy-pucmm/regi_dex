@@ -7,6 +7,10 @@ import '../../../ui/tokens/regi_colors.dart';
 import '../domain/move_info.dart';
 import '../domain/name_key.dart';
 import '../domain/usage_suggestions.dart';
+import '../../../l10n/l10n.dart';
+import 'team_texts.dart';
+import '../../pokemon/presentation/pokemon_moves_section.dart'
+    show moveCategoryLabel;
 
 /// Ventana con la información de un movimiento: tipo, categoría, potencia,
 /// precisión, PP y prioridad. Lo que no se conoce se muestra como «—».
@@ -16,13 +20,21 @@ Future<void> showMoveInfoDialog(
   required MoveInfo? info,
 }) {
   String value(Object? v) => v == null ? '—' : '$v';
+  final l10n = context.l10n;
+  final category = info?.category;
   final rows = <(String, String)>[
-    ('Tipo', info?.typeLabel ?? '—'),
-    ('Categoría', info?.category?.label ?? '—'),
-    ('Potencia', value(info?.power)),
-    ('Precisión', value(info?.accuracy)),
+    (l10n.filterType, moveTypeLabel(info, l10n) ?? '—'),
+    (
+      l10n.moveCategoryLabel,
+      category == null ? '—' : moveCategoryLabel(category, l10n),
+    ),
+    (l10n.movePowerLabel, value(info?.power)),
+    (l10n.moveAccuracyLabel, value(info?.accuracy)),
     ('PP', value(info?.pp)),
-    ('Prioridad', info?.priority == null ? '—' : _signed(info!.priority!)),
+    (
+      l10n.movePriority,
+      info?.priority == null ? '—' : _signed(info!.priority!),
+    ),
   ];
   return showDialog<void>(
     context: context,
@@ -70,7 +82,7 @@ Future<void> showMoveInfoDialog(
                 ),
               ),
             HexChoice(
-              label: 'Cerrar',
+              label: l10n.close,
               filled: true,
               selected: true,
               onPressed: () => Navigator.of(context).pop(),
@@ -163,9 +175,9 @@ class _MovePickerState extends State<_MovePicker> {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
             child: TextField(
               autofocus: false,
-              decoration: const InputDecoration(
-                labelText: 'Buscar movimiento',
-                prefixIcon: Icon(Icons.search),
+              decoration: InputDecoration(
+                labelText: context.l10n.searchMove,
+                prefixIcon: const Icon(Icons.search),
               ),
               onChanged: (value) => setState(() => _query = value),
             ),
@@ -175,24 +187,21 @@ class _MovePickerState extends State<_MovePicker> {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
-                    'Los más usados primero. Mantén pulsado para ver su información.',
-                    style: text.bodySmall,
-                  ),
+                  child: Text(context.l10n.movesByUsage, style: text.bodySmall),
                 ),
                 if (widget.current != null)
                   TextButton.icon(
                     onPressed: () =>
                         Navigator.of(context).pop((move: null, remove: true)),
                     icon: const Icon(Icons.close),
-                    label: const Text('Quitar'),
+                    label: Text(context.l10n.remove),
                   ),
               ],
             ),
           ),
           Expanded(
             child: shown.isEmpty
-                ? const Center(child: Text('Ningún movimiento coincide.'))
+                ? Center(child: Text(context.l10n.noMoveMatch))
                 : ListView.builder(
                     itemCount: shown.length,
                     itemBuilder: (context, index) {
@@ -207,8 +216,10 @@ class _MovePickerState extends State<_MovePicker> {
                         child: MoveTile(
                           name: move,
                           typeKey: data?.typeKey,
-                          typeLabel: data?.typeLabel,
-                          detail: data?.summary,
+                          typeLabel: moveTypeLabel(data, context.l10n),
+                          detail: data == null
+                              ? null
+                              : moveSummary(data, context.l10n),
                           pp: data?.pp,
                           onTap: () =>
                               Navigator.of(context)

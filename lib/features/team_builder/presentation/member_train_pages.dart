@@ -18,6 +18,8 @@ import 'move_dialogs.dart';
 import 'nature_label.dart';
 import 'stat_points_sheet.dart';
 import 'team_draft.dart';
+import '../../../l10n/l10n.dart';
+import 'team_texts.dart';
 
 /// Porcentaje de uso de [name] en [entries], o null si no figura.
 double? _percentOf(List<UsageEntry> entries, String name) {
@@ -46,7 +48,7 @@ class _OfflineNote extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Text(
-        'Sin conexión: aún no hay sugerencias de uso para este Pokémon.',
+        context.l10n.usageOffline,
         style: Theme.of(context).textTheme.bodySmall,
       ),
     );
@@ -82,8 +84,9 @@ class _OptionTile extends StatelessWidget {
       label: [
         title,
         ?subtitle,
-        if (percent != null && percent!.isNotEmpty) 'uso $percent',
-        if (selected) 'elegido',
+        if (percent != null && percent!.isNotEmpty)
+          context.l10n.usageSpoken(percent!),
+        if (selected) context.l10n.chosen,
       ].join(', '),
       onTap: onTap,
       child: Card(
@@ -162,35 +165,36 @@ class _TrainMenu extends ConsumerWidget {
         format: args.format,
       ),
     );
+    final l10n = context.l10n;
     final entries = <(IconData, String, String, String)>[
       (
         Icons.bolt,
-        'Habilidad',
-        data.ability.isEmpty ? 'Sin habilidad' : data.ability,
+        l10n.ability,
+        data.ability.isEmpty ? l10n.noAbility : data.ability,
         AppRoutes.trainAbilityChild,
       ),
       (
         Icons.backpack_outlined,
-        'Objeto',
-        data.item.isEmpty ? 'Sin objeto' : data.item,
+        l10n.item,
+        data.item.isEmpty ? l10n.noItem : data.item,
         AppRoutes.trainItemChild,
       ),
       (
         Icons.psychology_outlined,
-        'Naturaleza',
+        l10n.nature,
         data.nature.displayName,
         AppRoutes.trainNatureChild,
       ),
       (
         Icons.flash_on,
-        'Movimientos',
-        '${data.moves.length} de ${member.regulation.moveSlots}',
+        l10n.moves,
+        l10n.countOf(data.moves.length, member.regulation.moveSlots),
         AppRoutes.trainMovesChild,
       ),
       (
         Icons.bar_chart,
-        'Puntos de estadística',
-        'Quedan $remaining de ${member.regulation.maxPointsTotal}',
+        l10n.statPoints,
+        l10n.pointsLeft(remaining, member.regulation.maxPointsTotal),
         AppRoutes.trainStatsChild,
       ),
     ];
@@ -253,7 +257,7 @@ class _AbilityBody extends ConsumerWidget {
             child: _OptionTile(
               title: ability,
               subtitle: member.pokemon?.hiddenAbility == ability
-                  ? 'Habilidad oculta'
+                  ? context.l10n.hiddenAbilityLong
                   : null,
               percent: _suffix(_percentOf(member.usage.abilities, ability)),
               selected: normalizeName(data.ability) == normalizeName(ability),
@@ -339,7 +343,7 @@ class _ItemBodyState extends ConsumerState<_ItemBody> {
     final tiles = <Widget>[
       if (key.isEmpty)
         _OptionTile(
-          title: 'Sin objeto',
+          title: context.l10n.noItem,
           leading: const SizedBox.square(
             dimension: 36,
             child: Icon(Icons.block, size: 20),
@@ -364,7 +368,7 @@ class _ItemBodyState extends ConsumerState<_ItemBody> {
         ),
       if (typed.isNotEmpty && !known)
         _OptionTile(
-          title: 'Usar «$typed»',
+          title: context.l10n.useTyped(typed),
           leading: sprite(typed),
           onTap: () => _choose(typed),
         ),
@@ -375,9 +379,9 @@ class _ItemBodyState extends ConsumerState<_ItemBody> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: TextField(
             autofocus: false,
-            decoration: const InputDecoration(
-              labelText: 'Buscar o escribir un objeto',
-              prefixIcon: Icon(Icons.search),
+            decoration: InputDecoration(
+              labelText: context.l10n.searchItem,
+              prefixIcon: const Icon(Icons.search),
             ),
             onChanged: (value) => setState(() => _query = value),
           ),
@@ -434,7 +438,7 @@ class _NatureBody extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: 8),
             child: _OptionTile(
               title: nature.displayName,
-              subtitle: natureEffectLabel(nature),
+              subtitle: natureEffectLabel(nature, context.l10n),
               percent: _suffix(percent[nature]),
               selected: member.member.nature == nature,
               onTap: () {
@@ -519,7 +523,7 @@ class _MovesBody extends ConsumerWidget {
         child: MoveCard(
           name: move,
           typeKey: info?.typeKey,
-          typeLabel: info?.typeLabel,
+          typeLabel: moveTypeLabel(info, context.l10n),
           pp: info?.pp,
           onTap: () => _pick(context, ref, index),
           onLongPress: move == null
@@ -533,11 +537,7 @@ class _MovesBody extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       children: [
         _OfflineNote(member: member),
-        Text(
-          'Toca una casilla para elegir un movimiento. '
-          'Mantén pulsado uno para ver su información.',
-          style: text.bodySmall,
-        ),
+        Text(context.l10n.movesHelp, style: text.bodySmall),
         const SizedBox(height: 12),
         for (var i = 0; i < slots; i += 2)
           Padding(
@@ -551,10 +551,7 @@ class _MovesBody extends ConsumerWidget {
             ),
           ),
         if (member.learnable.isEmpty)
-          Text(
-            'Aún no se conocen los movimientos que aprende este Pokémon.',
-            style: text.bodySmall,
-          ),
+          Text(context.l10n.learnableUnknown, style: text.bodySmall),
       ],
     );
   }
@@ -579,13 +576,13 @@ class _StatsBody extends ConsumerWidget {
 
   final MemberContext member;
 
-  static String _spreadLabel(SpreadUsage spread) {
+  static String _spreadLabel(SpreadUsage spread, AppLocalizations l10n) {
     final parts = [
       for (final stat in BattleStat.values)
         if (spread.points[stat] != 0)
           '${spread.points[stat]} ${stat.showdownLabel}',
     ];
-    return parts.isEmpty ? 'Sin SP' : parts.join(' / ');
+    return parts.isEmpty ? l10n.noSp : parts.join(' / ');
   }
 
   @override
@@ -618,16 +615,18 @@ class _StatsBody extends ConsumerWidget {
         Semantics(
           liveRegion: true,
           child: Text(
-            'Quedan $remaining de ${regulation.maxPointsTotal} SP '
-            '(máximo ${regulation.maxPointsPerStat} por estadística). '
-            'Toca una estadística para repartirle SP.',
+            context.l10n.statsHelp(
+              remaining,
+              regulation.maxPointsTotal,
+              regulation.maxPointsPerStat,
+            ),
             style: text.titleSmall,
           ),
         ),
         const SizedBox(height: 8),
         for (final stat in BattleStat.values)
           StatValueBar(
-            label: stat.label,
+            label: battleStatLabel(stat, context.l10n),
             value: finals?[stat] ?? 0,
             base: stats?[stat],
             trend: data.nature.up == stat
@@ -636,13 +635,13 @@ class _StatsBody extends ConsumerWidget {
                 ? -1
                 : 0,
             note: 'SP ${data.points[stat]}',
-            semanticHint: 'Toca para repartir SP',
+            semanticHint: context.l10n.statTapHint,
             onTap: () =>
                 showStatPointsSheet(context, args: member.args, stat: stat),
           ),
         if (member.usage.spreads.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Text('Repartos populares', style: text.titleSmall),
+          Text(context.l10n.popularSpreads, style: text.titleSmall),
           const SizedBox(height: 4),
           Wrap(
             spacing: 8,
@@ -651,7 +650,7 @@ class _StatsBody extends ConsumerWidget {
               for (final spread in member.usage.spreads.take(3))
                 ActionChip(
                   label: Text(
-                    '${_spreadLabel(spread)}'
+                    '${_spreadLabel(spread, context.l10n)}'
                     '${spread.percentage == null ? '' : ' · ${_suffix(spread.percentage)}'}',
                   ),
                   onPressed: () => applySpread(spread),
