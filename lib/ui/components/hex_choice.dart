@@ -16,6 +16,7 @@ class HexChoice extends StatelessWidget {
     this.filled = false,
     this.leading,
     this.multiple = false,
+    this.ink = RegiInk.onShell,
   });
 
   final String label;
@@ -31,6 +32,9 @@ class HexChoice extends StatelessWidget {
   /// Se pueden elegir varias opciones del grupo a la vez.
   final bool multiple;
 
+  /// Texto y borde; cambiarlo para usarlo fuera de una ventana oscura.
+  final Color ink;
+
   static const _pointDepth = 16.0;
   static const unselectedBorder = Color(0xFF7C858B);
 
@@ -39,12 +43,12 @@ class HexChoice extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final isChosen = selected ?? true;
     final fill = filled && selected == true ? RegiInk.onShell : null;
-    final foreground = fill == null ? RegiInk.onShell : readableOn(fill);
+    final foreground = fill == null ? ink : readableOn(fill);
     final shape = HexagonBorder(
       pointAxis: Axis.horizontal,
       depth: _pointDepth,
       side: BorderSide(
-        color: isChosen ? RegiInk.onShell : unselectedBorder,
+        color: isChosen ? ink : unselectedBorder,
         width: isChosen ? 2 : 1.5,
       ),
     );
