@@ -29,6 +29,7 @@ import '../features/pokemon/data/pokemon_detail_repository_impl.dart';
 import '../features/pokemon/data/pokemon_remote_source.dart';
 import '../features/pokemon/data/pokemon_repository_impl.dart';
 import '../features/pokemon/data/remote_search.dart';
+import '../features/pokemon/data/static_image_sync.dart';
 import '../features/pokemon/domain/evolution_chain.dart';
 import '../features/pokemon/domain/pokemon.dart';
 import '../features/pokemon/domain/pokemon_detail.dart';
@@ -56,6 +57,7 @@ import '../features/team_builder/domain/team.dart';
 import '../features/team_builder/domain/team_format.dart';
 import '../features/team_builder/domain/team_repository.dart';
 import '../features/team_builder/domain/usage_suggestions.dart';
+import '../ui/tokens/regi_sprites.dart';
 import 'image_providers.dart';
 
 /// Base de datos local, única para toda la app. Las pruebas la sobrescriben
@@ -219,6 +221,9 @@ final championsUsageSyncProvider = Provider<ChampionsUsageSync>(
     remote: ref.watch(championsRemoteSourceProvider),
     local: ref.watch(championsLocalSourceProvider),
     coordinator: ref.watch(syncCoordinatorProvider),
+    prefetchImages: (urls) async {
+      await ref.read(imagePrefetcherProvider).prefetch(urls);
+    },
   ),
 );
 
@@ -255,6 +260,16 @@ final imageSyncProvider = Provider<ImageSync>(
     catalog: ref.watch(appDatabaseProvider).catalogDao,
     prefetcher: ref.watch(imagePrefetcherProvider),
     coordinator: ref.watch(syncCoordinatorProvider),
+  ),
+);
+
+/// Descarga en segundo plano de las imágenes fijas: los sprites de los Regis.
+final staticImageSyncProvider = Provider<StaticImageSync>(
+  (ref) => StaticImageSync(
+    urls: RegiSprites.all,
+    prefetcher: ref.watch(imagePrefetcherProvider),
+    coordinator: ref.watch(syncCoordinatorProvider),
+    metadata: ref.watch(appDatabaseProvider).syncMetadataDao,
   ),
 );
 

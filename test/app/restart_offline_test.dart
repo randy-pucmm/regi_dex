@@ -8,6 +8,11 @@ import 'package:regi_dex/app/app.dart';
 import 'package:regi_dex/app/catalog_auto_sync.dart';
 import 'package:regi_dex/app/favorite_pins.dart';
 import 'package:regi_dex/app/providers.dart';
+import 'package:regi_dex/app/static_image_auto_sync.dart';
+import 'package:regi_dex/app/image_providers.dart';
+
+import '../helpers/fake_image_cache.dart';
+
 import 'package:regi_dex/app/shell_status.dart';
 import 'package:regi_dex/core/connectivity/service_status.dart';
 import 'package:regi_dex/core/database/app_database.dart';
@@ -31,7 +36,7 @@ const _offlineLabel =
     'Estado de conexión: Sin conexión. Datos locales · última sync 09:15';
 
 /// Destinos de Inicio que abren una pantalla (Ajustes abre una ventana).
-const _screens = ['Catálogo', 'Favoritos', 'Equipos', 'Trivia'];
+const _screens = ['Pokémon', 'Favoritos', 'Equipos', 'Trivia'];
 
 void main() {
   group('reinicio sin red tras una sesión en línea', () {
@@ -164,6 +169,8 @@ void main() {
           overrides: [
             appDatabaseProvider.overrideWithValue(db),
             favoritePinsProvider.overrideWithValue(null),
+            imageCacheManagerProvider.overrideWithValue(FakeImageCache()),
+            staticImageAutoSyncProvider.overrideWithValue(null),
             networkSourceProvider.overrideWithValue(
               FakeNetworkSource(NetworkKind.none),
             ),
@@ -189,7 +196,7 @@ void main() {
       expect(find.text('ACT. 09:15'), findsOneWidget, reason: where);
     }
 
-    testWidgets('Inicio, Catálogo, Favoritos, Equipos y Trivia lo muestran', (
+    testWidgets('Inicio, Pokémon, Favoritos, Equipos y Trivia lo muestran', (
       tester,
     ) async {
       await pumpOffline(tester);
