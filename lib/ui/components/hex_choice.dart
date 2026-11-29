@@ -17,6 +17,8 @@ class HexChoice extends StatelessWidget {
     this.leading,
     this.multiple = false,
     this.ink = RegiInk.onShell,
+    this.accent,
+    this.vertical = false,
   });
 
   final String label;
@@ -35,6 +37,14 @@ class HexChoice extends StatelessWidget {
   /// Texto y borde; cambiarlo para usarlo fuera de una ventana oscura.
   final Color ink;
 
+  /// Color del borde de la opción (por ejemplo, el de un tema). Debe contrastar
+  /// con el fondo; el elegido lleva el borde más grueso. Sin él, blanco la
+  /// elegida y gris las demás.
+  final Color? accent;
+
+  /// Pone [leading] encima del nombre en vez de a su izquierda.
+  final bool vertical;
+
   static const _pointDepth = 16.0;
   static const unselectedBorder = Color(0xFF7C858B);
 
@@ -48,9 +58,27 @@ class HexChoice extends StatelessWidget {
       pointAxis: Axis.horizontal,
       depth: _pointDepth,
       side: BorderSide(
-        color: isChosen ? ink : unselectedBorder,
-        width: isChosen ? 2 : 1.5,
+        color: accent ?? (isChosen ? ink : unselectedBorder),
+        width: isChosen ? (accent == null ? 2 : 3) : 1.5,
       ),
+    );
+    // Icono y no el carácter «✓»: Chakra Petch no lo trae.
+    final caption = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (selected == true) ...[
+          Icon(Icons.check, size: 18, color: foreground),
+          const SizedBox(width: 4),
+        ],
+        Text(
+          label.toUpperCase(),
+          style: text.titleSmall?.copyWith(
+            color: foreground,
+            fontWeight: FontWeight.w700,
+            letterSpacing: .8,
+          ),
+        ),
+      ],
     );
     return Semantics(
       button: true,
@@ -77,28 +105,22 @@ class HexChoice extends StatelessWidget {
                 heightFactor: 1,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (leading != null) ...[
-                        leading!,
-                        const SizedBox(width: 8),
-                      ],
-                      // Icono y no el carácter «✓»: Chakra Petch no lo trae.
-                      if (selected == true) ...[
-                        Icon(Icons.check, size: 18, color: foreground),
-                        const SizedBox(width: 4),
-                      ],
-                      Text(
-                        label.toUpperCase(),
-                        style: text.titleSmall?.copyWith(
-                          color: foreground,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: .8,
+                  child: vertical
+                      ? Column(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 4,
+                          children: [?leading, caption],
+                        )
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (leading != null) ...[
+                              leading!,
+                              const SizedBox(width: 8),
+                            ],
+                            caption,
+                          ],
                         ),
-                      ),
-                    ],
-                  ),
                 ),
               ),
             ),

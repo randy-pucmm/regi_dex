@@ -9,6 +9,7 @@ import '../ui/components/status_led.dart';
 import '../ui/components/status_popover.dart';
 import '../ui/themes/regi_theme.dart';
 import 'routes.dart';
+import 'shell_bar.dart';
 import 'shell_status.dart';
 import 'sync_now.dart';
 
@@ -23,6 +24,7 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final regi = RegiTheme.of(context);
     final status = ref.watch(shellStatusProvider);
+    final bar = ref.watch(shellBarProvider);
     final atHome = GoRouterState.of(context).uri.path == AppRoutes.home;
 
     return PokedexShell(
@@ -54,8 +56,24 @@ class AppShell extends ConsumerWidget {
       ),
       bottomBar: atHome
           ? null
-          : ShellHomeButton(onPressed: () => context.go(AppRoutes.home)),
+          : ShellBottomBar(
+              home: ShellHomeButton(
+                onPressed: () async {
+                  final guard = bar.homeGuard;
+                  if (guard != null && !await guard()) return;
+                  if (context.mounted) context.go(AppRoutes.home);
+                },
+              ),
+              left: [for (final action in bar.left) _button(action)],
+              right: [for (final action in bar.right) _button(action)],
+            ),
       child: child,
     );
   }
 }
+
+Widget _button(ShellBarAction action) => ShellBarButton(
+  icon: action.icon,
+  label: action.label,
+  onPressed: action.onPressed,
+);

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/about/presentation/about_dialog.dart';
 import '../features/settings/presentation/settings_dialog.dart';
 import '../ui/components/hub_buttons.dart';
 import '../ui/components/led_eyes.dart';
@@ -55,21 +56,33 @@ class HomePage extends ConsumerWidget {
                     color: regi.frame,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: HexIconButton(
-                          icon: Icons.tune,
-                          label: 'Ajustes',
-                          labelColor: readableOn(regi.frame),
-                          onPressed: () => showSettingsDialog(context),
-                        ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Flexible(
+                            child: HexIconButton(
+                              icon: Icons.info_outline,
+                              label: 'Acerca de',
+                              labelColor: readableOn(regi.frame),
+                              onPressed: () => showAboutAppDialog(context),
+                            ),
+                          ),
+                          Flexible(
+                            child: HexIconButton(
+                              icon: Icons.tune,
+                              label: 'Ajustes',
+                              labelColor: readableOn(regi.frame),
+                              onPressed: () => showSettingsDialog(context),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
                   _HubStage(
                     size: octagon,
                     child: OctagonHubButton(
-                      label: 'Catálogo',
+                      label: 'Pokémon',
                       size: octagon,
                       onPressed: () => context.go(AppRoutes.catalog),
                       // Los mismos ojos del LED de la cabecera, en grande.

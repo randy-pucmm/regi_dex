@@ -1,17 +1,24 @@
 import 'dart:async';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:regi_dex/app/app.dart';
 import 'package:regi_dex/app/favorite_pins.dart';
 import 'package:regi_dex/app/providers.dart';
+import 'package:regi_dex/app/static_image_auto_sync.dart';
+import 'package:regi_dex/app/image_providers.dart';
+
+import '../helpers/fake_image_cache.dart';
+
 import 'package:regi_dex/app/router.dart';
 import 'package:regi_dex/app/shell_status.dart';
 import 'package:regi_dex/core/connectivity/service_status.dart';
 import 'package:regi_dex/core/database/app_database.dart';
 import 'package:regi_dex/core/error/failure.dart';
 import 'package:regi_dex/core/sync/sync_status.dart';
+import 'package:regi_dex/features/about/presentation/about_dialog.dart';
 import 'package:regi_dex/features/favorites/presentation/favorites_page.dart';
 import 'package:regi_dex/features/pokemon/presentation/catalog_page.dart';
 import 'package:regi_dex/features/pokemon/presentation/pokemon_detail_page.dart';
@@ -26,7 +33,10 @@ import 'package:regi_dex/ui/components/shell_status_band.dart';
 import 'package:regi_dex/ui/components/status_led.dart';
 import 'package:regi_dex/ui/themes/regi_theme.dart';
 import 'package:regi_dex/ui/tokens/led_state.dart';
+import 'package:regi_dex/ui/tokens/contrast.dart';
+import 'package:regi_dex/ui/tokens/regi_colors.dart';
 import 'package:regi_dex/ui/tokens/regi_palette.dart';
+import 'package:regi_dex/ui/tokens/regi_sprites.dart';
 
 import '../core/connectivity/connectivity_fakes.dart';
 import '../core/database/database_test_helpers.dart';
@@ -35,10 +45,10 @@ import '../features/team_builder/fake_champions_repository.dart';
 import '../helpers/ui_test_helpers.dart';
 
 /// Destinos de Inicio que abren una pantalla (Ajustes abre una ventana).
-const _screens = ['Catálogo', 'Favoritos', 'Equipos', 'Trivia'];
+const _screens = ['Pokémon', 'Favoritos', 'Equipos', 'Trivia'];
 
 final _screenPages = <String, Type>{
-  'Catálogo': CatalogPage,
+  'Pokémon': CatalogPage,
   'Favoritos': FavoritesPage,
   'Equipos': TeamBuilderPage,
   'Trivia': TriviaPage,
@@ -81,6 +91,8 @@ Future<void> _pumpApp(
         healthCheckerProvider.overrideWithValue(health ?? FakeHealthChecker()),
         appDatabaseProvider.overrideWithValue(db),
         favoritePinsProvider.overrideWithValue(null),
+        imageCacheManagerProvider.overrideWithValue(FakeImageCache()),
+        staticImageAutoSyncProvider.overrideWithValue(null),
         favoriteIdsProvider.overrideWith((ref) => Stream.value(const {})),
         syncMetadataStreamProvider.overrideWithValue(
           const Stream<List<SyncMetadataRow>>.empty(),
@@ -136,11 +148,54 @@ void main() {
   testWidgets('abre en Inicio con los cinco destinos', (tester) async {
     await _pumpApp(tester);
 
-    for (final label in [..._screens, 'Ajustes']) {
+    for (final label in [..._screens, 'Ajustes', 'Acerca de']) {
       expect(_hubButton(label), findsOneWidget);
     }
     expect(find.text('Inicio'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Inicio dice «Pokémon» y trae «Acerca de» y «Ajustes» arriba', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+
+    expect(find.text('CATÁLOGO'), findsNothing);
+    expect(_hubButton('Pokémon'), findsOneWidget);
+    final about = tester.getCenter(_hubButton('Acerca de'));
+    final settings = tester.getCenter(_hubButton('Ajustes'));
+    // «Acerca de» arriba a la izquierda y «Ajustes» arriba a la derecha.
+    expect(about.dx, lessThan(100));
+    expect(settings.dx, greaterThan(290));
+    expect(about.dy, closeTo(settings.dy, 1));
+  });
+
+  testWidgets('«Acerca de» abre los créditos con la atribución de Champions', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+
+    await tester.tap(_hubButton('Acerca de'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AboutAppDialog), findsOneWidget);
+    expect(
+      find.text('Battle data provided by Pokémon Champions Battle Data'),
+      findsOneWidget,
+    );
+    await tester.scrollUntilVisible(
+      find.text('CERRAR'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(AboutAppDialog),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(find.text('CERRAR'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AboutAppDialog), findsNothing);
   });
 
   testWidgets('los botones inferiores miden lo que su texto, no se estiran', (
@@ -182,12 +237,15 @@ void main() {
     expect(find.byType(SettingsDialog), findsOneWidget);
     // Sigue en Inicio: no hay botón «Inicio» y el hub está debajo.
     expect(find.text('Inicio'), findsNothing);
-    expect(_hubButton('Catálogo'), findsOneWidget);
+    expect(_hubButton('Pokémon'), findsOneWidget);
 
+    // La ventana se desplaza: con la depuración, «Listo» queda más abajo.
+    await tester.ensureVisible(find.text('LISTO'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('LISTO'));
     await tester.pumpAndSettle();
     expect(find.byType(SettingsDialog), findsNothing);
-    expect(_hubButton('Catálogo'), findsOneWidget);
+    expect(_hubButton('Pokémon'), findsOneWidget);
   });
 
   testWidgets('la ventana de Ajustes también se cierra tocando fuera', (
@@ -219,6 +277,114 @@ void main() {
     expect(find.text('OSCURO'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Ajustes muestra el sprite de cada Regi en su tema', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    await tester.tap(_hubButton('Ajustes'));
+    await tester.pumpAndSettle();
+
+    for (final variant in RegiVariant.values) {
+      final image = tester.widget<CachedNetworkImage>(
+        find.descendant(
+          of: find.widgetWithText(HexChoice, variant.displayName.toUpperCase()),
+          matching: find.byType(CachedNetworkImage),
+        ),
+      );
+      expect(
+        image.imageUrl,
+        RegiSprites.urlOf(variant),
+        reason: variant.displayName,
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('los temas van en dos columnas y cada borde lleva su color', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    await tester.tap(_hubButton('Ajustes'));
+    await tester.pumpAndSettle();
+
+    Offset center(RegiVariant v) => tester.getCenter(
+      find.widgetWithText(HexChoice, v.displayName.toUpperCase()),
+    );
+    // Dos por fila: Regirock y Regice a la misma altura, uno al lado del otro.
+    expect(center(RegiVariant.regirock).dy, center(RegiVariant.regice).dy);
+    expect(
+      center(RegiVariant.regirock).dx,
+      lessThan(center(RegiVariant.regice).dx),
+    );
+    expect(center(RegiVariant.registeel).dy, center(RegiVariant.regigigas).dy);
+    expect(
+      center(RegiVariant.regirock).dy,
+      lessThan(center(RegiVariant.registeel).dy),
+    );
+
+    BorderSide side(RegiVariant v) {
+      final material = tester.widget<Material>(
+        find
+            .descendant(
+              of: find.widgetWithText(HexChoice, v.displayName.toUpperCase()),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      return (material.shape! as OutlinedBorder).side;
+    }
+
+    for (final variant in RegiVariant.values) {
+      final expected = lightenForContrast(
+        RegiTheme.forVariant(variant, Brightness.light).frame,
+        RegiInk.panel,
+      );
+      expect(side(variant).color, expected, reason: variant.displayName);
+      expect(
+        contrastRatio(side(variant).color, RegiInk.panel),
+        greaterThanOrEqualTo(3),
+        reason: variant.displayName,
+      );
+    }
+    // El elegido (Regirock) lleva el borde más grueso.
+    expect(side(RegiVariant.regirock).width, 3);
+    expect(side(RegiVariant.regice).width, 1.5);
+    // Y los bordes de los temas son distintos entre sí.
+    expect({for (final v in RegiVariant.values) side(v).color}, hasLength(6));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'en oscuro el borde de cada tema también contrasta con la ventana',
+    (tester) async {
+      await _pumpApp(tester);
+      await tester.tap(_hubButton('Ajustes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OSCURO'));
+      await tester.pumpAndSettle();
+
+      for (final variant in RegiVariant.values) {
+        final material = tester.widget<Material>(
+          find
+              .descendant(
+                of: find.widgetWithText(
+                  HexChoice,
+                  variant.displayName.toUpperCase(),
+                ),
+                matching: find.byType(Material),
+              )
+              .first,
+        );
+        final color = (material.shape! as OutlinedBorder).side.color;
+        expect(
+          contrastRatio(color, RegiInk.panel),
+          greaterThanOrEqualTo(3),
+          reason: variant.displayName,
+        );
+      }
+    },
+  );
 
   testWidgets('las muestras de Ajustes siguen el modo: en oscuro, los shiny', (
     tester,
@@ -581,7 +747,7 @@ void main() {
     await tester.ensureVisible(_hubButton('Equipos'));
     await tester.tap(_hubButton('Equipos'));
     await tester.pumpAndSettle();
-    expect(find.text('Equipos'), findsOneWidget);
+    expect(find.byType(TeamBuilderPage), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

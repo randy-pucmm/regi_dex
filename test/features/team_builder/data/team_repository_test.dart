@@ -54,6 +54,27 @@ void main() {
     expect(loaded?.updatedAt?.isAtSameMomentAs(time.now), isTrue);
   });
 
+  test('apodo, género y shiny se guardan y se leen', () async {
+    const rocky = TeamMember(
+      showdownId: 'garchomp',
+      nickname: 'Rocky',
+      gender: MemberGender.female,
+      shiny: true,
+    );
+    final id = await repository.save(
+      _team('Datos', members: [rocky, _mimikyu]),
+    );
+
+    final loaded = await repository.getTeam(id);
+
+    expect(loaded?.members.first, rocky);
+    expect(loaded?.members.first.nickname, 'Rocky');
+    expect(loaded?.members.first.gender, MemberGender.female);
+    expect(loaded?.members.first.shiny, isTrue);
+    expect(loaded?.members.last.gender, isNull);
+    expect(loaded?.members.last.nickname, isEmpty);
+  });
+
   test('el orden de miembros y de movimientos se conserva', () async {
     const first = TeamMember(showdownId: 'a', moves: ['Z', 'A', 'M', 'B']);
     final id = await repository.save(
