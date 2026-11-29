@@ -108,11 +108,15 @@ class TriviaPage extends ConsumerWidget {
           const SizedBox(height: 8),
         ],
         if (revealed)
-          Text(
-            playing.chosen == answer.id
-                ? context.l10n.triviaCorrect
-                : context.l10n.triviaWas(titleCase(answer.name)),
-            style: text.titleMedium,
+          // El lector anuncia el resultado sin que haya que buscarlo.
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              playing.chosen == answer.id
+                  ? context.l10n.triviaCorrect
+                  : context.l10n.triviaWas(titleCase(answer.name)),
+              style: text.titleMedium,
+            ),
           ),
       ],
     );

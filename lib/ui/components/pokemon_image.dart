@@ -132,20 +132,24 @@ class _Fallback extends StatelessWidget {
 
     if (!showCaption) return Semantics(label: message, child: reticle);
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        reticle,
-        SizedBox(
-          width: width * .8,
-          child: Text(
-            message,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.labelSmall
-                ?.copyWith(color: readableOn(plate)),
+    // Con el texto muy grande se encoge todo antes que desbordar la placa.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          reticle,
+          SizedBox(
+            width: width * .8,
+            child: Text(
+              message,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: readableOn(plate)),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
