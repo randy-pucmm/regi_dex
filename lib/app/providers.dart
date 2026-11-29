@@ -40,6 +40,7 @@ import '../features/pokemon/domain/search_pokemon_remote.dart';
 import '../features/pokemon/domain/sync_pokemon_detail.dart';
 import '../features/pokemon/domain/type_chart.dart';
 import '../features/pokemon/domain/watch_pokemon.dart';
+import '../features/settings/debug/api_outage.dart';
 import '../features/team_builder/data/champions_local_source.dart';
 import '../features/team_builder/data/champions_remote_source.dart';
 import '../features/team_builder/data/champions_repository_impl.dart';
@@ -56,6 +57,10 @@ import '../features/team_builder/domain/team.dart';
 import '../features/team_builder/domain/team_format.dart';
 import '../features/team_builder/domain/team_repository.dart';
 import '../features/team_builder/domain/usage_suggestions.dart';
+import '../features/trivia/data/trivia_repository_impl.dart';
+import '../features/trivia/domain/achievement.dart';
+import '../features/trivia/domain/trivia.dart';
+import '../features/trivia/domain/trivia_repository.dart';
 import 'image_providers.dart';
 
 /// Base de datos local, única para toda la app. Las pruebas la sobrescriben
@@ -67,13 +72,15 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
 });
 
 /// Endpoint GraphQL de PokéAPI. Se cambia con `--dart-define=POKEAPI_ENDPOINT=...`
-/// o sobrescribiendo el provider (simulador de API caída, PA-08).
+/// o con «Simular API caída» (PA-08).
 final pokeApiEndpointProvider = Provider<Uri>(
   (ref) => Uri.parse(
-    const String.fromEnvironment(
-      'POKEAPI_ENDPOINT',
-      defaultValue: defaultPokeApiEndpoint,
-    ),
+    ref.watch(apiOutageProvider)
+        ? outageEndpoint
+        : const String.fromEnvironment(
+            'POKEAPI_ENDPOINT',
+            defaultValue: defaultPokeApiEndpoint,
+          ),
   ),
 );
 
@@ -406,6 +413,18 @@ final pokemonDetailRefreshProvider = FutureProvider.family<bool, int>((
 /// Equipos guardados del usuario.
 final teamRepositoryProvider = Provider<TeamRepository>(
   (ref) => TeamRepositoryImpl(ref.watch(appDatabaseProvider)),
+);
+
+final triviaRepositoryProvider = Provider<TriviaRepository>(
+  (ref) => TriviaRepositoryImpl(ref.watch(appDatabaseProvider)),
+);
+
+final triviaTopScoresProvider = StreamProvider<List<TriviaScore>>(
+  (ref) => ref.watch(triviaRepositoryProvider).watchTopScores(),
+);
+
+final achievementsProvider = StreamProvider<Set<Achievement>>(
+  (ref) => ref.watch(triviaRepositoryProvider).watchAchievements(),
 );
 
 /// Regulación vigente (`assets/champions/regulation.json`); si el archivo no se

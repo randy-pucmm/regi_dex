@@ -70,20 +70,26 @@ void main() {
     },
   );
 
-  test('una imagen fijada se entrega sin red ni caché', () async {
-    final source = await File('${dir.path}/origen').writeAsString('png');
-    final pinned = PinnedImages(() async => Directory('${dir.path}/pinned'));
-    await pinned.keep({'https://sin.red/1.png'}, (_) async => source);
-    final offline = RegiImageCacheManager(
-      config: Config('regidex_images_pinned', maxNrOfCacheObjects: 10),
-      pinned: pinned,
-    );
-    addTearDown(offline.dispose);
+  test(
+    'una imagen fijada se entrega sin red y sobrevive a vaciar la caché',
+    () async {
+      final source = await File('${dir.path}/origen').writeAsString('png');
+      final pinned = PinnedImages(() async => Directory('${dir.path}/pinned'));
+      await pinned.keep({'https://sin.red/1.png'}, (_) async => source);
+      final offline = RegiImageCacheManager(
+        config: Config('regidex_images_pinned', maxNrOfCacheObjects: 10),
+        pinned: pinned,
+      );
+      addTearDown(offline.dispose);
 
-    final response = await offline.getImageFile('https://sin.red/1.png').first;
+      await offline.emptyCache();
+      final response = await offline
+          .getImageFile('https://sin.red/1.png')
+          .first;
 
-    expect(await (response as FileInfo).file.readAsString(), 'png');
-  });
+      expect(await (response as FileInfo).file.readAsString(), 'png');
+    },
+  );
 
   test('si todo cabe no borra nada', () async {
     await put('a');

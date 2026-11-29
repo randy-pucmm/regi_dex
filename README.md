@@ -32,7 +32,7 @@ Dónde está cada entregable del avance y cómo se comprueba.
 | # | Entregable | Dónde está | Cómo se comprueba |
 |---|---|---|---|
 | 1 | Estructura por funcionalidades con capas | `lib/features/<feature>/{presentation, domain, data}`, más `lib/core/` y `lib/ui/` (§6) | `test/architecture/layer_rules_test.dart` impone las reglas de dependencia entre capas |
-| 2 | Modelo de datos local | Drift v5 con 27 tablas: referencia, catálogo y detalle, favoritos, preferencias, `sync_metadata`, `api_call_log`, la caché de Champions y los equipos (`lib/core/database/`; esquemas en `drift_schemas/`) | `test/core/database/`, incluidas las migraciones hasta v5 |
+| 2 | Modelo de datos local | Drift v6 con 30 tablas: referencia, catálogo y detalle, favoritos, preferencias, partidas y logros de la trivia, `sync_metadata`, `api_call_log`, la caché de Champions y los equipos (`lib/core/database/`; esquemas en `drift_schemas/`) | `test/core/database/`, incluidas las migraciones hasta v6 |
 | 3 | GraphQL con paginación y sin duplicados | `CatalogSync`: lotes de 200 con upsert por clave primaria (`lib/features/pokemon/data/catalog_sync.dart`) | `catalog_sync_test.dart`: tres sincronizaciones seguidas dejan los mismos conteos (PA-13) e interrumpir y reanudar no pierde ni repite filas (PA-09). Corrida real contra PokéAPI el 7 de noviembre: 1025 Pokémon, y la segunda pasada con los mismos conteos |
 | 4 | Fuente de lectura local | `PokemonRepository` (contrato en `domain`) sobre Drift; la pantalla solo observa `catalogStateProvider` | `layer_rules_test.dart`: `presentation` no importa GraphQL, Drift ni DTOs; `pokemon_repository_test.dart` |
 | 5 | Interfaz sin bloqueos | `main()` solo hace `runApp`; la sync arranca sin esperarla (`catalogAutoSyncProvider`) y el mapeo de cada lote corre en un isolate | `catalog_auto_sync_test.dart` y `pokemon_mapper_test.dart` (paso por isolate) |
@@ -150,11 +150,11 @@ lib/
 │   │   ├── data/              # CatalogSync, fuente remota, DTOs, mapeo a filas, content_hash y repositorio
 │   │   └── presentation/      # catalog_page, catalog_state (estados sellados) y pokemon_tile
 │   ├── settings/              # ventana de Ajustes: tema y modo
-│   └── favorites · trivia · team_builder   # favoritos y team_builder listos; trivia, pantalla provisional
+│   └── favorites · trivia · team_builder   # favoritos, trivia y team_builder listos
 ├── ui/                        # sistema de diseño Regi: tokens, temas, carcasa Pokédex, LED, chips y barras
 └── l10n/                      # app_es.arb · app_en.arb (planificado)
 test/                          # espejo de lib/, más test/architecture con las reglas de capas
-drift_schemas/                 # volcados del esquema de Drift (v1 a v5)
+drift_schemas/                 # volcados del esquema de Drift (v1 a v6)
 assets/fonts/                  # Chakra Petch y Figtree (licencia OFL)
 ```
 
@@ -338,7 +338,7 @@ El estado del servicio se decide con un **health-check real contra PokéAPI**, n
 - **Sincronizar ahora.** Está en el detalle del LED, activo en línea o con el servicio caído. Vuelve a comprobar PokéAPI y luego sincroniza el catálogo; si ya hay una pasada en curso la reutiliza. Puede gastar hasta 7 llamadas del presupuesto.
 - **Reinicio sin red.** La hora sale de `sync_metadata`, que persiste, así que el indicador muestra «Sin conexión · Datos locales · última sync HH:mm» sin llamar a PokéAPI y los datos descargados siguen disponibles (PA-03, PA-04).
 
-**Herramientas para la demo.** Para demostrar PA-08 (servicio no disponible con la red activa) se usa la consola: `flutter run --dart-define=POKEAPI_ENDPOINT=https://graphql.pokeapi.co/__regidex_down__` deja la red activa y la API sin respuesta. El interruptor **Ajustes → Depuración → Simular API caída** está *planificado* (RD-30) y todavía no existe.
+**Herramientas para la demo.** Para demostrar PA-08 (servicio no disponible con la red activa) se usa la consola: `flutter run --dart-define=POKEAPI_ENDPOINT=https://graphql.pokeapi.co/__regidex_down__` deja la red activa y la API sin respuesta. Lo mismo hace el interruptor **Ajustes → Depuración → Simular API caída**, que solo aparece en debug y profile.
 
 ![Estados de conectividad](docs/diagrams/D07_estados_conectividad.png)
 
@@ -351,6 +351,19 @@ El estado del servicio se decide con un **health-check real contra PokéAPI**, n
 | Búsqueda por número | Además del nombre, acepta el número de la Pokédex Nacional. |
 | Filtro por grupo huevo | Combinable con tipo, generación y habilidad. |
 | Pokémon Card | Tarjeta compartible como imagen. |
+
+### Logros de la trivia
+
+Se guardan en la tabla `achievement` y se ven al terminar una partida, junto al top 10 local.
+
+| Logro | Cuándo se desbloquea |
+|---|---|
+| Primera partida | Al terminar una partida. |
+| Racha de 5 | Con 5 aciertos seguidos en una partida. |
+| Partida perfecta | Al acertar todas las preguntas de una partida. |
+| Experto Regi | Al haber acertado alguna vez a los 6 Regis (Regirock, Regice, Registeel, Regigigas, Regieleki y Regidrago), en una o varias partidas. |
+| Velocista | Con un tiempo medio por respuesta menor que 3 s en una partida. |
+| Maratón | Al terminar 10 partidas. |
 
 ![Temas Regi](docs/assets/MR02_temas_regi.png)
 

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:regi_dex/app/providers.dart';
 import 'package:regi_dex/core/error/failure.dart';
 import 'package:regi_dex/core/network/graphql_operation.dart';
+import 'package:regi_dex/features/settings/debug/api_outage.dart';
 
 /// Pruebas con un servidor local real: ejercitan el cliente HTTP que construye
 /// el provider.
@@ -63,6 +64,18 @@ void main() {
       container.read(pokeApiEndpointProvider).toString(),
       'https://graphql.pokeapi.co/v1beta2',
     );
+  });
+
+  test('Simular API caída apunta a la ruta inválida y al apagarlo vuelve', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final normal = container.read(pokeApiEndpointProvider);
+
+    container.read(apiOutageProvider.notifier).toggle();
+    expect(container.read(pokeApiEndpointProvider), Uri.parse(outageEndpoint));
+
+    container.read(apiOutageProvider.notifier).toggle();
+    expect(container.read(pokeApiEndpointProvider), normal);
   });
 
   test('sobrescribir el endpoint dirige las llamadas a la nueva URL', () async {
