@@ -15,6 +15,8 @@ import '../../../core/database/database_test_helpers.dart';
 import '../../../helpers/fake_image_cache.dart';
 import '../../../helpers/ui_test_helpers.dart';
 
+import 'package:regi_dex/l10n/l10n.dart';
+
 PokemonDetail _detail({
   Map<int, int> stats = const {},
   List<PokemonFormRef> forms = const [],
@@ -73,6 +75,9 @@ Future<void> _open(
         imageCacheManagerProvider.overrideWithValue(FakeImageCache()),
       ],
       child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('es'),
         theme: RegiThemes.build(RegiVariant.regirock, Brightness.light),
         home: const Scaffold(body: PokemonDetailPage(id: 1)),
       ),

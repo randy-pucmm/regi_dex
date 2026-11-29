@@ -10,9 +10,10 @@ import 'integrity_auto_sync.dart';
 import 'providers.dart';
 import 'router.dart';
 import 'sync_retry.dart';
+import '../l10n/l10n.dart';
 
 /// Raíz de la aplicación: `MaterialApp.router` con el router del provider y el
-/// tema Regi y el modo que el usuario eligió en Ajustes.
+/// tema Regi, el modo y el idioma que el usuario eligió en Ajustes.
 /// Mantiene vivos el monitor de conectividad, la sincronización automática
 /// del catálogo, la descarga de imágenes, la verificación de integridad y los
 /// reintentos de lo que falló mientras la app esté abierta.
@@ -33,6 +34,9 @@ class RegiDexApp extends ConsumerWidget {
       theme: RegiThemes.build(appearance.variant, Brightness.light),
       darkTheme: RegiThemes.build(appearance.variant, Brightness.dark),
       themeMode: appearance.mode,
+      locale: Locale(appearance.language),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       routerConfig: ref.watch(routerProvider),
     );
   }

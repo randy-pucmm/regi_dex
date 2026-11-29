@@ -22,6 +22,8 @@ import '../../../helpers/fake_image_cache.dart';
 import '../../../helpers/ui_test_helpers.dart';
 import '../fake_pokemon_repository.dart';
 
+import 'package:regi_dex/l10n/l10n.dart';
+
 const _options = FilterOptions(
   types: [
     FilterOption(id: 5, key: 'ground', label: 'Tierra'),
@@ -114,6 +116,9 @@ Future<_Repo> _open(
         imageCacheManagerProvider.overrideWithValue(FakeImageCache()),
       ],
       child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('es'),
         theme: RegiThemes.build(RegiVariant.regirock, Brightness.light),
         home: const Scaffold(body: CatalogPage()),
       ),

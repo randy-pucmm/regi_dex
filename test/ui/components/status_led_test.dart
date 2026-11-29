@@ -10,6 +10,8 @@ import 'package:regi_dex/ui/tokens/regi_palette.dart';
 
 import '../../helpers/ui_test_helpers.dart';
 
+import 'package:regi_dex/l10n/l10n.dart';
+
 const _label =
     'Estado de conexión: Servicio no disponible. '
     'Red activa, API sin respuesta · datos locales';
@@ -31,6 +33,9 @@ StatusDetails _details({VoidCallback? onSyncNow}) => StatusDetails(
 
 Widget _host(StatusDetails details, {double lensSize = 68}) {
   return MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    locale: const Locale('es'),
     theme: RegiThemes.build(RegiVariant.regirock, Brightness.dark),
     home: Scaffold(
       body: Align(

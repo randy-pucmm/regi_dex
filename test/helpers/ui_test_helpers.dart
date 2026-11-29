@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:regi_dex/ui/themes/regi_themes.dart';
 import 'package:regi_dex/ui/tokens/regi_palette.dart';
+import 'package:regi_dex/l10n/l10n.dart';
 
 // Un mismo ThemeData por brillo: si cada llamada creara uno nuevo, volver a
 // montar el widget animaría el cambio de tema.
@@ -15,6 +16,9 @@ Widget regiHost(
   Color? background,
 }) {
   return MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    locale: const Locale('es'),
     theme: _themes.putIfAbsent(
       brightness,
       () => RegiThemes.build(RegiVariant.regirock, brightness),
