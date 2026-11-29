@@ -7,6 +7,7 @@ import 'package:regi_dex/features/team_builder/domain/stat_points.dart';
 import 'package:regi_dex/features/team_builder/domain/team.dart';
 import 'package:regi_dex/features/team_builder/domain/team_format.dart';
 import 'package:regi_dex/features/team_builder/presentation/team_tile.dart';
+import 'package:regi_dex/ui/components/pokemon_image.dart';
 import 'package:regi_dex/ui/components/pokedex_shell.dart';
 
 import '../fake_champions_repository.dart';
@@ -108,6 +109,131 @@ void main() {
       }
       await disposeTeamBuilder(tester);
     });
+
+    testWidgets('siempre muestra las 6 casillas, aunque estén vacías', (
+      tester,
+    ) async {
+      final host = await pumpTeamBuilder(tester);
+      await _save(host, 'Vacío', members: const []);
+      await _save(
+        host,
+        'Con dos',
+        members: const [
+          TeamMember(showdownId: 'garchomp'),
+          TeamMember(showdownId: 'mimikyu'),
+        ],
+      );
+      await _save(
+        host,
+        'Lleno',
+        members: [
+          for (final id in ['garchomp', 'mimikyu', 'raichualola'])
+            TeamMember(showdownId: id),
+          for (final id in ['garchomp', 'mimikyu', 'raichualola'])
+            TeamMember(showdownId: id),
+        ],
+      );
+      await tester.pumpAndSettle();
+
+      for (final (name, filled) in [
+        ('Vacío', 0),
+        ('Con dos', 2),
+        ('Lleno', 6),
+      ]) {
+        final tile = find.ancestor(
+          of: find.text(name),
+          matching: find.byType(TeamTile),
+        );
+        expect(
+          find.descendant(of: tile, matching: find.byType(PokemonImage)),
+          findsNWidgets(filled),
+          reason: '$name: casillas con Pokémon',
+        );
+        expect(
+          find.descendant(of: tile, matching: find.byType(EmptyTeamSlot)),
+          findsNWidgets(6 - filled),
+          reason: '$name: casillas vacías',
+        );
+      }
+      await disposeTeamBuilder(tester);
+    });
+
+    testWidgets('todas las tarjetas miden lo mismo de alto y de ancho', (
+      tester,
+    ) async {
+      final host = await pumpTeamBuilder(tester);
+      await _save(host, 'A', members: const []);
+      await _save(
+        host,
+        'Un equipo con un nombre larguísimo que no cabe en una sola línea',
+        members: [
+          for (final id in ['garchomp', 'mimikyu', 'raichualola'])
+            TeamMember(showdownId: id),
+        ],
+      );
+      await _save(
+        host,
+        'Singles lleno',
+        format: TeamFormat.singles,
+        members: [
+          for (var i = 0; i < 6; i++) const TeamMember(showdownId: 'garchomp'),
+        ],
+      );
+      await tester.pumpAndSettle();
+
+      final sizes = {
+        for (final i in List.generate(3, (i) => i))
+          tester.getSize(find.byType(TeamTile).at(i)),
+      };
+      expect(sizes, hasLength(1), reason: '$sizes');
+      expect(sizes.single.width, 358);
+      await disposeTeamBuilder(tester);
+    });
+
+    testWidgets('con texto al 200 % siguen midiendo lo mismo entre sí', (
+      tester,
+    ) async {
+      final host = await pumpTeamBuilder(
+        tester,
+        size: const Size(320, 568),
+        textScale: 2,
+      );
+      await _save(host, 'A', members: const []);
+      await _save(
+        host,
+        'Un equipo con un nombre larguísimo que no cabe',
+        members: [
+          for (final id in ['garchomp', 'mimikyu']) TeamMember(showdownId: id),
+        ],
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(find.byType(TeamTile).at(0)),
+        tester.getSize(find.byType(TeamTile).at(1)),
+      );
+      await disposeTeamBuilder(tester);
+    });
+
+    testWidgets(
+      'es compacta: no pasa de 96 dp de alto a tamaño de texto normal',
+      (tester) async {
+        final host = await pumpTeamBuilder(tester);
+        await _save(
+          host,
+          'Uno',
+          members: const [TeamMember(showdownId: 'garchomp')],
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          tester.getSize(find.byType(TeamTile)).height,
+          lessThanOrEqualTo(96),
+        );
+        await disposeTeamBuilder(tester);
+      },
+    );
 
     testWidgets('el menú «⋮» queda dentro de la tarjeta', (tester) async {
       final host = await pumpTeamBuilder(tester);
