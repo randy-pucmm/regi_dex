@@ -7,6 +7,7 @@ import 'package:regi_dex/features/team_builder/domain/team.dart';
 import 'package:regi_dex/features/team_builder/domain/team_format.dart';
 import 'package:regi_dex/features/team_builder/presentation/team_builder_page.dart';
 import 'package:regi_dex/features/team_builder/presentation/team_draft.dart';
+import 'package:regi_dex/ui/components/cached_sprite.dart';
 import 'package:regi_dex/ui/components/hex_choice.dart';
 import 'package:regi_dex/ui/components/pokedex_shell.dart';
 
@@ -395,6 +396,25 @@ void main() {
 
     expect(find.text('Rocky'), findsOneWidget);
     expect(find.text('Garchomp · Life Orb'), findsOneWidget);
+    // El sprite del objeto sale en la tarjeta; sin objeto no hay sprite.
+    expect(
+      tester.widget<CachedSprite>(find.byType(CachedSprite)).url,
+      endsWith('/items/life-orb.png'),
+    );
+    await disposeTeamBuilder(tester);
+  });
+
+  testWidgets('un miembro sin objeto no muestra sprite de objeto', (
+    tester,
+  ) async {
+    final host = await pumpTeamBuilder(tester);
+    final id = await _save(
+      host,
+      _team('Sin objeto', members: const [TeamMember(showdownId: 'mimikyu')]),
+    );
+    await _openSaved(tester, host, id);
+
+    expect(find.byType(CachedSprite), findsNothing);
     await disposeTeamBuilder(tester);
   });
 

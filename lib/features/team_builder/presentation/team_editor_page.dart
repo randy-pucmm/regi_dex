@@ -7,6 +7,8 @@ import '../../../app/image_providers.dart';
 import '../../../app/providers.dart';
 import '../../../app/routes.dart';
 import '../../../app/shell_bar.dart';
+import '../../../core/images/static_sprites.dart';
+import '../../../ui/components/cached_sprite.dart';
 import '../../../ui/components/hex_choice.dart';
 import '../../../ui/components/hub_buttons.dart';
 import '../../../ui/components/pokemon_image.dart';
@@ -338,8 +340,8 @@ class _TeamEditorPageState extends ConsumerState<TeamEditorPage> {
   }
 }
 
-/// Tarjeta compacta de un miembro: imagen, nombre (apodo o especie), objeto y
-/// los problemas que tiene.
+/// Tarjeta compacta de un miembro: imagen, nombre (apodo o especie), objeto (con
+/// su sprite) y los problemas que tiene.
 class _MemberCard extends StatelessWidget {
   const _MemberCard({
     required this.member,
@@ -418,6 +420,13 @@ class _MemberCard extends StatelessWidget {
                           ],
                         ),
                       ),
+                      if (member.item.isNotEmpty)
+                        CachedSprite(
+                          url: itemSpriteUrl(member.item),
+                          size: 32,
+                          cacheManager: cacheManager,
+                          fallback: const Icon(Icons.circle_outlined, size: 16),
+                        ),
                     ],
                   ),
                 ),
