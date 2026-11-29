@@ -338,7 +338,7 @@ El estado del servicio se decide con un **health-check real contra PokéAPI**, n
 - **Sincronizar ahora.** Está en el detalle del LED, activo en línea o con el servicio caído. Vuelve a comprobar PokéAPI y luego sincroniza el catálogo; si ya hay una pasada en curso la reutiliza. Puede gastar hasta 7 llamadas del presupuesto.
 - **Reinicio sin red.** La hora sale de `sync_metadata`, que persiste, así que el indicador muestra «Sin conexión · Datos locales · última sync HH:mm» sin llamar a PokéAPI y los datos descargados siguen disponibles (PA-03, PA-04).
 
-**Herramientas para la demo.** Para demostrar PA-08 (servicio no disponible con la red activa) se usa la consola: `flutter run --dart-define=POKEAPI_ENDPOINT=https://graphql.pokeapi.co/__regidex_down__` deja la red activa y la API sin respuesta. El interruptor **Ajustes → Depuración → Simular API caída** está *planificado* (RD-30) y todavía no existe.
+**Herramientas para la demo.** Para demostrar PA-08 (servicio no disponible con la red activa) se usa la consola: `flutter run --dart-define=POKEAPI_ENDPOINT=https://graphql.pokeapi.co/__regidex_down__` deja la red activa y la API sin respuesta. Lo mismo hace el interruptor **Ajustes → Depuración → Simular API caída**, que solo aparece en debug y profile.
 
 ![Estados de conectividad](docs/diagrams/D07_estados_conectividad.png)
 
