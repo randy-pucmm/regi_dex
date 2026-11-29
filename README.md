@@ -20,10 +20,13 @@ Ambos trabajamos en todas las capas y revisamos el código del otro mediante pul
 | Sprint 0: documentación, diagramas y planificación | 23–26 oct 2026 | ✅ Completado |
 | Sprint 1: fundaciones (estructura, DI, Drift, cliente GraphQL, monitor de conectividad, kit UI) | 27 oct – 2 nov 2026 | ✅ Completado |
 | Sprint 2: catálogo offline (sync paginada, repositorio, lista observada, indicador de conexión) | 3–10 nov 2026 | ✅ Completado |
-| Entrega de **Avance** (≈40 %) | 11 nov 2026 | ⏳ Preparada; se demuestra en clase |
+| Entrega de **Avance** (≈40 %) | 11 nov 2026 | ✅ Completado |
+| Sprint 3: detalle y resiliencia (detalle, integridad, reintentos y simulador de caída) | 12–18 nov 2026 | ✅ Completado |
+| Sprint 4: gamificación y temas (trivia, seis temas, idioma, Pokémon Card y Team Builder) | 19–25 nov 2026 | ✅ Completado |
+| Sprint 5: calidad y entrega (accesibilidad, pruebas, rendimiento y documentación) | 26–30 nov 2026 | ⏳ En curso |
 | **Entrega final** y defensa | 30 nov 2026 | ⏳ Pendiente |
 
-Lo que todavía no está implementado se marca como *planificado* en cada sección.
+Las funciones que describe este README están implementadas.
 
 ## Avance del 11 de noviembre
 
@@ -118,13 +121,13 @@ flutter run
 | `http` | Transporte HTTP | Implementado | Cliente del enlace GraphQL: fija el timeout de conexión y permite simular el servidor en las pruebas. |
 | `connectivity_plus` | Eventos de red | Implementado | Disparador del health-check contra PokéAPI (ADR-007). |
 | `clock` · `fake_async` (dev) | Reloj | Implementado | Reloj inyectable y reloj falso para probar la histéresis y los reintentos sin esperas reales. |
-| `crypto` | Integridad | Implementado | SHA-1 del `content_hash` de cada Pokémon (ADR-006). La verificación contra PokéAPI llega en la entrega final. |
+| `crypto` | Integridad | Implementado | SHA-1 del `content_hash` de cada Pokémon (ADR-006). `IntegrityChecker` lo contrasta con PokéAPI (§9). |
 | `cached_network_image` + `flutter_cache_manager` | Imágenes | Implementado | Caché de disco LRU acotada; las imágenes no van a la BD (ADR-004). |
 | `go_router` | Navegación | Implementado | Rutas declarativas: pantalla de Inicio con los destinos del rediseño y una carcasa común. |
-| `freezed` + `json_serializable` | Modelos | Planificado | Hoy las entidades, los DTOs y los estados sellados están escritos a mano. |
+| `freezed` + `json_serializable` | Modelos | Descartado | Las entidades, los DTOs y los estados sellados están escritos a mano. |
 | `share_plus` | Compartir | Implementado | Pokémon Card como imagen y texto Showdown. |
 | `flutter_localizations` + `intl` | i18n | Implementado | Textos es/en en ARB (`lib/l10n`); el idioma se elige en Ajustes. Cubre toda la app, incluido el Team Builder (ADR-011). |
-| `fl_chart` | UI | Planificado | Gráfico de estadísticas. |
+| `fl_chart` | UI | Descartado | Las estadísticas se dibujan con barras propias del kit Regi. |
 
 ## 5. Arquitectura
 
@@ -163,10 +166,10 @@ lib/
 │   │   ├── domain/            # Pokemon, PokemonQuery, PokemonRepository y los casos de uso WatchPokemon y RefreshCatalog
 │   │   ├── data/              # CatalogSync, fuente remota, DTOs, mapeo a filas, content_hash y repositorio
 │   │   └── presentation/      # catalog_page, catalog_state (estados sellados) y pokemon_tile
-│   ├── settings/              # ventana de Ajustes: tema, modo e idioma
-│   └── favorites · trivia · team_builder   # favoritos, trivia y team_builder listos
+│   ├── settings/              # Ajustes: tema, modo, idioma, caché de imágenes y depuración
+│   └── favorites · trivia · team_builder · about   # favoritos, trivia, equipos y «Acerca de»
 ├── ui/                        # sistema de diseño Regi: tokens, temas, carcasa Pokédex, LED, chips y barras
-└── l10n/                      # app_es.arb · app_en.arb (planificado)
+└── l10n/                      # app_es.arb · app_en.arb y el código generado
 test/                          # espejo de lib/, más test/architecture con las reglas de capas
 drift_schemas/                 # volcados del esquema de Drift (v1 a v7)
 assets/fonts/                  # Chakra Petch y Figtree (licencia OFL)
@@ -420,7 +423,7 @@ El Team Builder tiene sus propias pruebas al 200 %.
 
 ## Decisiones de arquitectura (ADR)
 
-Aquí van completos los dos ADR que ya están implementados en el código del Avance. El texto de los once (contexto, decisión, alternativas y consecuencias) está en el [documento de arquitectura](docs/Arquitectura_RegiDex.pdf) (§11).
+Aquí van completos dos de los ADR, el 001 y el 005. El texto de los once (contexto, decisión, alternativas y consecuencias) está en el [documento de arquitectura](docs/Arquitectura_RegiDex.pdf) (§11).
 
 | ADR | Decisión | Responsable | Implementación |
 |---|---|---|---|
@@ -429,12 +432,12 @@ Aquí van completos los dos ADR que ya están implementados en el código del Av
 | ADR-003 | Cliente `graphql` sin caché normalizada y DTOs propios | Randy | Implementado |
 | ADR-004 | Imágenes fuera de la base de datos (caché LRU y favoritos fijados) | Rafael | Implementado |
 | [ADR-005](#adr-005--presupuesto-de-llamadas-a-pokéapi) | Presupuesto de llamadas a PokéAPI (≤ 90/h) | Randy | Implementado |
-| ADR-006 | Detección de alteraciones locales con hash de contenido | Randy | Parcial: el hash se calcula y se guarda; la verificación llega con RD-29 |
+| ADR-006 | Detección de alteraciones locales con hash de contenido | Randy | Implementado |
 | ADR-007 | Monitor de conectividad con health-check e histéresis | Randy | Implementado |
 | ADR-008 | Champions Battle Data como fuente secundaria | Randy | Implementado |
 | ADR-009 | Sistema de diseño Regi sobre Material 3 | Rafael | Implementado |
-| ADR-010 | Simulador de caída de API e inspector de BD | Rafael | Planificado (RD-30) |
-| ADR-011 | Internacionalización con ARB (es/en) | Rafael | Aplicado |
+| ADR-010 | Simulador de caída de API e inspector de BD | Rafael | Implementado |
+| ADR-011 | Internacionalización con ARB (es/en) | Rafael | Implementado |
 
 Cambios posteriores a la redacción de los ADR (el texto completo sigue en el documento de arquitectura):
 
