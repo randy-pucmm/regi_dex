@@ -62,54 +62,59 @@ class TeamTile extends StatelessWidget {
       onTap: onOpen,
       child: GestureDetector(
         onTap: onOpen,
-        child: DecoratedBox(
-          decoration: const ShapeDecoration(
-            color: RegiInk.shell,
-            shape: HexagonBorder(
-              pointAxis: Axis.horizontal,
-              depth: _depth,
-              side: BorderSide(color: RegiInk.onShellMuted, width: 1.5),
+        behavior: HitTestBehavior.opaque,
+        // Ocupa todo el ancho; el menú «⋮» queda dentro de la ficha.
+        child: SizedBox(
+          width: double.infinity,
+          child: DecoratedBox(
+            decoration: const ShapeDecoration(
+              color: RegiInk.shell,
+              shape: HexagonBorder(
+                pointAxis: Axis.horizontal,
+                depth: _depth,
+                side: BorderSide(color: RegiInk.onShellMuted, width: 1.5),
+              ),
             ),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              _depth + 4,
-              10,
-              _depth + _menuWidth,
-              10,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 6,
-              children: [
-                Text(
-                  name,
-                  style: text.titleMedium?.copyWith(
-                    color: RegiInk.onShell,
-                    fontWeight: FontWeight.w700,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                _depth + 4,
+                10,
+                _depth + _menuWidth,
+                10,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 6,
+                children: [
+                  Text(
+                    name,
+                    style: text.titleMedium?.copyWith(
+                      color: RegiInk.onShell,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                Text(
-                  summary,
-                  style: text.labelMedium?.copyWith(
-                    color: RegiInk.onShellMuted,
+                  Text(
+                    summary,
+                    style: text.labelMedium?.copyWith(
+                      color: RegiInk.onShellMuted,
+                    ),
                   ),
-                ),
-                if (team.members.isNotEmpty)
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final member in team.members)
-                        PokemonImage(
-                          url: pool[member.showdownId]?.spriteUrl,
-                          size: 40,
-                          cacheManager: cacheManager,
-                          label: pool[member.showdownId]?.name,
-                        ),
-                    ],
-                  ),
-              ],
+                  if (team.members.isNotEmpty)
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final member in team.members)
+                          PokemonImage(
+                            url: pool[member.showdownId]?.spriteUrl,
+                            size: 40,
+                            cacheManager: cacheManager,
+                            label: pool[member.showdownId]?.name,
+                          ),
+                      ],
+                    ),
+                ],
+              ),
             ),
           ),
         ),

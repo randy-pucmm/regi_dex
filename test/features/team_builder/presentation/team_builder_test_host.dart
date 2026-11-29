@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:regi_dex/app/image_providers.dart';
 import 'package:regi_dex/app/providers.dart';
 import 'package:regi_dex/app/routes.dart';
+import 'package:regi_dex/app/shell_bar.dart';
 import 'package:regi_dex/core/database/app_database.dart';
 import 'package:regi_dex/features/team_builder/domain/champions_info.dart';
 import 'package:regi_dex/features/team_builder/domain/champions_pokemon.dart';
@@ -12,6 +13,7 @@ import 'package:regi_dex/features/team_builder/domain/regulation.dart';
 import 'package:regi_dex/features/team_builder/presentation/member_editor_page.dart';
 import 'package:regi_dex/features/team_builder/presentation/team_builder_page.dart';
 import 'package:regi_dex/features/team_builder/presentation/team_editor_page.dart';
+import 'package:regi_dex/ui/components/pokedex_shell.dart';
 import 'package:regi_dex/ui/themes/regi_themes.dart';
 import 'package:regi_dex/ui/tokens/regi_palette.dart';
 
@@ -123,12 +125,12 @@ Future<TeamBuilderHost> pumpTeamBuilder(
     routes: [
       GoRoute(
         path: AppRoutes.teamBuilder,
-        builder: (context, state) => const Scaffold(body: TeamBuilderPage()),
+        builder: (context, state) => _frame(const TeamBuilderPage()),
         routes: [
           GoRoute(
             path: AppRoutes.teamEditorChild,
-            builder: (context, state) => Scaffold(
-              body: TeamEditorPage(
+            builder: (context, state) => _frame(
+              TeamEditorPage(
                 teamId: state.pathParameters['id']!,
                 format: state.uri.queryParameters['format'],
               ),
@@ -136,8 +138,8 @@ Future<TeamBuilderHost> pumpTeamBuilder(
             routes: [
               GoRoute(
                 path: AppRoutes.teamMemberChild,
-                builder: (context, state) => Scaffold(
-                  body: MemberEditorPage(
+                builder: (context, state) => _frame(
+                  MemberEditorPage(
                     teamId: state.pathParameters['id']!,
                     slot: int.parse(state.pathParameters['slot']!),
                     format: state.uri.queryParameters['format'],
@@ -188,4 +190,43 @@ final sharedTexts = <String>[];
 Future<void> disposeTeamBuilder(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox.shrink());
   await tester.pumpAndSettle();
+}
+
+/// La pantalla con la barra inferior de la carcasa, como en la app: las acciones
+/// que publica la pantalla salen a los lados de «Inicio».
+Widget _frame(Widget page) => Scaffold(
+  body: Column(
+    children: [
+      Expanded(child: page),
+      const _TestBottomBar(),
+    ],
+  ),
+);
+
+class _TestBottomBar extends ConsumerWidget {
+  const _TestBottomBar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bar = ref.watch(shellBarProvider);
+    Widget button(ShellBarAction action) => ShellBarButton(
+      icon: action.icon,
+      label: action.label,
+      onPressed: action.onPressed,
+    );
+    return ColoredBox(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: ShellBottomBar(
+        home: ShellHomeButton(
+          onPressed: () async {
+            final guard = bar.homeGuard;
+            if (guard != null && !await guard()) return;
+            if (context.mounted) context.go(AppRoutes.teamBuilder);
+          },
+        ),
+        left: [for (final action in bar.left) button(action)],
+        right: [for (final action in bar.right) button(action)],
+      ),
+    );
+  }
 }

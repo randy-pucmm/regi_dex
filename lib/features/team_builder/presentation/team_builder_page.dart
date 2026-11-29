@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,17 +7,20 @@ import 'package:go_router/go_router.dart';
 import '../../../app/image_providers.dart';
 import '../../../app/providers.dart';
 import '../../../app/routes.dart';
+import '../../../app/shell_bar.dart';
 import '../../../ui/components/hex_choice.dart';
-import '../../../ui/components/hub_buttons.dart';
 import '../../../ui/components/regi_dialog.dart';
 import '../../../ui/tokens/regi_colors.dart';
 import '../domain/team.dart';
 import '../domain/team_format.dart';
+import 'create_team_dialog.dart';
 import 'showdown_dialogs.dart';
 import 'team_tile.dart';
 
-/// Lista de equipos del usuario (RF-TB-01): crear en Singles o Dobles,
-/// importar texto de Showdown, y abrir, duplicar, exportar o borrar cada uno.
+/// Lista de equipos del usuario (RF-TB-01): filtros fijos arriba y, debajo, solo
+/// los equipos se desplazan. Crear (Singles o Dobles) e importar texto de
+/// Showdown son acciones de la barra inferior; cada equipo se abre, duplica,
+/// exporta o borra.
 class TeamBuilderPage extends ConsumerStatefulWidget {
   const TeamBuilderPage({super.key});
 
@@ -72,6 +77,19 @@ class _TeamBuilderPageState extends ConsumerState<TeamBuilderPage> {
     return confirmed ?? false;
   }
 
+  Future<void> _create() async {
+    final format = await showCreateTeamDialog(context);
+    if (format != null && mounted) {
+      unawaited(context.push(AppRoutes.newTeam(format.apiName)));
+    }
+  }
+
+  Future<void> _import() => showImportTeamDialog(
+    context,
+    defaultFormat: _filter ?? TeamFormat.doubles,
+    onOpen: (id) => context.push(AppRoutes.teamEditor(id)),
+  );
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -86,122 +104,107 @@ class _TeamBuilderPageState extends ConsumerState<TeamBuilderPage> {
     ];
     final hasData = pool.isNotEmpty;
     final failed = refresh.value != null;
+    final notice = !hasData && refresh.isLoading
+        ? 'Descargando los datos de Champions…'
+        : !hasData
+        ? (failed
+              ? 'No hay datos de Champions guardados y no se pudieron '
+                    'descargar. Conéctate para poder armar equipos.'
+              : 'Aún no hay datos de Champions.')
+        : failed
+        ? 'No se pudieron actualizar los datos de Champions; se usan los '
+              'guardados.'
+        : null;
 
-    void newTeam(TeamFormat format) =>
-        context.push(AppRoutes.newTeam(format.apiName));
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      children: [
-        Semantics(
-          header: true,
-          child: Text('Equipos', style: text.headlineSmall),
+    // Las acciones van en la barra inferior, a los lados de «Inicio».
+    return ShellBarScope(
+      left: [
+        ShellBarAction(
+          icon: Icons.add,
+          label: 'Crear',
+          onPressed: hasData ? _create : null,
         ),
-        const SizedBox(height: 12),
-        if (!hasData && refresh.isLoading)
-          Semantics(
-            liveRegion: true,
-            child: const Text('Descargando los datos de Champions…'),
-          )
-        else if (!hasData)
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              failed
-                  ? 'No hay datos de Champions guardados y no se pudieron '
-                        'descargar. Conéctate para poder armar equipos.'
-                  : 'Aún no hay datos de Champions.',
-            ),
-          )
-        else if (failed)
-          Semantics(
-            liveRegion: true,
-            child: const Text(
-              'No se pudieron actualizar los datos de Champions; se usan los '
-              'guardados.',
+      ],
+      right: [
+        ShellBarAction(
+          icon: Icons.download_outlined,
+          label: 'Importar',
+          onPressed: hasData ? _import : null,
+        ),
+      ],
+      child: Column(
+        children: [
+          // Fijo arriba: solo se desplazan los equipos.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  for (final (label, format) in [
+                    ('Todos', null),
+                    ('Singles', TeamFormat.singles),
+                    ('Dobles', TeamFormat.doubles),
+                  ])
+                    ChoiceChip(
+                      label: Text(label),
+                      selected: _filter == format,
+                      onSelected: (_) => setState(() => _filter = format),
+                    ),
+                ],
+              ),
             ),
           ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            SizedBox(
-              width: 170,
-              child: HexButton(
-                label: 'Nuevo Singles',
-                color: RegiHubColors.teams,
-                onPressed: hasData ? () => newTeam(TeamFormat.singles) : null,
-              ),
-            ),
-            SizedBox(
-              width: 170,
-              child: HexButton(
-                label: 'Nuevo Dobles',
-                color: RegiHubColors.teams,
-                onPressed: hasData ? () => newTeam(TeamFormat.doubles) : null,
-              ),
-            ),
-            SizedBox(
-              width: 170,
-              child: HexButton(
-                label: 'Importar',
-                color: RegiHubColors.teams,
-                onPressed: hasData
-                    ? () => showImportTeamDialog(
-                        context,
-                        defaultFormat: _filter ?? TeamFormat.doubles,
-                        onOpen: (id) => context.push(AppRoutes.teamEditor(id)),
-                      )
-                    : null,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final (label, format) in [
-              ('Todos', null),
-              ('Singles', TeamFormat.singles),
-              ('Dobles', TeamFormat.doubles),
-            ])
-              ChoiceChip(
-                label: Text(label),
-                selected: _filter == format,
-                onSelected: (_) => setState(() => _filter = format),
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        if (teams == null)
-          const SizedBox.shrink()
-        else if (shown.isEmpty)
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              teams.isEmpty
-                  ? 'Aún no tienes equipos. Crea uno con «Nuevo Singles» o '
-                        '«Nuevo Dobles», o importa uno de Showdown.'
-                  : 'No hay equipos de este formato.',
-              style: text.bodyMedium,
-            ),
-          )
-        else
-          for (final team in shown)
+          if (notice != null)
             Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: TeamTile(
-                team: team,
-                pool: byId,
-                cacheManager: ref.watch(imageCacheManagerProvider),
-                maxMembers: (regulation?.teamSize) ?? 6,
-                onOpen: () => context.push(AppRoutes.teamEditor(team.id!)),
-                onAction: (action) => _onAction(team, action),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              child: Semantics(
+                liveRegion: true,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(notice, style: text.bodySmall),
+                ),
               ),
             ),
-      ],
+          Expanded(
+            child: teams == null
+                ? const SizedBox.shrink()
+                : shown.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        teams.isEmpty
+                            ? 'Aún no tienes equipos. Toca «Crear» en la '
+                                  'barra inferior para armar uno, o '
+                                  '«Importar» para pegar uno de Showdown.'
+                            : 'No hay equipos de este formato.',
+                        style: text.bodyMedium,
+                      ),
+                    ),
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                    itemCount: shown.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    itemBuilder: (context, index) {
+                      final team = shown[index];
+                      return TeamTile(
+                        team: team,
+                        pool: byId,
+                        cacheManager: ref.watch(imageCacheManagerProvider),
+                        maxMembers: regulation?.teamSize ?? 6,
+                        onOpen: () =>
+                            context.push(AppRoutes.teamEditor(team.id!)),
+                        onAction: (action) => _onAction(team, action),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }
