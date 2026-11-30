@@ -12,6 +12,8 @@ import 'package:regi_dex/app/router.dart';
 import 'package:regi_dex/core/sync/sync_status.dart';
 import 'package:regi_dex/features/pokemon/domain/pokemon.dart';
 import 'package:regi_dex/features/settings/presentation/appearance_controller.dart';
+import 'package:regi_dex/ui/components/pokedex_shell.dart';
+import 'package:regi_dex/ui/components/regi_sheet.dart';
 import 'package:regi_dex/ui/components/status_led.dart';
 
 import '../core/connectivity/connectivity_fakes.dart';
@@ -105,13 +107,18 @@ void main() {
 
       router.go('/catalog');
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.byTooltip(es ? 'Filtros y orden' : 'Filters and sorting'),
-      );
-      await tester.pumpAndSettle();
-      await _check(tester, 'Filtros');
-      Navigator.of(tester.element(find.byType(Dialog))).pop();
-      await tester.pumpAndSettle();
+      await _check(tester, 'Catálogo con su barra');
+      for (final (button, sheet) in [
+        (es ? 'Buscar' : 'Search', 'Búsqueda'),
+        (es ? 'Filtros' : 'Filters', 'Filtros'),
+      ]) {
+        await tester.tap(find.widgetWithText(ShellBarButton, button));
+        await tester.pumpAndSettle();
+        await _check(tester, sheet);
+        await tester.tapAt(const Offset(180, 10));
+        await tester.pumpAndSettle();
+        expect(find.byType(RegiSheet), findsNothing, reason: sheet);
+      }
 
       router.go('/');
       await tester.pumpAndSettle();
