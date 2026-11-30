@@ -42,6 +42,15 @@ void main() {
     expect(health.lastFailure, isNull);
   });
 
+  test('reset() lo devuelve a desconocido', () {
+    health.reportFailure(const NetworkFailure());
+
+    health.reset();
+
+    expect(health.current, ApiHealth.unknown);
+    expect(health.lastFailure, isNull);
+  });
+
   test('se recupera con la siguiente llamada buena', () {
     health.reportFailure(const NetworkFailure());
     health.reportSuccess();

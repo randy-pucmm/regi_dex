@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:regi_dex/app/app.dart';
 import 'package:regi_dex/app/favorite_pins.dart';
+import 'package:regi_dex/app/champions_auto_sync.dart';
 import 'package:regi_dex/app/providers.dart';
 import 'package:regi_dex/app/static_image_auto_sync.dart';
 import 'package:regi_dex/app/image_providers.dart';
@@ -93,6 +94,7 @@ Future<void> _pumpApp(
         favoritePinsProvider.overrideWithValue(null),
         imageCacheManagerProvider.overrideWithValue(FakeImageCache()),
         staticImageAutoSyncProvider.overrideWithValue(null),
+        championsAutoSyncProvider.overrideWithValue(null),
         favoriteIdsProvider.overrideWith((ref) => Stream.value(const {})),
         syncMetadataStreamProvider.overrideWithValue(
           const Stream<List<SyncMetadataRow>>.empty(),

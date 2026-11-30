@@ -2,11 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:regi_dex/app/providers.dart';
 import 'package:regi_dex/app/shell_status.dart';
+import 'package:regi_dex/core/connectivity/champions_health.dart';
 import 'package:regi_dex/core/connectivity/service_status.dart';
 import 'package:regi_dex/core/error/failure.dart';
 import 'package:regi_dex/core/images/image_prefetcher.dart';
 import 'package:regi_dex/core/sync/sync_status.dart';
 import 'package:regi_dex/ui/components/indicator_glyph.dart';
+import 'package:regi_dex/ui/components/status_popover.dart';
 import 'package:regi_dex/ui/tokens/led_state.dart';
 import 'package:flutter/widgets.dart';
 import 'package:regi_dex/l10n/l10n.dart';
@@ -32,13 +34,22 @@ ShellStatus _status({
   ConnectivitySnapshot connectivity = _online,
   SyncStatus sync = SyncStatus.inactiva,
   DateTime? lastSync,
+  ApiHealth champions = ApiHealth.unknown,
+  Failure? championsFailure,
+  ImagePrefetchProgress images = ImagePrefetchProgress.idle,
 }) => buildShellStatus(
   l10n: _l10n,
   connectivity: connectivity,
   sync: sync,
   lastSyncAt: lastSync,
   now: _now,
+  champions: champions,
+  championsFailure: championsFailure,
+  images: images,
 );
+
+StatusRow _statusRow(ShellStatus status, String label) =>
+    status.rows.singleWhere((r) => r.label == label);
 
 IndicatorSpec _indicator(ShellStatus status, String label) =>
     status.indicators.singleWhere((i) => i.label == label);
@@ -246,6 +257,116 @@ void main() {
       ]) {
         expect(_status(sync: sync).led, LedState.online, reason: '$sync');
       }
+    });
+  });
+
+  group('dos APIs: PokéAPI y Champions', () {
+    test('las dos bien: verde, y Champions aparece en el desglose', () {
+      final status = _status(champions: ApiHealth.ok);
+
+      expect(status.led, LedState.online);
+      expect(_row(status, 'Champions'), 'Disponible');
+      expect(_statusRow(status, 'Champions').tone, LedState.online);
+      expect(_statusRow(status, 'PokéAPI').tone, LedState.online);
+    });
+
+    test('Champions sin consultar no cuenta como fallo', () {
+      final status = _status();
+
+      expect(status.led, LedState.online);
+      expect(_row(status, 'Champions'), 'Sin consultar');
+      expect(_statusRow(status, 'Champions').tone, isNull);
+    });
+
+    test('solo Champions falla: amarillo y rojo en su fila', () {
+      final status = _status(
+        champions: ApiHealth.down,
+        championsFailure: const TimeoutFailure(),
+        lastSync: _lastSync,
+      );
+
+      expect(status.led, LedState.partial);
+      expect(status.title, 'Servicio parcial');
+      expect(status.subtitle, 'PokéAPI en línea · Champions sin respuesta');
+      expect(status.canSyncNow, isTrue);
+      expect(_statusRow(status, 'PokéAPI').tone, LedState.online);
+      expect(_row(status, 'PokéAPI'), 'Disponible');
+      expect(_statusRow(status, 'Champions').tone, LedState.down);
+      expect(_indicator(status, 'API').tone, LedState.partial);
+      expect(_row(status, 'Datos'), 'Remotos · actualizado 09:15');
+    });
+
+    test('solo PokéAPI falla y Champions responde: amarillo', () {
+      final status = _status(connectivity: _down, champions: ApiHealth.ok);
+
+      expect(status.led, LedState.partial);
+      expect(status.subtitle, 'Champions en línea · PokéAPI sin respuesta');
+      expect(_statusRow(status, 'PokéAPI').tone, LedState.down);
+      expect(_statusRow(status, 'Champions').tone, LedState.online);
+      expect(status.canSyncNow, isTrue);
+    });
+
+    test('las dos caídas: rojo', () {
+      final status = _status(
+        connectivity: _down,
+        champions: ApiHealth.down,
+        championsFailure: const NetworkFailure(),
+      );
+
+      expect(status.led, LedState.down);
+      expect(_statusRow(status, 'PokéAPI').tone, LedState.down);
+      expect(_statusRow(status, 'Champions').tone, LedState.down);
+    });
+
+    test('PokéAPI caída y Champions sin consultar sigue en rojo', () {
+      expect(_status(connectivity: _down).led, LedState.down);
+    });
+
+    test('sin red manda el gris aunque Champions figure caído', () {
+      final status = _status(
+        connectivity: _offline,
+        champions: ApiHealth.down,
+        championsFailure: const NetworkFailure(),
+      );
+
+      expect(status.led, LedState.offline);
+      expect(_row(status, 'Champions'), 'Sin conexión');
+    });
+
+    test(
+      'mientras sincroniza manda «Sincronizando» y el desglose dice cuál falla',
+      () {
+        final status = _status(
+          sync: SyncStatus.sincronizando,
+          champions: ApiHealth.down,
+          championsFailure: const TimeoutFailure(),
+        );
+
+        expect(status.led, LedState.sync);
+        expect(status.title, 'Sincronizando');
+        expect(_statusRow(status, 'Champions').tone, LedState.down);
+      },
+    );
+  });
+
+  group('«Sincronizando» por descargas de imágenes', () {
+    test('con una descarga de imágenes en curso se ve «Sincronizando»', () {
+      final status = _status(
+        images: const ImagePrefetchProgress(done: 10, total: 100),
+      );
+
+      expect(status.led, LedState.sync);
+      expect(status.title, 'Sincronizando');
+      expect(_row(status, 'Imágenes'), '10 de 100');
+    });
+
+    test('sin servicio en línea no cambia el LED', () {
+      final status = _status(
+        connectivity: _offline,
+        images: const ImagePrefetchProgress(done: 1, total: 2),
+      );
+
+      expect(status.led, LedState.offline);
     });
   });
 

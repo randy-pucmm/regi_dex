@@ -81,7 +81,12 @@ final championsAutoSyncProvider = Provider<void>((ref) {
   ref.listen(serviceStatusProvider, (previous, next) {
     final wasOnline = previous?.value?.status == ServiceStatus.online;
     final isOnline = next.value?.status == ServiceStatus.online;
-    if (isOnline && !wasOnline) unawaited(evaluate(afterReconnect: true));
+    if (isOnline && !wasOnline) {
+      // Un fallo de antes de volver la red ya no cuenta: la pasada que sigue
+      // (o la próxima llamada) dirá cómo está Champions ahora.
+      ref.read(championsHealthProvider).reset();
+      unawaited(evaluate(afterReconnect: true));
+    }
   }, fireImmediately: true);
   ref.listen(backgroundAllowedProvider(BackgroundKind.pokemonData), (
     previous,

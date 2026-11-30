@@ -71,7 +71,7 @@ class RegiTheme extends ThemeExtension<RegiTheme> {
     LedState.online => ledOnline,
     LedState.offline => ledOffline,
     LedState.down => ledDown,
-    LedState.sync => ledSync,
+    LedState.sync || LedState.partial => ledSync,
   };
 
   @override

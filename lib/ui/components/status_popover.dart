@@ -11,10 +11,14 @@ import '../../l10n/l10n.dart';
 
 @immutable
 class StatusRow {
-  const StatusRow(this.label, this.value);
+  const StatusRow(this.label, this.value, {this.tone});
 
   final String label;
   final String value;
+
+  /// Estado de lo que describe la fila; colorea el valor (verde, rojo…). Sin
+  /// él va en el color normal del texto.
+  final LedState? tone;
 }
 
 @immutable
@@ -223,21 +227,15 @@ class _Panel extends StatelessWidget {
                 const SizedBox(height: 8),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 240),
-                      child: HexButton(
-                        label: context.l10n.syncNow,
-                        color: tone,
-                        onPressed: details.onSyncNow == null
-                            ? null
-                            : () {
-                                Navigator.of(context).pop();
-                                details.onSyncNow!();
-                              },
-                      ),
-                    ),
+                  child: HexButton(
+                    label: context.l10n.syncNow,
+                    color: tone,
+                    onPressed: details.onSyncNow == null
+                        ? null
+                        : () {
+                            Navigator.of(context).pop();
+                            details.onSyncNow!();
+                          },
                   ),
                 ),
               ],
@@ -282,7 +280,12 @@ class _Rows extends StatelessWidget {
                   excludeSemantics: true,
                   child: Text(
                     row.value,
-                    style: text.bodyMedium?.copyWith(color: RegiInk.onShell),
+                    style: text.bodyMedium?.copyWith(
+                      color: row.tone == null
+                          ? RegiInk.onShell
+                          : RegiTheme.of(context).ledColor(row.tone!),
+                      fontWeight: row.tone == null ? null : FontWeight.w600,
+                    ),
                   ),
                 ),
               ),

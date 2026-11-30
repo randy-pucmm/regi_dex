@@ -4,6 +4,9 @@ enum LedState {
   offline,
   down,
 
+  /// Una de las dos APIs (PokéAPI o Champions) falla y la otra responde bien.
+  partial,
+
   /// Sincronizando o verificando.
   sync,
 }

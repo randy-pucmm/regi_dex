@@ -49,6 +49,10 @@ class ChampionsHealth {
     }
   }
 
+  /// Vuelve a «desconocido»: un fallo anterior ya no se sabe si sigue vigente
+  /// (p. ej. al volver la conexión) hasta que haya otra llamada.
+  void reset() => _set(ApiHealth.unknown, null);
+
   /// Cierra el flujo de estados.
   void dispose() => unawaited(_controller.close());
 
