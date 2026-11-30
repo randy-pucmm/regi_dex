@@ -3,7 +3,7 @@
          sin esto, un APK de release no llega a la red. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="regi_dex"
+        android:label="RegiDex"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
