@@ -23,7 +23,7 @@ Ambos trabajamos en todas las capas y revisamos el código del otro mediante pul
 | Entrega de **Avance** (≈40 %) | 11 nov 2026 | ✅ Completado |
 | Sprint 3: detalle y resiliencia (detalle, integridad, reintentos y simulador de caída) | 12–18 nov 2026 | ✅ Completado |
 | Sprint 4: gamificación y temas (trivia, seis temas, idioma, Pokémon Card y Team Builder) | 19–25 nov 2026 | ✅ Completado |
-| Sprint 5: calidad y entrega (accesibilidad, pruebas, rendimiento y documentación) | 26–30 nov 2026 | ⏳ En curso |
+| Sprint 5: calidad y entrega (accesibilidad, pruebas, rendimiento y documentación) | 26–30 nov 2026 | ✅ Completado |
 | **Entrega final** y defensa | 30 nov 2026 | ⏳ Pendiente |
 
 Las funciones que describe este README están implementadas.
@@ -90,7 +90,13 @@ Todo funciona **con o sin conexión**: la interfaz siempre se construye desde la
 |:---:|:---:|:---:|:---:|
 | <img src="docs/assets/A05_favoritos.png" width="200" alt="Favoritos"> | <img src="docs/assets/A06_trivia_pregunta.png" width="200" alt="Pregunta de la trivia"> | <img src="docs/assets/A07_trivia_resultado.png" width="200" alt="Resultado, ranking y logros"> | <img src="docs/assets/A08_equipos.png" width="200" alt="Lista de equipos"> |
 
-<img src="docs/assets/A09_ajustes.png" width="200" alt="Ajustes: tema, modo e idioma">
+| Buscar | Combate | Movimientos | Información de un movimiento |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/assets/A15_catalogo_buscar.png" width="200" alt="Catálogo con la hoja de búsqueda"> | <img src="docs/assets/A16_detalle_combate.png" width="200" alt="Detalle: vista de combate"> | <img src="docs/assets/A17_detalle_movimientos.png" width="200" alt="Detalle: vista de movimientos"> | <img src="docs/assets/A18_movimiento_info.png" width="200" alt="Información de un movimiento con la prioridad"> |
+
+| Ajustes | Ajustes: caché de imágenes | Venusaur con su artwork |
+|:---:|:---:|:---:|
+| <img src="docs/assets/A09_ajustes.png" width="200" alt="Ajustes: tema, modo e idioma"> | <img src="docs/assets/A20_ajustes_datos.png" width="200" alt="Ajustes: los MB de la caché de imágenes bajo el botón que la borra"> | <img src="docs/assets/A19_detalle_venusaur.png" width="200" alt="Detalle de Venusaur con su artwork oficial"> |
 
 ## 2. Requisitos de ejecución
 
@@ -418,27 +424,59 @@ El Team Builder tiene sus propias pruebas al 200 %.
 
 ### Rendimiento (RNF-REN-05, PA-14)
 
-La evidencia se toma con **DevTools en modo profile**, que es el único que representa lo que se ve en producción (en debug los frames son mucho más lentos).
+La evidencia se tomó el 30 de noviembre de 2026 en un teléfono Android real (CPH2645, Android 15, pantalla a **90 Hz**) con `flutter run --profile`, el único modo que representa lo que se ve en producción (en debug los frames son mucho más lentos). El motor de render es Impeller.
 
-**Criterio de «sin jank».** En el gráfico de frames de DevTools → Performance no aparece ningún frame rojo (UI o raster por encima del presupuesto: 16,7 ms a 60 Hz u 8,3 ms a 120 Hz) ni saltos visibles, tanto al desplazar el catálogo como al navegar, **con la sincronización activa**.
+**Criterio de «sin jank».** Ningún frame de UI o de raster por encima del presupuesto del dispositivo (**11,1 ms a 90 Hz**; 16,7 ms a 60 Hz), tanto al desplazar el catálogo como al navegar, **con la sincronización activa**.
 
-**Qué hace trabajar a la app durante la sync.** Después del catálogo, `ImageSync` baja los ~1025 sprites (6 a la vez) y el LED sigue en «Sincronizando»; cada imagen emite un avance que vuelve a pintar la cabecera. Los lotes del catálogo se mapean en un isolate y se guardan en una transacción, y la lista se vuelve a emitir tras cada lote. Los ojos del LED y el anillo de las marcas se animan sin parar (se detienen con «reducir movimiento»).
+**Condiciones.** Antes de cada escenario se vació la caché de imágenes y se pulsó «Sincronizar ahora»: el LED pasa a ↻ y la app descarga el catálogo (7 llamadas) y los 1025 sprites, 6 a la vez. Cada imagen emite un avance que vuelve a pintar la cabecera y la lista se vuelve a emitir tras cada lote, así que es el momento más exigente de la app. Los ojos del LED se animan sin parar, por lo que la app produce 90 frames por segundo aun sin tocar nada (se detienen con «reducir movimiento»).
 
-**Cómo se mide.**
+**Resultados.**
+
+| Escenario | Frames | UI (prom / p99 / máx) | Raster (prom / p99 / máx) | Sobre 11,1 ms | Sobre 16,7 ms |
+|---|---:|---:|---:|---:|---:|
+| **A.** Desplazar el catálogo, 52 s (40 pasadas hacia abajo y 12 hacia arriba) | 4692 | 1,3 / 6,3 / 8,3 ms | 2,5 / 5,2 / 8,0 ms | **0** | **0** |
+| **B.** Inicio → Catálogo → detalle (Combate, Movimientos, Información) → Favoritos → Trivia → Equipos, 36 s | 3245 | 1,4 / 4,1 / 9,6 ms | 2,7 / 5,7 / 7,6 ms | **0** | **0** |
+| B antes de corregir Equipos (primera medición) | 3246 | 2,3 / 6,2 / 33,9 ms | 2,8 / 5,6 / 6,9 ms | 2 | 1 |
+
+Gráfico de frames de **DevTools → Performance** durante cada escenario (todas las barras quedan por debajo de la línea de 11 ms y no hay frames marcados como jank):
+
+![DevTools: desplazamiento del catálogo con la sincronización activa](docs/assets/P01_devtools_scroll_catalogo.png)
+![DevTools: navegación entre pantallas con la sincronización activa](docs/assets/P02_devtools_navegacion.png)
+
+El gráfico de DevTools solo muestra unas decenas de frames a la vez. Para ver el escenario completo, los mismos frames (los eventos `Flutter.Frame` del servicio de la VM, que es de donde los toma DevTools) se registraron con [`tools/perf`](tools/perf):
+
+![Frames del escenario A](docs/assets/P03_frames_scroll_catalogo.png)
+![Frames del escenario B](docs/assets/P04_frames_navegacion.png)
+
+**Hallazgo y corrección.** La primera medición del escenario B tuvo dos frames sobre el presupuesto: uno de 12,7 ms al cambiar de vista en el detalle y uno de **33,9 ms** al abrir Equipos ([gráfico](docs/assets/P05_frames_navegacion_antes.png)). Al abrir la lista de equipos, `ChampionsLocalSource.resolvePokeApiIds()` leía todas las filas de Pokémon y de movimientos aprendibles de Champions (decenas de miles) solo para saber cuáles faltaba relacionar con PokéAPI, que normalmente es ninguna. Ahora pide solo las pendientes (`pokemonWithoutPokeapiId` y `moveNamesWithoutPokeapiId`). En la medición posterior ningún frame supera el presupuesto y el promedio de UI bajó de 2,3 a 1,4 ms. La atribución es por la coincidencia con el paso del guion y porque el frame desapareció: no se perfiló el hilo de UI frame a frame.
+
+**Límites de la medición.**
+- Un solo teléfono y una sola red (Wi-Fi). En un equipo más modesto habrá menos holgura.
+- Las cifras de la tabla se tomaron **sin DevTools conectado**. En una pasada de prueba con DevTools abierto aparecieron cuatro frames de 30 a 44 ms exactamente cada 10 s, que no se repitieron en ninguna pasada sin él, así que se atribuyen al sondeo de DevTools y no a la app. Por eso los gráficos de DevTools son una confirmación visual y las cifras salen del registro de frames.
+- En el escenario A la sincronización de imágenes seguía en curso al terminar; en el B terminó hacia el final del recorrido.
+- Se midió con la animación del LED encendida, como la ve el usuario.
+
+**Cómo repetirlo.**
 
 ```powershell
 flutter devices
 flutter run --profile -d <id del teléfono>
 ```
 
-`flutter run` imprime la dirección de DevTools. Con la app abierta en el teléfono:
+`flutter run` imprime la dirección del servicio de la VM (`http://127.0.0.1:PUERTO/TOKEN=/`). Con la app abierta en el teléfono:
 
 1. Inicio → Ajustes → **Borrar caché de imágenes** (debajo del botón se ve cuántos MB hay en caché) → **Borrar** en la ventana de confirmación. Vuelve a la pantalla de Inicio.
-2. Toca el LED y elige **Sincronizar ahora**: el LED pasa a ↻ y arranca la pasada del catálogo y de las imágenes (unas 7 llamadas del presupuesto de PokéAPI; no repetirlo más de unas 8 veces por hora). Si «Simular API caída» está activo, desactívalo.
-3. En DevTools abre **Performance** y deja grabando el gráfico de frames mientras la sync está en curso.
-4. **Escenario A, desplazamiento.** Catálogo: desplazar la lista completa de arriba abajo con el dedo (varias pasadas rápidas).
-5. **Escenario B, navegación.** Inicio → Catálogo → abrir un Pokémon (animación Hero) → pasar por Combate, Movimientos e Información → volver → Favoritos → Trivia → Equipos, todo con el LED en ↻.
-6. Captura el gráfico de frames de cada escenario (y, si algún frame sale en rojo, el detalle de ese frame en «Frame analysis») y guárdalas en `docs/assets/` como `P01_scroll_catalogo.png`, `P02_navegacion_sync.png`, etc.
+2. Toca el LED y elige **Sincronizar ahora**: el LED pasa a ↻ (unas 7 llamadas del presupuesto de PokéAPI; no repetirlo más de unas 8 veces por hora). Si «Simular API caída» está activo, desactívalo.
+3. Arranca el registro, espera el aviso «listo» (descarta el historial que la VM reenvía al suscribirse) y haz el recorrido:
+
+```powershell
+node tools/perf/frame_stats.mjs ws://127.0.0.1:PUERTO/TOKEN=/ws escenario_a.json 52 90
+node tools/perf/frame_chart.mjs escenario_a.json escenario_a.png "Escenario A"
+```
+
+   - **A, desplazamiento.** Catálogo sin filtros ni búsqueda (la búsqueda se conserva al volver al catálogo): desplazar la lista de arriba abajo con el dedo, varias pasadas rápidas.
+   - **B, navegación.** Inicio → Catálogo → abrir un Pokémon (animación Hero) → Combate, Movimientos e Información → volver → Favoritos → Trivia → Equipos.
+4. Para el gráfico de DevTools, abre la dirección que imprime `flutter run` y entra en **Performance**.
 
 ## 13. Limitaciones conocidas
 
@@ -452,6 +490,7 @@ flutter run --profile -d <id del teléfono>
 - **Tema y orientación:** solo Claro y Oscuro (no hay «según el sistema») y la app solo funciona en vertical. Los acentos de cinco temas claros quedan entre 2.6:1 y 3.0:1 sobre la pantalla; se usan como énfasis y borde de foco, nunca para texto.
 - **No implementados:** filtro «Disponible en Champions» (RF-FIL-07), mapa de regiones (RF-COM-07), onboarding (RF-COM-08), análisis de cobertura de tipos del equipo (RF-TB-11) y *pull-to-refresh*.
 - **Datos:** `favorite.artwork_local_path` está declarada pero sin uso (las imágenes se fijan en una carpeta). La trivia necesita al menos 20 sprites en caché.
+- **Imágenes por género:** el artwork oficial no distingue género. En las especies con diferencias (Venusaur, por ejemplo) el macho y su variocolor usan el artwork de siempre y solo la hembra usa el render 3D de Pokémon HOME.
 
 ---
 
