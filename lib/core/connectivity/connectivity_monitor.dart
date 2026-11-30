@@ -16,7 +16,10 @@ import 'service_status.dart';
 /// consultas reales exitosas cuentan como health-check y el ping explícito se
 /// envía al cambiar la red, al reintentar tras una caída y tras 10 minutos sin
 /// tráfico. Un estado nuevo debe sostenerse [hysteresis] antes de mostrarse
-/// (IND-06); mientras se verifica se conserva el último estado estable.
+/// (IND-06); mientras se verifica se conserva el último estado estable. Si el
+/// presupuesto de llamadas bloquea una verificación con el servicio caído (tras
+/// un 429 queda en pausa), la repite al terminar la pausa en vez de esperar al
+/// ping de los 10 minutos.
 ///
 /// Uso: crear, llamar a [start] y observar [snapshots]; [dispose] al terminar.
 class ConnectivityMonitor {
@@ -39,6 +42,10 @@ class ConnectivityMonitor {
 
   /// Tiempo sin tráfico tras el cual se envía un ping.
   final Duration idleInterval;
+
+  /// Holgura sobre la espera que pide el presupuesto, para que al repetir la
+  /// verificación ya haya cupo.
+  static const _budgetMargin = Duration(seconds: 1);
 
   final NetworkSource _networkSource;
   final HealthChecker _healthChecker;
@@ -199,7 +206,12 @@ class ConnectivityMonitor {
   void _handleFailure(Failure failure) {
     _armIdleTimer();
     final status = _classify(failure);
-    if (status == null) return;
+    if (status == null) {
+      if (failure is BudgetExhaustedFailure && _isDown) {
+        _scheduleRetryAfterBudget(failure.retryAfter);
+      }
+      return;
+    }
     _lastFailure = failure;
     _lastCheckAt = clock.now();
     _propose(status);
@@ -278,6 +290,30 @@ class ConnectivityMonitor {
       _retryAttempt = attempt;
       unawaited(_runCheck());
     });
+  }
+
+  /// Verdadero si el servicio se muestra caído o está a punto de mostrarse así.
+  bool get _isDown =>
+      _stable == ServiceStatus.servicioNoDisponible ||
+      _pending == ServiceStatus.servicioNoDisponible;
+
+  /// Repite la verificación cuando el presupuesto vuelva a tener cupo: [wait]
+  /// más [_budgetMargin]. No cuenta como reintento del backoff, porque la
+  /// llamada nunca salió.
+  void _scheduleRetryAfterBudget(Duration wait) {
+    if (_disposed || !_network.hasInterface) return;
+    _cancelRetry();
+    final delay = wait + _budgetMargin;
+    _nextRetryAt = clock.now().add(delay);
+    _log(
+      '[Conectividad] presupuesto de llamadas en pausa; '
+      'verifica de nuevo en ${delay.inSeconds} s',
+    );
+    _retryTimer = Timer(delay, () {
+      _nextRetryAt = null;
+      unawaited(_runCheck());
+    });
+    _emit();
   }
 
   void _cancelRetry() {
