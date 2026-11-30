@@ -289,7 +289,9 @@ void main() {
     expect(_checkIn('REGIROCK'), findsOneWidget);
     expect(_checkIn('CLARO'), findsOneWidget);
     expect(_checkIn('ESPAÑOL'), findsOneWidget);
-    expect(find.byIcon(Icons.check), findsNWidgets(3));
+    // Y los tres interruptores de Datos encendidos por defecto (los datos
+    // móviles van apagados).
+    expect(find.byIcon(Icons.check), findsNWidgets(6));
     expect(find.text('OSCURO'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

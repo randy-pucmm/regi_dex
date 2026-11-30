@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:regi_dex/app/providers.dart';
 import 'package:regi_dex/core/database/app_database.dart';
-import 'package:regi_dex/core/database/preference_keys.dart';
 import 'package:regi_dex/core/sync/background_policy.dart';
 import 'package:regi_dex/features/settings/presentation/background_sync_controller.dart';
 
@@ -66,7 +65,7 @@ void main() {
   });
 
   test('un valor guardado inválido cae al valor por defecto', () async {
-    await db.preferenceDao.setValue(PreferenceKeys.backgroundSprites, 'quizá');
+    await db.preferenceDao.setValue(backgroundSpritesPreferenceKey, 'quizá');
     final c = container();
     c.read(backgroundSyncProvider);
     await pumpEventQueue();
