@@ -10,50 +10,11 @@ import 'package:regi_dex/core/sync/backoff_policy.dart';
 import 'package:regi_dex/core/sync/sync_coordinator.dart';
 import 'package:regi_dex/features/pokemon/data/catalog_local_source.dart';
 import 'package:regi_dex/features/pokemon/data/catalog_sync.dart';
-import 'package:regi_dex/features/pokemon/data/pokemon_remote_source.dart';
 
 import '../../features/pokemon/data/fake_pokemon_remote.dart';
+import '../../helpers/budgeted_remote.dart';
 import '../database/database_test_helpers.dart';
 import 'fake_time.dart';
-
-/// Remoto cuyas llamadas pasan por el presupuesto, como en la app.
-class _Budgeted implements PokemonRemoteSource {
-  _Budgeted(this._inner, this._budget);
-
-  final PokemonRemoteSource _inner;
-  final ApiBudget _budget;
-
-  @override
-  Future<Map<String, dynamic>> fetchReference() =>
-      _budget.guard('GetReferenceData', _inner.fetchReference);
-
-  @override
-  Future<Map<String, dynamic>> fetchPage({
-    required int offset,
-    required int limit,
-  }) => _budget.guard(
-    'GetPokemonPage',
-    () => _inner.fetchPage(offset: offset, limit: limit),
-  );
-
-  @override
-  Future<Map<String, dynamic>> fetchDetail(int id) =>
-      _budget.guard('GetPokemonDetail', () => _inner.fetchDetail(id));
-
-  @override
-  Future<Map<String, dynamic>> searchPokemon({
-    String? name,
-    int? number,
-    int limit = PokemonRemoteSource.searchLimit,
-  }) => _budget.guard(
-    'SearchPokemonRemote',
-    () => _inner.searchPokemon(name: name, number: number, limit: limit),
-  );
-
-  @override
-  Future<Map<String, dynamic>> fetchByIds(List<int> ids) =>
-      _budget.guard('GetPokemonsByIds', () => _inner.fetchByIds(ids));
-}
 
 /// Registro de llamadas que falla en la primera escritura.
 class _FlakyLog extends ApiCallLogDao {
@@ -325,7 +286,7 @@ void main() {
         addTearDown(coordinator.dispose);
         final remote = FakePokemonRemote(total: 1025);
         final sync = CatalogSync(
-          remote: _Budgeted(remote, budget),
+          remote: BudgetedRemote(remote, budget),
           local: CatalogLocalSource(db),
           coordinator: coordinator,
         );
