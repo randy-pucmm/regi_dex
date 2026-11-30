@@ -1,0 +1,212 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:regi_dex/app/champions_auto_sync.dart';
+import 'package:regi_dex/app/providers.dart';
+import 'package:regi_dex/core/connectivity/service_status.dart';
+import 'package:regi_dex/core/database/app_database.dart';
+import 'package:regi_dex/core/sync/sync_coordinator.dart';
+import 'package:regi_dex/features/settings/presentation/background_sync_controller.dart';
+import 'package:regi_dex/features/team_builder/data/champions_bulk_sync.dart';
+import 'package:regi_dex/features/team_builder/data/champions_remote_source.dart';
+
+import '../core/database/database_test_helpers.dart';
+import '../features/team_builder/data/champions_test_data.dart';
+
+SyncMetadataRow _row(String status) => SyncMetadataRow(
+  resourceKey: 'champions-bulk',
+  status: status,
+  attempts: 0,
+  cursorOffset: 0,
+);
+
+void main() {
+  group('shouldStartChampionsBulk', () {
+    test('arranca sin historial', () {
+      expect(
+        shouldStartChampionsBulk(
+          bulk: null,
+          running: false,
+          afterReconnect: false,
+        ),
+        isTrue,
+      );
+    });
+
+    test('no duplica una pasada en curso', () {
+      expect(
+        shouldStartChampionsBulk(
+          bulk: null,
+          running: true,
+          afterReconnect: true,
+        ),
+        isFalse,
+      );
+    });
+
+    test('tras un fallo lo reintenta el planificador, salvo al reconectar', () {
+      final failed = _row(SyncMetadataStatus.failed);
+
+      expect(
+        shouldStartChampionsBulk(
+          bulk: failed,
+          running: false,
+          afterReconnect: false,
+        ),
+        isFalse,
+      );
+      expect(
+        shouldStartChampionsBulk(
+          bulk: failed,
+          running: false,
+          afterReconnect: true,
+        ),
+        isTrue,
+      );
+    });
+  });
+
+  group('championsAutoSyncProvider', () {
+    late AppDatabase db;
+    late StreamController<ConnectivitySnapshot> connectivity;
+    late ProviderContainer container;
+    late List<String> paths;
+
+    setUp(() {
+      db = createTestDatabase();
+      connectivity = StreamController<ConnectivitySnapshot>();
+      paths = [];
+      final remote = ChampionsRemoteSource(
+        endpoint: Uri.parse('https://champions.test'),
+        client: MockClient((request) async {
+          paths.add(request.url.path);
+          if (request.url.path == '/api') {
+            return http.Response.bytes(
+              championsIndexBytes(
+                pokemon: [championsPokemonJson(showdownId: 'alpha')],
+              ),
+              200,
+            );
+          }
+          return http.Response.bytes(
+            utf8.encode(
+              jsonEncode({
+                'season': 'Current',
+                'rows': [
+                  {
+                    'category': 'move',
+                    'rank': 1,
+                    'name': 'Protect',
+                    'percentage_value': 50.0,
+                  },
+                ],
+              }),
+            ),
+            200,
+          );
+        }),
+        log: (_) {},
+      );
+      container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          serviceStatusProvider.overrideWith((ref) => connectivity.stream),
+          championsRemoteSourceProvider.overrideWithValue(remote),
+        ],
+      );
+      container.listen(serviceStatusProvider, (_, _) {});
+      container.listen(championsAutoSyncProvider, (_, _) {});
+    });
+    tearDown(() async {
+      container.dispose();
+      await connectivity.close();
+      await db.close();
+    });
+
+    Future<void> emit(
+      ServiceStatus status, {
+      NetworkKind kind = NetworkKind.wifi,
+    }) async {
+      connectivity.add(ConnectivitySnapshot(status: status, networkKind: kind));
+      await pumpEventQueue(times: 80);
+    }
+
+    // El índice se traduce en un isolate real y la pausa entre peticiones es
+    // real: espera a que la fila deje de estar «en curso».
+    Future<void> settled() async {
+      for (var i = 0; i < 200; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        final entry = await db.syncMetadataDao.getEntry(
+          ChampionsBulkSync.resourceKey,
+        );
+        if (entry != null && entry.status != SyncMetadataStatus.syncing) {
+          return;
+        }
+      }
+    }
+
+    test('con servicio baja el índice y el uso de los dos formatos', () async {
+      await emit(ServiceStatus.online);
+      await settled();
+
+      expect(paths.first, '/api');
+      expect(paths.skip(1).toSet(), {
+        '/api/battle/Singles/alpha',
+        '/api/battle/Doubles/alpha',
+      });
+      final entry = await db.syncMetadataDao.getEntry(
+        ChampionsBulkSync.resourceKey,
+      );
+      expect(entry?.status, SyncMetadataStatus.completed);
+    });
+
+    test('sin servicio espera y baja al volver', () async {
+      await emit(ServiceStatus.offline);
+      expect(paths, isEmpty);
+
+      await emit(ServiceStatus.online);
+      await settled();
+
+      expect(paths, isNotEmpty);
+    });
+
+    test('con el interruptor apagado no baja y al encenderlo sí', () async {
+      container.read(backgroundSyncProvider.notifier).setPokemonData(false);
+      await emit(ServiceStatus.online);
+      expect(paths, isEmpty);
+
+      container.read(backgroundSyncProvider.notifier).setPokemonData(true);
+      await pumpEventQueue(times: 80);
+      await settled();
+
+      expect(paths, isNotEmpty);
+    });
+
+    test('con datos móviles apagados espera al Wi-Fi', () async {
+      await emit(ServiceStatus.online, kind: NetworkKind.mobile);
+      expect(paths, isEmpty);
+
+      await emit(ServiceStatus.online);
+      await settled();
+
+      expect(paths, isNotEmpty);
+    });
+
+    test('con todo al día no vuelve a llamar al reconectar', () async {
+      await emit(ServiceStatus.online);
+      await settled();
+      final calls = paths.length;
+
+      await emit(ServiceStatus.offline);
+      await emit(ServiceStatus.online);
+      await pumpEventQueue(times: 80);
+
+      expect(paths, hasLength(calls));
+    });
+  });
+}

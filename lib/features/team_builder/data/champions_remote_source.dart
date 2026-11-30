@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../../../core/connectivity/champions_health.dart';
 import '../../../core/network/champions_config.dart';
 import '../../../core/network/failure_mapper.dart';
 import '../domain/team_format.dart';
@@ -11,7 +12,8 @@ import '../domain/team_format.dart';
 ///
 /// A diferencia de PokéAPI, el servicio no publica un límite de llamadas, así
 /// que no pasa por `ApiBudget`: la caché de 24 h es el control. Tampoco alimenta
-/// al `ConnectivityMonitor`, que mide solo PokéAPI. Los errores salen como
+/// al `ConnectivityMonitor`, que mide solo PokéAPI: su resultado va a
+/// `ChampionsHealth`, que usa el indicador global. Los errores salen como
 /// [Failure].
 class ChampionsRemoteSource {
   /// [endpoint] es la raíz del servicio y [client] el cliente HTTP (pruebas).
@@ -19,6 +21,7 @@ class ChampionsRemoteSource {
   ChampionsRemoteSource({
     required this._endpoint,
     required this._client,
+    this._health,
     void Function(String message)? log,
   }) : _log = log ?? debugPrint;
 
@@ -27,6 +30,9 @@ class ChampionsRemoteSource {
   final Uri _endpoint;
   final http.Client _client;
   final void Function(String message) _log;
+
+  /// Recibe el resultado de cada llamada para el indicador global; opcional.
+  final ChampionsHealth? _health;
 
   /// Raíz del servicio, para completar las rutas relativas de las imágenes.
   String get baseUrl => _endpoint.toString();
@@ -54,6 +60,7 @@ class ChampionsRemoteSource {
           _service,
         );
       }
+      _health?.reportSuccess();
       _log(
         '[Champions] GET /$path ok (${response.bodyBytes.length} B, '
         '${stopwatch.elapsedMilliseconds} ms)',
@@ -61,6 +68,7 @@ class ChampionsRemoteSource {
       return response.bodyBytes;
     } catch (error) {
       final failure = failureFromError(error);
+      _health?.reportFailure(failure);
       _log('[Champions] GET /$path falló: $failure');
       throw failure;
     }

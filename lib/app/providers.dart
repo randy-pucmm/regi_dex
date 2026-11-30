@@ -10,6 +10,7 @@ import '../core/connectivity/budgeted_health_checker.dart';
 import '../core/connectivity/connectivity_monitor.dart';
 import '../core/connectivity/health_checker.dart';
 import '../core/connectivity/network_source.dart';
+import '../core/connectivity/champions_health.dart';
 import '../core/connectivity/service_status.dart';
 import '../core/database/app_database.dart';
 import '../core/error/failure.dart';
@@ -209,6 +210,18 @@ final championsEndpointProvider = Provider<Uri>(
   ),
 );
 
+/// Salud de Champions según sus llamadas reales, para el indicador global.
+final championsHealthProvider = Provider<ChampionsHealth>((ref) {
+  final health = ChampionsHealth();
+  ref.onDispose(health.dispose);
+  return health;
+});
+
+/// Estado de Champions como flujo para el indicador global.
+final championsHealthStatusProvider = StreamProvider<ApiHealth>(
+  (ref) => ref.watch(championsHealthProvider).changes,
+);
+
 /// Llamadas REST a Champions Battle Data (sin presupuesto: caché de 24 h).
 final championsRemoteSourceProvider = Provider<ChampionsRemoteSource>((ref) {
   final client = IOClient(
@@ -218,6 +231,7 @@ final championsRemoteSourceProvider = Provider<ChampionsRemoteSource>((ref) {
   return ChampionsRemoteSource(
     endpoint: ref.watch(championsEndpointProvider),
     client: client,
+    health: ref.watch(championsHealthProvider),
   );
 });
 
@@ -254,6 +268,7 @@ final championsRepositoryProvider = Provider<ChampionsRepository>(
     local: ref.watch(championsLocalSourceProvider),
     sync: ref.watch(championsSyncProvider),
     usageSync: ref.watch(championsUsageSyncProvider),
+    activity: ref.watch(foregroundActivityProvider),
   ),
 );
 

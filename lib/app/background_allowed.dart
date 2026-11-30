@@ -21,3 +21,13 @@ final backgroundAllowedProvider = Provider.family<bool, BackgroundKind>((
   );
   return prefs.allows(kind, network);
 });
+
+/// Lo mismo que [backgroundAllowedProvider] pero calculado en el momento desde
+/// los interruptores y la red actual. Los servicios de fondo lo usan dentro de
+/// un `ref.listen` de la conectividad: ahí el provider derivado aún puede
+/// tener el valor anterior.
+bool backgroundAllowedNow(Ref ref, BackgroundKind kind) {
+  final network =
+      ref.read(serviceStatusProvider).value?.networkKind ?? NetworkKind.none;
+  return ref.read(backgroundSyncProvider).allows(kind, network);
+}

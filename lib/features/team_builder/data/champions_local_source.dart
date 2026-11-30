@@ -113,6 +113,19 @@ class ChampionsLocalSource {
           .watchUsage(showdownId, format.apiName)
           .map(suggestionsFromRows);
 
+  /// Ids de Showdown de los Pokémon del índice, por nombre.
+  Future<List<String>> poolShowdownIds() async {
+    final rows = await _db.championsDao.getPokemon();
+    rows.sort((a, b) => a.name.compareTo(b.name));
+    return [for (final row in rows) row.showdownId];
+  }
+
+  /// Ids de Showdown de los miembros de los equipos guardados, sin repetir.
+  Future<List<String>> savedTeamShowdownIds() async {
+    final members = await _db.teamDao.getMembers();
+    return {for (final member in members) member.showdownId}.toList();
+  }
+
   /// Última vez que se descargó con éxito el uso de [key] (la clave de
   /// `sync_metadata` del Pokémon y formato), o null si nunca.
   Future<DateTime?> readUsageSyncedAt(String key) async =>

@@ -200,6 +200,11 @@ void main() {
       await completeCatalog();
       await emit(ServiceStatus.online, kind: NetworkKind.mobile);
       expect(remote.detailBatches, isEmpty);
+      // Ni siquiera abre una pasada vacía.
+      expect(
+        await db.syncMetadataDao.getEntry(DetailBulkSync.resourceKey),
+        isNull,
+      );
 
       await emit(ServiceStatus.online, kind: NetworkKind.wifi);
       await settled();

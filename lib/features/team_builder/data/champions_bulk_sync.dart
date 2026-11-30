@@ -1,0 +1,153 @@
+import 'dart:collection';
+
+import 'package:clock/clock.dart';
+
+import '../../../core/error/failure.dart';
+import '../../../core/network/champions_config.dart';
+import '../../../core/sync/foreground_activity.dart';
+import '../../../core/sync/sync_coordinator.dart';
+import '../domain/team_format.dart';
+import 'champions_local_source.dart';
+import 'champions_sync.dart';
+import 'champions_usage_sync.dart';
+
+/// Resultado de [ChampionsBulkSync.run].
+class ChampionsBulkResult {
+  const ChampionsBulkResult({
+    required this.downloaded,
+    required this.pending,
+    this.waitFor,
+  });
+
+  /// Peticiones de uso que se guardaron en esta pasada.
+  final int downloaded;
+
+  /// Combinaciones de Pokémon y formato que siguen faltando o vencidas.
+  final int pending;
+
+  /// Si la pasada paró por el tope por hora, cuánto falta para seguir.
+  final Duration? waitFor;
+}
+
+/// Descarga masiva de Champions en segundo plano.
+///
+/// Uso: `bulk.run()`. Actualiza el índice (24 h) y después baja el uso de cada
+/// Pokémon en cada formato, una petición cada [pace] y como mucho
+/// [perHour] por hora: primero los miembros de los equipos guardados y luego el
+/// resto. Solo pide lo que falta o tiene más de [maxAge], así que lo que ya
+/// está en local no se repite. Cede el paso a lo que el usuario abre
+/// (`ForegroundActivity`). Un 404 de un Pokémon sin datos se salta; cualquier
+/// otro fallo corta la pasada y se propaga al coordinador (`sync_metadata`).
+class ChampionsBulkSync {
+  ChampionsBulkSync({
+    required this._sync,
+    required this._usageSync,
+    required this._local,
+    required this._coordinator,
+    required this._activity,
+    bool Function()? canContinue,
+    this.perHour = championsBackgroundPerHour,
+    this.pace = championsBackgroundPace,
+    this.maxAge = championsUsageBackgroundMaxAge,
+    Future<void> Function(Duration)? delay,
+  }) : _canContinue = canContinue ?? (() => true),
+       _delay = delay ?? Future<void>.delayed;
+
+  /// Clave de `sync_metadata` de la descarga masiva.
+  static const resourceKey = 'champions-bulk';
+
+  final ChampionsSync _sync;
+  final ChampionsUsageSync _usageSync;
+  final ChampionsLocalSource _local;
+  final SyncCoordinator _coordinator;
+  final ForegroundActivity _activity;
+  final bool Function() _canContinue;
+  final Future<void> Function(Duration) _delay;
+
+  /// Peticiones máximas por hora.
+  final int perHour;
+
+  /// Pausa entre peticiones.
+  final Duration pace;
+
+  /// Edad a partir de la cual un uso guardado se vuelve a pedir.
+  final Duration maxAge;
+
+  // Instantes de las peticiones de la última hora; se pierde al cerrar la app.
+  final _stamps = Queue<DateTime>();
+
+  /// Cuántas combinaciones de Pokémon y formato faltan o están vencidas.
+  Future<int> pendingCount() async => (await _pendingUsage()).length;
+
+  /// Ejecuta una pasada: índice y luego el uso pendiente hasta terminar, llegar
+  /// al tope por hora o que `canContinue` diga que no.
+  Future<ChampionsBulkResult> run() =>
+      _coordinator.run<ChampionsBulkResult>(resourceKey, _execute);
+
+  Future<ChampionsBulkResult> _execute() async {
+    await _activity.idle();
+    await _sync.sync();
+
+    final tasks = await _pendingUsage();
+    var downloaded = 0;
+    var skipped = 0;
+    Duration? waitFor;
+
+    for (final (id, format) in tasks) {
+      if (!_canContinue()) break;
+      await _activity.idle();
+      waitFor = _waitForSlot();
+      if (waitFor != null) break;
+
+      try {
+        _stamps.add(clock.now());
+        await _usageSync.sync(id, format, force: true);
+        downloaded++;
+      } on ServiceUnavailableFailure catch (failure) {
+        if (failure.statusCode != 404) rethrow;
+        skipped++;
+      }
+      await _delay(pace);
+    }
+
+    return ChampionsBulkResult(
+      downloaded: downloaded,
+      pending: tasks.length - downloaded - skipped,
+      waitFor: waitFor,
+    );
+  }
+
+  // Cuánto esperar para la siguiente petición según el tope por hora, o null
+  // si ya se puede.
+  Duration? _waitForSlot() {
+    final now = clock.now();
+    final window = now.subtract(const Duration(hours: 1));
+    while (_stamps.isNotEmpty && _stamps.first.isBefore(window)) {
+      _stamps.removeFirst();
+    }
+    if (_stamps.length < perHour) return null;
+    return _stamps.first.add(const Duration(hours: 1)).difference(now);
+  }
+
+  Future<List<(String, TeamFormat)>> _pendingUsage() async {
+    final pool = await _local.poolShowdownIds();
+    final saved = (await _local.savedTeamShowdownIds()).toSet();
+    final ordered = [
+      ...pool.where(saved.contains),
+      ...pool.where((id) => !saved.contains(id)),
+    ];
+    final cutoff = clock.now().subtract(maxAge);
+    final pending = <(String, TeamFormat)>[];
+    for (final id in ordered) {
+      for (final format in TeamFormat.values) {
+        final syncedAt = await _local.readUsageSyncedAt(
+          ChampionsUsageSync.resourceKey(id, format),
+        );
+        if (syncedAt == null || syncedAt.isBefore(cutoff)) {
+          pending.add((id, format));
+        }
+      }
+    }
+    return pending;
+  }
+}

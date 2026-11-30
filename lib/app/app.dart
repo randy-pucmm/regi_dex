@@ -6,6 +6,7 @@ import '../ui/themes/regi_themes.dart';
 import 'catalog_auto_sync.dart';
 import 'favorite_pins.dart';
 import 'artwork_auto_sync.dart';
+import 'champions_auto_sync.dart';
 import 'detail_bulk_auto_sync.dart';
 import 'image_auto_sync.dart';
 import 'integrity_auto_sync.dart';
@@ -32,6 +33,7 @@ class RegiDexApp extends ConsumerWidget {
     ref.watch(imageAutoSyncProvider);
     ref.watch(artworkAutoSyncProvider);
     ref.watch(detailBulkAutoSyncProvider);
+    ref.watch(championsAutoSyncProvider);
     ref.watch(staticImageAutoSyncProvider);
     ref.watch(integrityAutoSyncProvider);
     ref.watch(syncRetryProvider);

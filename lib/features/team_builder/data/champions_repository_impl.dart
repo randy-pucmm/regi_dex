@@ -1,3 +1,4 @@
+import '../../../core/sync/foreground_activity.dart';
 import '../domain/champions_info.dart';
 import '../domain/champions_pokemon.dart';
 import '../domain/champions_repository.dart';
@@ -13,11 +14,21 @@ class ChampionsRepositoryImpl implements ChampionsRepository {
     required this._local,
     required this._sync,
     required this._usageSync,
+    this._activity,
   });
 
   final ChampionsLocalSource _local;
   final ChampionsSync _sync;
   final ChampionsUsageSync _usageSync;
+
+  /// Cuenta lo que se pide desde pantalla como primer plano para que la
+  /// descarga masiva de fondo le ceda el paso; opcional.
+  final ForegroundActivity? _activity;
+
+  Future<T> _foreground<T>(Future<T> Function() action) {
+    final activity = _activity;
+    return activity == null ? action() : activity.track(action);
+  }
 
   @override
   Stream<List<ChampionsPokemon>> watchPool() async* {
@@ -35,7 +46,7 @@ class ChampionsRepositoryImpl implements ChampionsRepository {
 
   @override
   Future<void> refresh({bool force = false}) async {
-    await _sync.sync(force: force);
+    await _foreground(() => _sync.sync(force: force));
   }
 
   @override
@@ -48,6 +59,6 @@ class ChampionsRepositoryImpl implements ChampionsRepository {
     TeamFormat format, {
     bool force = false,
   }) async {
-    await _usageSync.sync(showdownId, format, force: force);
+    await _foreground(() => _usageSync.sync(showdownId, format, force: force));
   }
 }

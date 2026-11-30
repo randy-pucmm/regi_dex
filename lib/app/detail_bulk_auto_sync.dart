@@ -21,7 +21,7 @@ final detailBulkSyncProvider = Provider<DetailBulkSync>(
     coordinator: ref.watch(syncCoordinatorProvider),
     canContinue: () =>
         ref.read(serviceStatusProvider).value?.status == ServiceStatus.online &&
-        ref.read(backgroundAllowedProvider(BackgroundKind.pokemonData)),
+        backgroundAllowedNow(ref, BackgroundKind.pokemonData),
   ),
 );
 
@@ -68,9 +68,7 @@ final detailBulkAutoSyncProvider = Provider<void>((ref) {
   void evaluate({bool afterReconnect = false}) {
     final online =
         ref.read(serviceStatusProvider).value?.status == ServiceStatus.online;
-    final allowed = ref.read(
-      backgroundAllowedProvider(BackgroundKind.pokemonData),
-    );
+    final allowed = backgroundAllowedNow(ref, BackgroundKind.pokemonData);
     if (!online || !allowed) return;
     final start = shouldStartDetailBulk(
       bulk: entry(DetailBulkSync.resourceKey),

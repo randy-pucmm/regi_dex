@@ -43,8 +43,7 @@ final imageAutoSyncProvider = Provider<void>((ref) {
   void evaluate({bool afterReconnect = false}) {
     final online =
         ref.read(serviceStatusProvider).value?.status == ServiceStatus.online;
-    if (!online ||
-        !ref.read(backgroundAllowedProvider(BackgroundKind.sprites))) {
+    if (!online || !backgroundAllowedNow(ref, BackgroundKind.sprites)) {
       return;
     }
     final start = shouldStartImageSync(
