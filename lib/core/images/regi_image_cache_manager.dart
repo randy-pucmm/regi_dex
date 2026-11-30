@@ -6,8 +6,8 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'image_cache_policy.dart';
 import 'pinned_images.dart';
 
-/// Caché de imágenes en disco: LRU de 1500 archivos (lo hace la librería) y
-/// 150 MB (lo hace [trimToSize], porque la librería solo cuenta archivos).
+/// Caché de imágenes en disco: LRU de 2500 archivos (lo hace la librería) y
+/// 300 MB (lo hace [trimToSize], porque la librería solo cuenta archivos).
 ///
 /// Tras descargar algo nuevo recorta una vez pasado [trimDelay], para que una
 /// ráfaga de imágenes de una lista provoque un solo recorte.

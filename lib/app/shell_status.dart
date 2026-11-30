@@ -62,11 +62,23 @@ final shellStatusProvider = Provider<ShellStatus>((ref) {
     sync: ref.watch(syncStatusProvider).value ?? SyncStatus.inactiva,
     lastSyncAt: ref.watch(lastSyncAtProvider).value,
     now: clock.now(),
-    images:
-        ref.watch(imageProgressProvider).value ?? ImagePrefetchProgress.idle,
+    images: _runningProgress(
+      ref.watch(imageProgressProvider).value,
+      ref.watch(artworkProgressProvider).value,
+    ),
     l10n: ref.watch(l10nProvider),
   );
 });
+
+/// El avance de la descarga que esté en curso (sprites o artworks).
+ImagePrefetchProgress _runningProgress(
+  ImagePrefetchProgress? sprites,
+  ImagePrefetchProgress? artworks,
+) {
+  if (sprites != null && sprites.isRunning) return sprites;
+  if (artworks != null && artworks.isRunning) return artworks;
+  return ImagePrefetchProgress.idle;
+}
 
 /// Un indicador de la cabecera; sin [tone] va en el color neutro de la carcasa.
 @immutable

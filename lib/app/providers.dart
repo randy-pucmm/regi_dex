@@ -23,6 +23,7 @@ import '../core/sync/foreground_activity.dart';
 import '../core/sync/sync_coordinator.dart';
 import '../core/sync/sync_status.dart';
 import '../features/pokemon/data/catalog_local_source.dart';
+import '../features/pokemon/data/artwork_sync.dart';
 import '../features/pokemon/data/catalog_sync.dart';
 import '../features/pokemon/data/detail_sync.dart';
 import '../features/pokemon/data/image_sync.dart';
@@ -271,6 +272,34 @@ final imagePrefetcherProvider = Provider<ImagePrefetcher>((ref) {
 /// Avance de la descarga de imágenes en segundo plano.
 final imageProgressProvider = StreamProvider<ImagePrefetchProgress>(
   (ref) => ref.watch(imagePrefetcherProvider).progress,
+);
+
+/// Descarga de artworks a la caché de disco: aparte de los sprites y con menos
+/// descargas a la vez (son más pesados y no deben quitarle ancho de banda a lo
+/// que el usuario está viendo).
+final artworkPrefetcherProvider = Provider<ImagePrefetcher>((ref) {
+  final prefetcher = ImagePrefetcher(
+    isCached: (url) async =>
+        await ref.read(imageCacheManagerProvider).getFileFromCache(url) != null,
+    download: (url) => ref.read(imageCacheManagerProvider).getSingleFile(url),
+    concurrency: 3,
+  );
+  ref.onDispose(prefetcher.dispose);
+  return prefetcher;
+});
+
+/// Avance de la descarga de artworks en segundo plano.
+final artworkProgressProvider = StreamProvider<ImagePrefetchProgress>(
+  (ref) => ref.watch(artworkPrefetcherProvider).progress,
+);
+
+/// Descarga en segundo plano de los artworks del catálogo.
+final artworkSyncProvider = Provider<ArtworkSync>(
+  (ref) => ArtworkSync(
+    catalog: ref.watch(appDatabaseProvider).catalogDao,
+    prefetcher: ref.watch(artworkPrefetcherProvider),
+    coordinator: ref.watch(syncCoordinatorProvider),
+  ),
 );
 
 /// Descarga en segundo plano de los sprites del catálogo (no gasta el

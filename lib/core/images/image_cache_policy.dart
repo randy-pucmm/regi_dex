@@ -1,7 +1,8 @@
-/// Límites de la caché de imágenes (ADR-004).
+/// Límites de la caché de imágenes (ADR-004). Caben los ~1025 sprites, los
+/// ~1025 artworks de la descarga en segundo plano y los objetos y Regis fijos.
 abstract final class ImageCacheLimits {
-  static const maxBytes = 150 * 1024 * 1024;
-  static const maxFiles = 1500;
+  static const maxBytes = 300 * 1024 * 1024;
+  static const maxFiles = 2500;
 }
 
 /// Un archivo de la caché, lo mínimo que necesita la política de expulsión.

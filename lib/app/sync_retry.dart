@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/connectivity/service_status.dart';
 import '../core/sync/sync_retry_scheduler.dart';
+import '../features/pokemon/data/artwork_sync.dart';
 import '../features/pokemon/data/catalog_sync.dart';
 import '../features/pokemon/data/detail_bulk_sync.dart';
 import '../features/pokemon/data/detail_sync.dart';
@@ -18,6 +19,7 @@ bool isRetryable(String resourceKey) =>
     resourceKey == ImageSync.resourceKey ||
     resourceKey == StaticImageSync.resourceKey ||
     resourceKey == DetailBulkSync.resourceKey ||
+    resourceKey == ArtworkSync.resourceKey ||
     resourceKey.startsWith(DetailSync.keyPrefix);
 
 /// Reintenta solas las sincronizaciones fallidas, con el backoff y el
@@ -49,6 +51,8 @@ Future<void> _retry(Ref ref, String key) async {
     await ref.read(imageSyncProvider).run();
   } else if (key == StaticImageSync.resourceKey) {
     await ref.read(staticImageSyncProvider).run();
+  } else if (key == ArtworkSync.resourceKey) {
+    await ref.read(artworkSyncProvider).run();
   } else if (key == DetailBulkSync.resourceKey) {
     await ref.read(detailBulkSyncProvider).run();
   } else if (key.startsWith(DetailSync.keyPrefix)) {

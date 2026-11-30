@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/connectivity/service_status.dart';
 import '../core/database/app_database.dart';
+import '../core/sync/background_policy.dart';
 import '../core/sync/sync_coordinator.dart';
 import '../features/pokemon/data/catalog_sync.dart';
 import '../features/pokemon/data/image_sync.dart';
+import 'background_allowed.dart';
 import 'providers.dart';
 
 /// Indica si hay que lanzar ahora la descarga de imágenes. [images] y [catalog]
@@ -41,7 +43,10 @@ final imageAutoSyncProvider = Provider<void>((ref) {
   void evaluate({bool afterReconnect = false}) {
     final online =
         ref.read(serviceStatusProvider).value?.status == ServiceStatus.online;
-    if (!online) return;
+    if (!online ||
+        !ref.read(backgroundAllowedProvider(BackgroundKind.sprites))) {
+      return;
+    }
     final start = shouldStartImageSync(
       images: entry(ImageSync.resourceKey),
       catalog: entry(CatalogSync.resourceKey),
@@ -63,6 +68,12 @@ final imageAutoSyncProvider = Provider<void>((ref) {
     final wasOnline = previous?.value?.status == ServiceStatus.online;
     final isOnline = next.value?.status == ServiceStatus.online;
     if (isOnline && !wasOnline) evaluate(afterReconnect: true);
+  });
+  ref.listen(backgroundAllowedProvider(BackgroundKind.sprites), (
+    previous,
+    next,
+  ) {
+    if (next && previous != true) evaluate();
   });
 });
 
