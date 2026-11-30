@@ -499,7 +499,7 @@ node tools/perf/frame_chart.mjs escenario_a.json escenario_a.png "Escenario A"
 - **Tema y orientación:** solo Claro y Oscuro (no hay «según el sistema») y la app solo funciona en vertical. Los acentos de cinco temas claros quedan entre 2.6:1 y 3.0:1 sobre la pantalla; se usan como énfasis y borde de foco, nunca para texto.
 - **No implementados:** filtro «Disponible en Champions» (RF-FIL-07), mapa de regiones (RF-COM-07), onboarding (RF-COM-08), análisis de cobertura de tipos del equipo (RF-TB-11) y *pull-to-refresh*.
 - **Datos:** `favorite.artwork_local_path` está declarada pero sin uso (las imágenes se fijan en una carpeta). La trivia necesita al menos 20 sprites en caché.
-- **Imágenes por género:** el artwork oficial no distingue género. En las especies con diferencias (Venusaur, por ejemplo) el macho y su variocolor usan el artwork de siempre y solo la hembra usa el render 3D de Pokémon HOME.
+- **Imágenes por género:** el artwork oficial no distingue género. En las especies con diferencias (Venusaur, por ejemplo) el macho y su variocolor usan el artwork de siempre y solo la hembra usa el render 3D de Pokémon HOME, que se recorta y se centra como el artwork para que no salte al cambiar de género.
 
 ---
 

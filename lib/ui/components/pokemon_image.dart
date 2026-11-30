@@ -8,6 +8,7 @@ import '../themes/regi_theme.dart';
 import '../tokens/contrast.dart';
 import 'hexagon_border.dart';
 import 'reduced_motion.dart';
+import 'trimmed_image.dart';
 import '../../l10n/l10n.dart';
 
 /// Imagen de un Pokémon sobre una placa hexagonal del color de su tipo.
@@ -90,6 +91,19 @@ class PokemonImage extends StatelessWidget {
                 memCacheWidth: pixels,
                 memCacheHeight: pixels,
                 fit: BoxFit.contain,
+                // Los renders de HOME se recentran como el artwork.
+                imageBuilder: !imageUrl.contains('/other/home/')
+                    ? null
+                    : (_, provider) => Image(
+                        image: TrimmedImage(provider, pixels: pixels),
+                        width: size,
+                        height: size,
+                        fit: BoxFit.contain,
+                        color: silhouette ? Colors.black : null,
+                        colorBlendMode: BlendMode.srcIn,
+                        gaplessPlayback: true,
+                        errorBuilder: (_, _, _) => fallback,
+                      ),
                 color: silhouette ? Colors.black : null,
                 colorBlendMode: BlendMode.srcIn,
                 fadeInDuration: reducedMotion(context)
