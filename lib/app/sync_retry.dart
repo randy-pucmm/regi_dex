@@ -3,18 +3,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/connectivity/service_status.dart';
 import '../core/sync/sync_retry_scheduler.dart';
 import '../features/pokemon/data/catalog_sync.dart';
+import '../features/pokemon/data/detail_bulk_sync.dart';
 import '../features/pokemon/data/detail_sync.dart';
 import '../features/pokemon/data/image_sync.dart';
 import '../features/pokemon/data/static_image_sync.dart';
+import 'detail_bulk_auto_sync.dart';
 import 'providers.dart';
 
 /// Claves de `sync_metadata` que se reintentan solas: catálogo, imágenes
-/// (del catálogo y fijas) y detalles. La referencia no está: la vuelve a pedir
+/// (del catálogo y fijas), detalles y la descarga masiva de detalles. La referencia no está: la vuelve a pedir
 /// el catálogo.
 bool isRetryable(String resourceKey) =>
     resourceKey == CatalogSync.resourceKey ||
     resourceKey == ImageSync.resourceKey ||
     resourceKey == StaticImageSync.resourceKey ||
+    resourceKey == DetailBulkSync.resourceKey ||
     resourceKey.startsWith(DetailSync.keyPrefix);
 
 /// Reintenta solas las sincronizaciones fallidas, con el backoff y el
@@ -46,6 +49,8 @@ Future<void> _retry(Ref ref, String key) async {
     await ref.read(imageSyncProvider).run();
   } else if (key == StaticImageSync.resourceKey) {
     await ref.read(staticImageSyncProvider).run();
+  } else if (key == DetailBulkSync.resourceKey) {
+    await ref.read(detailBulkSyncProvider).run();
   } else if (key.startsWith(DetailSync.keyPrefix)) {
     final id = int.tryParse(key.substring(DetailSync.keyPrefix.length));
     if (id != null) await ref.read(detailSyncProvider).sync(id, force: true);

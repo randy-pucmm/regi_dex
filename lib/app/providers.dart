@@ -19,6 +19,7 @@ import '../core/network/operation_loader.dart';
 import '../core/network/poke_api_client.dart';
 import '../core/network/poke_api_config.dart';
 import '../core/sync/api_budget.dart';
+import '../core/sync/foreground_activity.dart';
 import '../core/sync/sync_coordinator.dart';
 import '../core/sync/sync_status.dart';
 import '../features/pokemon/data/catalog_local_source.dart';
@@ -111,7 +112,16 @@ final networkSourceProvider = Provider<NetworkSource>(
 
 /// Presupuesto de llamadas a PokéAPI (90 por ventana móvil de 60 min).
 final apiBudgetProvider = Provider<ApiBudget>(
-  (ref) => ApiBudget(log: ref.watch(appDatabaseProvider).apiCallLogDao),
+  (ref) => ApiBudget(
+    log: ref.watch(appDatabaseProvider).apiCallLogDao,
+    activity: ref.watch(foregroundActivityProvider),
+  ),
+);
+
+/// Llamadas de primer plano en curso (lo que el usuario abrió): las descargas
+/// masivas de fondo ceden el paso mientras haya alguna.
+final foregroundActivityProvider = Provider<ForegroundActivity>(
+  (ref) => ForegroundActivity(),
 );
 
 /// Health-check contra PokéAPI, dentro del presupuesto de llamadas.

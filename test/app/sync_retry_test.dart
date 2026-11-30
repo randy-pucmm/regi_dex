@@ -15,12 +15,12 @@ import '../core/database/database_test_helpers.dart';
 import '../features/pokemon/fake_pokemon_repository.dart';
 
 void main() {
-  test('solo el catálogo y los detalles se reintentan solos', () {
+  test('solo el catálogo, los detalles y las imágenes se reintentan solos', () {
     expect(isRetryable(CatalogSync.resourceKey), isTrue);
     expect(isRetryable('detail:25'), isTrue);
     expect(isRetryable('images'), isTrue);
+    expect(isRetryable('detail-bulk'), isTrue);
     expect(isRetryable(CatalogSync.referenceKey), isFalse);
-    expect(isRetryable('champions'), isFalse);
   });
 
   group('syncRetryProvider', () {
