@@ -94,6 +94,10 @@ Todo funciona **con o sin conexión**: la interfaz siempre se construye desde la
 |:---:|:---:|:---:|:---:|
 | <img src="docs/assets/A15_catalogo_buscar.png" width="200" alt="Catálogo con la hoja de búsqueda"> | <img src="docs/assets/A16_detalle_combate.png" width="200" alt="Detalle: vista de combate"> | <img src="docs/assets/A17_detalle_movimientos.png" width="200" alt="Detalle: vista de movimientos"> | <img src="docs/assets/A18_movimiento_info.png" width="200" alt="Información de un movimiento con la prioridad"> |
 
+| Filtros | Trivia: inicio | Trivia: pregunta | Trivia: respuesta |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/assets/A21_filtros.png" width="200" alt="Hoja de filtros con Limpiar filtros y Listo fijos abajo"> | <img src="docs/assets/A22_trivia_inicio.png" width="200" alt="Trivia: pantalla previa con el botón Iniciar"> | <img src="docs/assets/A06_trivia_pregunta.png" width="200" alt="Trivia: la silueta, el tiempo y las cuatro opciones sin desplazarse"> | <img src="docs/assets/A23_trivia_respuesta.png" width="200" alt="Trivia: el resultado junto al Pokémon"> |
+
 | Ajustes | Ajustes: caché de imágenes | Venusaur con su artwork |
 |:---:|:---:|:---:|
 | <img src="docs/assets/A09_ajustes.png" width="200" alt="Ajustes: tema, modo e idioma"> | <img src="docs/assets/A20_ajustes_datos.png" width="200" alt="Ajustes: los MB de la caché de imágenes bajo el botón que la borra"> | <img src="docs/assets/A19_detalle_venusaur.png" width="200" alt="Detalle de Venusaur con su artwork oficial"> |
