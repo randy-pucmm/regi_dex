@@ -438,6 +438,20 @@
   },
   "detailTabInfo": "Información",
   "detailTabBattle": "Combate",
+  "detailForms": "Formas",
+  "detailData": "Datos",
+  "formsMega": "Megaevoluciones",
+  "formsGigantamax": "Gigamax",
+  "formsOther": "Otras formas",
+  "movesMethod": "Método",
+  "movesFiltersActive": "{count, plural, =0{Filtros de movimientos} =1{Filtros de movimientos, 1 activo} other{Filtros de movimientos, {count} activos}}",
+  "@movesFiltersActive": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "detailBattleStats": "Estadísticas de combate",
   "detailMatchups": "Resistencias y debilidades",
   "detailAbilities": "Habilidades",

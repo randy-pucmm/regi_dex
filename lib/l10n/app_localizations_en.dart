@@ -613,6 +613,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailTabBattle => 'Battle';
 
   @override
+  String get detailForms => 'Forms';
+
+  @override
+  String get detailData => 'Data';
+
+  @override
+  String get formsMega => 'Mega Evolutions';
+
+  @override
+  String get formsGigantamax => 'Gigantamax';
+
+  @override
+  String get formsOther => 'Other forms';
+
+  @override
+  String get movesMethod => 'Method';
+
+  @override
+  String movesFiltersActive(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Move filters, $count active',
+      one: 'Move filters, 1 active',
+      zero: 'Move filters',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get detailBattleStats => 'Battle stats';
 
   @override
