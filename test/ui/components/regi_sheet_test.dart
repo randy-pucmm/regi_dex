@@ -8,8 +8,8 @@ import 'package:regi_dex/ui/tokens/regi_palette.dart';
 import '../../helpers/ui_test_helpers.dart';
 
 /// App con un Navigator interno (como el de la carcasa) y un botón que abre la
-/// hoja con [body].
-Widget _app(Widget body) {
+/// hoja con [body] y, si se da, con [footer] fijo abajo.
+Widget _app(Widget body, {Widget? footer}) {
   final inner = GlobalKey<NavigatorState>();
   return MaterialApp(
     localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -26,6 +26,7 @@ Widget _app(Widget body) {
                 context,
                 title: 'Filtros',
                 builder: (_) => body,
+                footerBuilder: footer == null ? null : (_) => footer,
               ),
               child: const Text('abrir'),
             ),
@@ -36,8 +37,8 @@ Widget _app(Widget body) {
   );
 }
 
-Future<void> _open(WidgetTester tester, Widget body) async {
-  await tester.pumpWidget(_app(body));
+Future<void> _open(WidgetTester tester, Widget body, {Widget? footer}) async {
+  await tester.pumpWidget(_app(body, footer: footer));
   await tester.tap(find.text('abrir'));
   await tester.pumpAndSettle();
 }
@@ -102,6 +103,48 @@ void main() {
       tester.getSize(find.byType(RegiSheet)).height,
       lessThanOrEqualTo(480 * 0.75 + 0.5),
     );
+  });
+
+  testWidgets('el pie queda fijo mientras el contenido se desplaza', (
+    tester,
+  ) async {
+    useScreen(tester, const Size(320, 480), textScale: 2);
+    await _open(
+      tester,
+      Column(children: [for (var i = 0; i < 30; i++) Text('línea $i')]),
+      footer: const Text('pie'),
+    );
+
+    final footer = find.text('pie');
+    final first = find.text('línea 0');
+    final footerBefore = tester.getRect(footer);
+    final firstBefore = tester.getRect(first);
+    // Visible, dentro de la hoja y por debajo del contenido.
+    expect(footerBefore.bottom, lessThanOrEqualTo(480));
+    expect(
+      find.descendant(of: find.byType(SingleChildScrollView), matching: footer),
+      findsNothing,
+    );
+
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.getRect(footer), footerBefore);
+    expect(tester.getRect(first).top, lessThan(firstBefore.top));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('sin pie no cambia nada: el contenido ocupa toda la hoja', (
+    tester,
+  ) async {
+    useScreen(tester, const Size(390, 844));
+    await _open(tester, const Text('cuerpo'));
+
+    expect(find.text('pie'), findsNothing);
+    expect(find.byType(RegiSheet), findsOneWidget);
   });
 
   testWidgets('deja sitio al teclado', (tester) async {

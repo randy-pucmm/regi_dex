@@ -16,6 +16,7 @@ Future<void> showCatalogFilters(BuildContext context) => showRegiSheet<void>(
   context,
   title: context.l10n.filtersTitle,
   builder: (context) => const CatalogFilterPanel(),
+  footerBuilder: (context) => const CatalogFilterActions(),
 );
 
 /// Filtros por tipo, generación, grupo huevo y habilidad, y orden (RF-FIL-01 a
@@ -146,23 +147,37 @@ class _CatalogFilterPanelState extends ConsumerState<CatalogFilterPanel> {
             onToggle: (id) => controller.toggle(FilterCategory.abilities, id),
           ),
         ],
-        const SizedBox(height: 22),
-        Row(
-          spacing: 8,
-          children: [
-            Expanded(
-              child: HexChoice(
-                label: context.l10n.clearFilters,
-                onPressed: query.hasFilters ? controller.clearFilters : () {},
-              ),
-            ),
-            Expanded(
-              child: HexChoice(
-                label: context.l10n.done,
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ),
-          ],
+      ],
+    );
+  }
+}
+
+/// «Limpiar filtros» y «Listo», fijos al pie de la hoja de filtros: se ven
+/// siempre, aunque el panel se desplace.
+class CatalogFilterActions extends ConsumerWidget {
+  const CatalogFilterActions({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hasFilters = ref.watch(
+      catalogQueryProvider.select((query) => query.hasFilters),
+    );
+    return Row(
+      spacing: 8,
+      children: [
+        Expanded(
+          child: HexChoice(
+            label: context.l10n.clearFilters,
+            onPressed: hasFilters
+                ? ref.read(catalogQueryProvider.notifier).clearFilters
+                : () {},
+          ),
+        ),
+        Expanded(
+          child: HexChoice(
+            label: context.l10n.done,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
         ),
       ],
     );

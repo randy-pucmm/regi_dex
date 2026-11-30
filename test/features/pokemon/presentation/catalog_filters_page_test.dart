@@ -354,6 +354,9 @@ void main() {
       expect(find.text('Cabeza roca'), findsOneWidget);
       expect(find.text('Robustez'), findsNothing);
 
+      // El chip sale bajo el campo: con el pie fijo hay que desplazarse a él.
+      await tester.ensureVisible(find.text('Cabeza roca'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Cabeza roca'));
       await tester.pumpAndSettle();
       expect(repo.queries.last.abilities, {69});
@@ -566,6 +569,44 @@ void main() {
 
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+      '«Limpiar filtros» y «Listo» se ven siempre, aunque el panel se '
+      'desplace',
+      (tester) async {
+        await _open(
+          tester,
+          size: const Size(320, 568),
+          textScale: 1.3,
+          availability: const CatalogAvailability(available: 3, total: 1025),
+          stored: const PokemonQuery(types: {6}),
+        );
+        await _openFilters(tester);
+        const screen = Rect.fromLTWH(0, 0, 320, 568);
+        final clear = find.text('LIMPIAR FILTROS');
+        final done = find.text('LISTO');
+
+        // Fuera del área que se desplaza y dentro de la pantalla.
+        expect(
+          find.descendant(
+            of: find.byType(SingleChildScrollView),
+            matching: done,
+          ),
+          findsNothing,
+        );
+        final before = (tester.getRect(clear), tester.getRect(done));
+        expect(screen.contains(before.$1.bottomRight), isTrue);
+        expect(screen.contains(before.$2.bottomRight), isTrue);
+
+        // El contenido se desplaza hasta el final y los botones no se mueven.
+        final panel = find.byType(SingleChildScrollView);
+        await tester.drag(panel, const Offset(0, -3000));
+        await tester.pumpAndSettle();
+        expect(tester.getRect(clear), before.$1);
+        expect(tester.getRect(done), before.$2);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets('el botón de filtros mide al menos 48 dp', (tester) async {
       await _open(tester);
