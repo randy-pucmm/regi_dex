@@ -219,6 +219,77 @@ void main() {
     });
   });
 
+  group('ShellBarButton', () {
+    testWidgets('sin insignia solo muestra el icono y el nombre', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        regiHost(
+          ShellBarButton(icon: Icons.search, label: 'Buscar', onPressed: () {}),
+        ),
+      );
+
+      expect(find.text('Buscar'), findsOneWidget);
+      expect(find.byType(Badge), findsOneWidget);
+      expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isFalse);
+    });
+
+    testWidgets('con insignia dibuja el número sobre el icono', (tester) async {
+      await tester.pumpWidget(
+        regiHost(
+          ShellBarButton(
+            icon: Icons.filter_list,
+            label: 'Filtros',
+            badge: 3,
+            onPressed: () {},
+          ),
+        ),
+      );
+
+      expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isTrue);
+      expect(find.text('3'), findsOneWidget);
+    });
+
+    testWidgets('una insignia en 0 no se dibuja', (tester) async {
+      await tester.pumpWidget(
+        regiHost(
+          ShellBarButton(
+            icon: Icons.filter_list,
+            label: 'Filtros',
+            badge: 0,
+            onPressed: () {},
+          ),
+        ),
+      );
+
+      expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isFalse);
+    });
+
+    testWidgets('el lector de pantalla oye semanticsLabel en vez del nombre', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        regiHost(
+          ShellBarButton(
+            icon: Icons.filter_list,
+            label: 'Filtros',
+            badge: 2,
+            semanticsLabel: 'Filtros y orden, 2 activos',
+            onPressed: () {},
+          ),
+        ),
+      );
+
+      expect(
+        find.bySemanticsLabel('Filtros y orden, 2 activos'),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('Filtros'), findsNothing);
+      handle.dispose();
+    });
+  });
+
   group('ShellStatusBand', () {
     testWidgets('con onTap es un botón accesible', (tester) async {
       var taps = 0;

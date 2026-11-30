@@ -8,6 +8,8 @@ class ShellBarAction {
     required this.icon,
     required this.label,
     this.onPressed,
+    this.badge,
+    this.semanticsLabel,
   });
 
   final IconData icon;
@@ -15,6 +17,13 @@ class ShellBarAction {
 
   /// Null deshabilita la acción.
   final VoidCallback? onPressed;
+
+  /// Número que se dibuja sobre el icono, por ejemplo los filtros activos. Null
+  /// o 0 no dibuja nada.
+  final int? badge;
+
+  /// Lo que anuncia el lector de pantalla si es distinto de [label].
+  final String? semanticsLabel;
 }
 
 /// Acciones que la pantalla visible publica en la barra inferior.

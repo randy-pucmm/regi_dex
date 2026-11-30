@@ -76,4 +76,6 @@ Widget _button(ShellBarAction action) => ShellBarButton(
   icon: action.icon,
   label: action.label,
   onPressed: action.onPressed,
+  badge: action.badge,
+  semanticsLabel: action.semanticsLabel,
 );
