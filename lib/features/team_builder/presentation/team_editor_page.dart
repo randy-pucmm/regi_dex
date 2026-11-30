@@ -111,6 +111,14 @@ class _TeamEditorPageState extends ConsumerState<TeamEditorPage> {
     return showDiscardChangesDialog(context);
   }
 
+  /// La flecha de volver: igual que «Inicio», pregunta antes de descartar los
+  /// cambios sin guardar. `context.pop()` no consulta el `PopScope`, por eso la
+  /// pregunta se hace aquí.
+  Future<void> _back() async {
+    if (!await _homeGuard() || !mounted) return;
+    context.pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final draft = ref.watch(teamDraftProvider(_key));
@@ -191,7 +199,7 @@ class _TeamEditorPageState extends ConsumerState<TeamEditorPage> {
                       width: 48,
                       height: 48,
                     ),
-                    onPressed: () => context.pop(),
+                    onPressed: _back,
                     icon: const Icon(Icons.arrow_back),
                   ),
                   Expanded(
