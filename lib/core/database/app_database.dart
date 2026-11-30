@@ -126,13 +126,36 @@ class AppDatabase extends _$AppDatabase {
       if (from >= 5 && from < 7) {
         // v7 (RD-38): apodo, género y variocolor de cada miembro. Desde antes
         // de v5 la tabla ya nace con ellos (createTable usa el esquema actual).
-        await m.addColumn(teamMembers, teamMembers.nickname);
-        await m.addColumn(teamMembers, teamMembers.gender);
-        await m.addColumn(teamMembers, teamMembers.shiny);
+        // El 28-nov hubo dos esquemas con el número 6: uno con la trivia y
+        // otro con esas tres columnas y sin la trivia. Una base del segundo ya
+        // las trae y le faltan las tablas de la trivia; se completa lo que falte.
+        await _addColumnIfMissing(m, teamMembers, teamMembers.nickname);
+        await _addColumnIfMissing(m, teamMembers, teamMembers.gender);
+        await _addColumnIfMissing(m, teamMembers, teamMembers.shiny);
+        if (from == 6) {
+          // CREATE TABLE IF NOT EXISTS: no toca las que ya existan.
+          await m.createTable(triviaResults);
+          await m.createTable(triviaAnswers);
+          await m.createTable(achievements);
+        }
       }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },
   );
+
+  /// Añade [column] a [table] solo si todavía no existe: `ALTER TABLE ADD
+  /// COLUMN` falla con «duplicate column name» si ya está.
+  Future<void> _addColumnIfMissing(
+    Migrator m,
+    TableInfo<Table, dynamic> table,
+    GeneratedColumn<Object> column,
+  ) async {
+    final columns = await customSelect(
+      'PRAGMA table_info("${table.actualTableName}")',
+    ).get();
+    if (columns.any((row) => row.read<String>('name') == column.name)) return;
+    await m.addColumn(table, column);
+  }
 }
