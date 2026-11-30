@@ -39,6 +39,10 @@
     }
   },
   "settingsClearImagesAction": "Borrar",
+  "settingsMobileData": "Datos móviles en segundo plano",
+  "settingsBgSprites": "Sprites en segundo plano",
+  "settingsBgArtworks": "Artworks en segundo plano",
+  "settingsBgPokemonData": "Datos de Pokémon en segundo plano",
   "settingsDebug": "Depuración",
   "settingsSimulateOutage": "Simular API caída",
   "connectionSemantics": "Estado de conexión: {title}. {subtitle}",

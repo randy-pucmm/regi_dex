@@ -89,6 +89,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsClearImagesAction => 'Clear';
 
   @override
+  String get settingsMobileData => 'Mobile data in the background';
+
+  @override
+  String get settingsBgSprites => 'Sprites in the background';
+
+  @override
+  String get settingsBgArtworks => 'Artworks in the background';
+
+  @override
+  String get settingsBgPokemonData => 'Pokémon data in the background';
+
+  @override
   String get settingsDebug => 'Debug';
 
   @override

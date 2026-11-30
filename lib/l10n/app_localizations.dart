@@ -248,6 +248,30 @@ abstract class AppLocalizations {
   /// **'Borrar'**
   String get settingsClearImagesAction;
 
+  /// No description provided for @settingsMobileData.
+  ///
+  /// In es, this message translates to:
+  /// **'Datos móviles en segundo plano'**
+  String get settingsMobileData;
+
+  /// No description provided for @settingsBgSprites.
+  ///
+  /// In es, this message translates to:
+  /// **'Sprites en segundo plano'**
+  String get settingsBgSprites;
+
+  /// No description provided for @settingsBgArtworks.
+  ///
+  /// In es, this message translates to:
+  /// **'Artworks en segundo plano'**
+  String get settingsBgArtworks;
+
+  /// No description provided for @settingsBgPokemonData.
+  ///
+  /// In es, this message translates to:
+  /// **'Datos de Pokémon en segundo plano'**
+  String get settingsBgPokemonData;
+
   /// No description provided for @settingsDebug.
   ///
   /// In es, this message translates to:

@@ -89,6 +89,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsClearImagesAction => 'Borrar';
 
   @override
+  String get settingsMobileData => 'Datos móviles en segundo plano';
+
+  @override
+  String get settingsBgSprites => 'Sprites en segundo plano';
+
+  @override
+  String get settingsBgArtworks => 'Artworks en segundo plano';
+
+  @override
+  String get settingsBgPokemonData => 'Datos de Pokémon en segundo plano';
+
+  @override
   String get settingsDebug => 'Depuración';
 
   @override
