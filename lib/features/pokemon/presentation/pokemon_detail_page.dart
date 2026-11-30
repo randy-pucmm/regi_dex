@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,10 +8,15 @@ import 'package:go_router/go_router.dart';
 import '../../../app/image_providers.dart';
 import '../../../app/providers.dart';
 import '../../../app/shell_bar.dart';
+import '../../../ui/components/fit_or_scroll.dart';
+import '../../../ui/components/hub_buttons.dart';
 import '../../../ui/components/pokemon_image.dart';
+import '../../../ui/components/regi_filter_chip.dart';
+import '../../../ui/components/regi_sheet.dart';
 import '../../../ui/components/stat_bar.dart';
 import '../../../ui/components/type_chip.dart';
 import '../../../ui/themes/regi_theme.dart';
+import '../../../ui/tokens/contrast.dart';
 import '../../../ui/tokens/regi_colors.dart';
 import '../../favorites/presentation/favorite_button.dart';
 import '../domain/pokemon.dart';
@@ -161,6 +168,19 @@ class _Detail extends ConsumerWidget {
 
   static const _padding = EdgeInsets.fromLTRB(16, 0, 16, 16);
 
+  /// Movimientos aprovecha todo el alto: márgenes menores, para que quepan las
+  /// cinco tarjetas sin desplazarse.
+  static const _movesPadding = EdgeInsets.fromLTRB(16, 0, 16, 8);
+  static const _movesPanelPadding = EdgeInsets.all(10);
+
+  /// Alto que necesita «Información» con el texto a escala normal: la imagen en
+  /// su tamaño mínimo, las acciones, el nombre, los tipos y los botones.
+  static const _infoMinHeight = 380.0;
+
+  /// Lado máximo de la imagen; algo menor si hay formas, que añaden un botón.
+  static const _artSize = 220.0;
+  static const _artSizeWithForms = 190.0;
+
   /// La imagen que se ve, o null para el artwork de siempre: el de la forma,
   /// con el shiny elegido. Solo la hembra de las especies con aspecto por
   /// género usa otra imagen, porque el artwork oficial no la distingue.
@@ -178,13 +198,6 @@ class _Detail extends ConsumerWidget {
     final number = l10n.dexNumber(
       (detail.speciesId ?? pokemon.id).toString().padLeft(4, '0'),
     );
-    final header = _CompactHeader(
-      pokemon: pokemon,
-      name: name,
-      number: number,
-      imageUrl: _image ?? pokemon.artworkUrl ?? pokemon.spriteUrl,
-      cacheManager: ref.watch(imageCacheManagerProvider),
-    );
 
     // PokéAPI no lista movimientos de las Gigamax: usan los de la base.
     final hasMoves = movesOpened
@@ -196,60 +209,75 @@ class _Detail extends ConsumerWidget {
         : null;
     final movesId = hasMoves == false ? heroId : pokemon.id;
 
-    return Stack(
-      fit: StackFit.expand,
+    return Column(
       children: [
-        if (tab == _DetailTab.info)
-          _info(context, ref, name: name, number: number),
-        if (tab == _DetailTab.battle)
-          ListView(
-            padding: _padding,
-            children: [
-              header,
-              const SizedBox(height: 16),
-              _Panel(
-                child: _Section(
-                  title: l10n.detailBattleStats,
-                  child: _Stats(stats: detail.stats),
-                ),
-              ),
-              const SizedBox(height: 12),
-              _Panel(child: PokemonMatchupsSection(types: pokemon.types)),
-              const SizedBox(height: 12),
-              _Panel(
-                child: _Section(
-                  title: l10n.detailAbilities,
-                  child: _Abilities(abilities: detail.abilities),
-                ),
-              ),
-            ],
-          ),
-        if (movesOpened)
-          Offstage(
-            offstage: tab != _DetailTab.moves,
-            child: TickerMode(
-              enabled: tab == _DetailTab.moves,
-              child: ListView(
-                padding: _padding,
-                children: [
-                  header,
-                  const SizedBox(height: 16),
-                  _Panel(
-                    child: PokemonMovesSection(
-                      key: ValueKey(movesId),
-                      pokemonId: movesId,
-                    ),
-                  ),
-                ],
-              ),
+        // Combate y Movimientos llevan fijo arriba de qué Pokémon se habla; solo
+        // se desplaza (o pagina) lo que hay debajo.
+        if (tab != _DetailTab.info)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: _CompactHeader(
+              pokemon: pokemon,
+              name: name,
+              number: number,
+              imageUrl: _image ?? pokemon.artworkUrl ?? pokemon.spriteUrl,
+              cacheManager: ref.watch(imageCacheManagerProvider),
             ),
           ),
+        Expanded(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (tab == _DetailTab.info)
+                _info(context, ref, name: name, number: number),
+              if (tab == _DetailTab.battle)
+                ListView(
+                  padding: _padding,
+                  children: [
+                    _Panel(
+                      child: _Section(
+                        title: l10n.detailBattleStats,
+                        child: _Stats(stats: detail.stats),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _Panel(child: PokemonMatchupsSection(types: pokemon.types)),
+                    const SizedBox(height: 12),
+                    _Panel(
+                      child: _Section(
+                        title: l10n.detailAbilities,
+                        child: _Abilities(abilities: detail.abilities),
+                      ),
+                    ),
+                  ],
+                ),
+              if (movesOpened)
+                Offstage(
+                  offstage: tab != _DetailTab.moves,
+                  child: TickerMode(
+                    enabled: tab == _DetailTab.moves,
+                    child: Padding(
+                      padding: _movesPadding,
+                      child: _Panel(
+                        padding: _movesPanelPadding,
+                        child: PokemonMovesSection(
+                          key: ValueKey(movesId),
+                          pokemonId: movesId,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ],
     );
   }
 
-  /// «Información»: la imagen, las acciones, el nombre, los tipos, las formas,
-  /// el perfil y las evoluciones.
+  /// «Información», sin desplazarse: la imagen (que se ajusta al alto que
+  /// queda), las acciones, el nombre, los tipos y los botones que abren las
+  /// hojas de Formas, Datos y Evoluciones.
   Widget _info(
     BuildContext context,
     WidgetRef ref, {
@@ -258,95 +286,205 @@ class _Detail extends ConsumerWidget {
   }) {
     final pokemon = detail.pokemon;
     final text = Theme.of(context).textTheme;
+    final regi = RegiTheme.of(context);
     final l10n = context.l10n;
     final artwork = pokemon.artworkUrl ?? pokemon.spriteUrl;
     final art = detail.genderArt;
     final shownFemale = female && art != null;
     final image = _image;
-    return ListView(
-      padding: _padding,
-      children: [
-        Center(
-          child: Hero(
-            tag: PokemonImage.heroTag(heroId),
-            child: PokemonImage(
-              url: image ?? artwork,
-              size: 220,
-              label: [
+    final hasForms = forms.length > 1;
+    final maxArt = hasForms ? _artSizeWithForms : _artSize;
+    final cacheManager = ref.watch(imageCacheManagerProvider);
+    final noEvolution = switch (ref.watch(
+      pokemonEvolutionsProvider(pokemon.id),
+    )) {
+      AsyncData(value: final chain?) => !chain.evolves,
+      _ => false,
+    };
+
+    Widget artworkAt(double size) => Hero(
+      tag: PokemonImage.heroTag(heroId),
+      child: PokemonImage(
+        url: image ?? artwork,
+        size: size,
+        label: [
+          name,
+          if (shownFemale) l10n.female,
+          if (shiny) 'shiny',
+        ].join(' '),
+        cacheManager: cacheManager,
+        plateColor: pokemon.types.isEmpty
+            ? null
+            : RegiTypeColors.of(pokemon.types.first.name),
+      ),
+    );
+
+    return FitOrScroll(
+      minHeight: _infoMinHeight,
+      builder: (context, bounded) => Padding(
+        padding: _padding,
+        child: Column(
+          children: [
+            if (bounded)
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, box) => Center(
+                    child: artworkAt(
+                      math.max(
+                        0,
+                        math.min(maxArt, math.min(box.maxHeight, box.maxWidth)),
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            else
+              Center(child: artworkAt(maxArt * .7)),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                FavoriteButton(pokemonId: heroId),
+                IconButton(
+                  tooltip: shiny ? l10n.showNormal : l10n.showShiny,
+                  isSelected: shiny,
+                  icon: const Icon(Icons.auto_awesome_outlined),
+                  selectedIcon: const Icon(Icons.auto_awesome),
+                  onPressed: detail.shinyUrl == null ? null : onShiny,
+                ),
+                if (art != null)
+                  IconButton(
+                    tooltip: female ? l10n.showMale : l10n.showFemale,
+                    isSelected: female,
+                    icon: const Icon(Icons.male),
+                    selectedIcon: const Icon(Icons.female),
+                    onPressed: onGender,
+                  ),
+                IconButton(
+                  tooltip: l10n.share,
+                  icon: const Icon(Icons.share),
+                  onPressed: () => showPokemonCard(
+                    context,
+                    detail: detail,
+                    name: name,
+                    number: number,
+                    imageUrl: image ?? artwork,
+                  ),
+                ),
+              ],
+            ),
+            Text(number, textAlign: TextAlign.center, style: text.labelMedium),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
                 name,
-                if (shownFemale) l10n.female,
-                if (shiny) 'shiny',
-              ].join(' '),
-              cacheManager: ref.watch(imageCacheManagerProvider),
-              plateColor: pokemon.types.isEmpty
-                  ? null
-                  : RegiTypeColors.of(pokemon.types.first.name),
-            ),
-          ),
-        ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            FavoriteButton(pokemonId: heroId),
-            IconButton(
-              tooltip: shiny ? l10n.showNormal : l10n.showShiny,
-              isSelected: shiny,
-              icon: const Icon(Icons.auto_awesome_outlined),
-              selectedIcon: const Icon(Icons.auto_awesome),
-              onPressed: detail.shinyUrl == null ? null : onShiny,
-            ),
-            if (art != null)
-              IconButton(
-                tooltip: female ? l10n.showMale : l10n.showFemale,
-                isSelected: female,
-                icon: const Icon(Icons.male),
-                selectedIcon: const Icon(Icons.female),
-                onPressed: onGender,
+                textAlign: TextAlign.center,
+                style: text.headlineMedium,
               ),
-            IconButton(
-              tooltip: l10n.share,
-              icon: const Icon(Icons.share),
-              onPressed: () => showPokemonCard(
-                context,
-                detail: detail,
-                name: name,
-                number: number,
-                imageUrl: image ?? artwork,
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 6,
+              children: [
+                for (final type in pokemon.types)
+                  TypeChip(
+                    typeKey: type.name,
+                    label: l10n.pick(type.name, type.nameEs),
+                  ),
+              ],
+            ),
+            if (missingForm)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  l10n.formNeedsConnection,
+                  textAlign: TextAlign.center,
+                  style: text.bodySmall?.copyWith(color: regi.onScreen),
+                ),
               ),
+            const SizedBox(height: 12),
+            // Cada botón toma una parte igual del ancho: con el texto grande los
+            // nombres se reducen en vez de desbordar.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
+              children: [
+                if (hasForms)
+                  Expanded(
+                    child: HexIconButton(
+                      icon: Icons.auto_awesome_motion_outlined,
+                      label: l10n.detailForms,
+                      labelColor: readableOn(regi.screen),
+                      note: forms
+                          .where((form) => form.id == formId)
+                          .firstOrNull
+                          ?.label,
+                      onPressed: () => _openForms(context),
+                    ),
+                  ),
+                Expanded(
+                  child: HexIconButton(
+                    icon: Icons.straighten,
+                    label: l10n.detailData,
+                    labelColor: readableOn(regi.screen),
+                    onPressed: () => _openData(context),
+                  ),
+                ),
+                Expanded(
+                  child: HexIconButton(
+                    icon: Icons.account_tree_outlined,
+                    label: l10n.evolutions,
+                    labelColor: readableOn(regi.screen),
+                    note: noEvolution ? l10n.doesNotEvolve : null,
+                    onPressed: noEvolution
+                        ? null
+                        : () => _openEvolutions(context),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
-        const SizedBox(height: 12),
-        Text(number, textAlign: TextAlign.center, style: text.labelMedium),
-        Text(name, textAlign: TextAlign.center, style: text.headlineMedium),
-        const SizedBox(height: 8),
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 6,
-          children: [
-            for (final type in pokemon.types)
-              TypeChip(
-                typeKey: type.name,
-                label: l10n.pick(type.name, type.nameEs),
-              ),
-          ],
-        ),
-        if (forms.length > 1) ...[
-          const SizedBox(height: 12),
-          _Forms(forms: forms, formId: formId, onForm: onForm),
-          if (missingForm) _Notice(l10n.formNeedsConnection),
-        ],
-        const SizedBox(height: 20),
-        _Panel(child: _Profile(detail: detail)),
-        const SizedBox(height: 12),
-        _Panel(child: PokemonEvolutionsSection(pokemonId: pokemon.id)),
-      ],
+      ),
     );
   }
+
+  /// Hoja para elegir la forma: la base y las regionales, y las demás de la
+  /// región elegida (otras, Mega, Gigamax y disfraces).
+  void _openForms(BuildContext context) => showRegiSheet<void>(
+    context,
+    title: context.l10n.detailForms,
+    builder: (sheet) => _FormsPanel(
+      forms: forms,
+      formId: formId,
+      onForm: (id) {
+        Navigator.of(sheet).pop();
+        onForm(id);
+      },
+    ),
+  );
+
+  /// Hoja con la altura, el peso y los grupos huevo.
+  void _openData(BuildContext context) => showRegiSheet<void>(
+    context,
+    title: context.l10n.detailData,
+    builder: (_) => _Profile(detail: detail),
+  );
+
+  /// Hoja con la línea evolutiva.
+  void _openEvolutions(BuildContext context) => showRegiSheet<void>(
+    context,
+    title: context.l10n.evolutions,
+    builder: (_) => PokemonEvolutionsSection(
+      pokemonId: detail.pokemon.id,
+      showTitle: false,
+      inSheet: true,
+    ),
+  );
 }
 
-/// Encabezado reducido de «Combate» y «Movimientos»: imagen, número, nombre y
-/// tipos, para no perder de qué Pokémon se habla.
+/// Encabezado reducido de «Combate» y «Movimientos», fijo arriba: imagen,
+/// número, nombre y tipos, para no perder de qué Pokémon se habla.
 class _CompactHeader extends StatelessWidget {
   const _CompactHeader({
     required this.pokemon,
@@ -371,7 +509,7 @@ class _CompactHeader extends StatelessWidget {
       children: [
         PokemonImage(
           url: imageUrl,
-          size: 72,
+          size: 52,
           label: name,
           cacheManager: cacheManager,
           plateColor: pokemon.types.isEmpty
@@ -381,10 +519,16 @@ class _CompactHeader extends StatelessWidget {
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 4,
+            spacing: 2,
             children: [
-              Text(number, style: text.labelMedium),
-              Text(name, style: text.headlineSmall),
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: '$number  ', style: text.labelMedium),
+                    TextSpan(text: name, style: text.titleLarge),
+                  ],
+                ),
+              ),
               Wrap(
                 spacing: 6,
                 runSpacing: 4,
@@ -429,10 +573,11 @@ class _Section extends StatelessWidget {
   }
 }
 
-/// Un selector cambia de región y otro de disfraz; los chips muestran las demás
-/// formas de la región elegida.
-class _Forms extends StatelessWidget {
-  const _Forms({
+/// Contenido de la hoja de Formas. Arriba, la forma base y las regionales; debajo,
+/// las demás formas de la región elegida en grupos: otras, Megaevoluciones,
+/// Gigamax y disfraces. Elegir una la cambia y cierra la hoja.
+class _FormsPanel extends StatelessWidget {
+  const _FormsPanel({
     required this.forms,
     required this.formId,
     required this.onForm,
@@ -444,87 +589,71 @@ class _Forms extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final bases = <String?, PokemonFormRef>{};
     for (final form in forms) {
       bases.putIfAbsent(form.region, () => form);
     }
     final region = forms.where((f) => f.id == formId).firstOrNull?.region;
-    final base = bases[region]!;
+    final base = bases[region] ?? forms.first;
     final others = [
       for (final form in forms)
         if (form.region == region && form != base) form,
     ];
-    final costumes = [
+    List<PokemonFormRef> where(bool Function(PokemonFormRef form) test) => [
       for (final form in others)
-        if (form.isCostume) form,
+        if (test(form)) form,
     ];
-    final worn = costumes.where((f) => f.id == formId).firstOrNull;
-    return Wrap(
-      alignment: WrapAlignment.center,
+    final groups = [
+      (l10n.formsOther, where((f) => !f.isCostume && !f.isMega && !f.isGmax)),
+      (l10n.formsMega, where((f) => f.isMega)),
+      (l10n.formsGigantamax, where((f) => f.isGmax)),
+      (l10n.costumes, where((f) => f.isCostume)),
+    ];
+
+    Widget chips(Iterable<PokemonFormRef> options) => Wrap(
       spacing: 8,
+      runSpacing: 8,
       children: [
-        if (bases.length > 1)
-          _selector(bases.values, base.label, base.id == formId)
-        else
-          _chip(base),
-        if (costumes.isNotEmpty)
-          _selector(
-            costumes,
-            worn?.label ?? context.l10n.costumes,
-            worn != null,
+        for (final form in options)
+          RegiFilterChip(
+            label: form.label,
+            selected: form.id == formId,
+            onTap: () => onForm(form.id),
           ),
-        for (final form in others)
-          if (!form.isCostume) _chip(form),
+      ],
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        chips(bases.values),
+        for (final (title, options) in groups)
+          if (options.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            Semantics(
+              header: true,
+              child: Text(
+                title.toUpperCase(),
+                style: Theme.of(context).textTheme.labelLarge
+                    ?.copyWith(color: RegiInk.onShellMuted, letterSpacing: 2),
+              ),
+            ),
+            const SizedBox(height: 10),
+            chips(options),
+          ],
       ],
     );
   }
-
-  Widget _chip(PokemonFormRef form) => ChoiceChip(
-    label: Text(form.label),
-    selected: form.id == formId,
-    onSelected: (_) => onForm(form.id),
-  );
-
-  Widget _selector(
-    Iterable<PokemonFormRef> options,
-    String label,
-    bool selected,
-  ) => MenuAnchor(
-    menuChildren: [
-      for (final form in options)
-        MenuItemButton(
-          onPressed: () => onForm(form.id),
-          child: Text(form.label),
-        ),
-    ],
-    builder: (context, menu, _) => ChoiceChip(
-      label: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(label),
-          // El icono no toma el color de la etiqueta del chip.
-          Icon(
-            Icons.arrow_drop_down,
-            size: 18,
-            color: selected
-                ? RegiTheme.of(context).screen
-                : RegiTheme.of(context).onScreen,
-          ),
-        ],
-      ),
-      selected: selected,
-      showCheckmark: false,
-      onSelected: (_) => menu.isOpen ? menu.close() : menu.open(),
-    ),
-  );
 }
 
 /// Tarjeta oscura: los textos y las barras de las secciones están pensados
 /// para fondo oscuro.
 class _Panel extends StatelessWidget {
-  const _Panel({required this.child});
+  const _Panel({required this.child, this.padding = const EdgeInsets.all(14)});
 
   final Widget child;
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -533,7 +662,7 @@ class _Panel extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       border: Border.all(color: RegiInk.onShellMuted),
     ),
-    child: Padding(padding: const EdgeInsets.all(14), child: child),
+    child: Padding(padding: padding, child: child),
   );
 }
 

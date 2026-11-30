@@ -45,6 +45,12 @@ class PokemonFormRef {
 
   /// Gorra o cosplay de Pikachu.
   bool get isCostume => _costume.hasMatch(label);
+
+  /// Megaevolución (`Mega`, `Mega X`, `Mega Y`).
+  bool get isMega => label.startsWith('Mega');
+
+  /// Forma Gigamax (`Gmax`).
+  bool get isGmax => label.startsWith('Gmax');
 }
 
 /// Imágenes de la hembra en las especies cuyo aspecto cambia según el género.

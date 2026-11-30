@@ -35,9 +35,21 @@ String evolutionRequirement(EvolutionNode node, AppLocalizations l10n) => node
     .join(' ${l10n.evolutionOr} ');
 
 class PokemonEvolutionsSection extends ConsumerWidget {
-  const PokemonEvolutionsSection({super.key, required this.pokemonId});
+  const PokemonEvolutionsSection({
+    super.key,
+    required this.pokemonId,
+    this.showTitle = true,
+    this.inSheet = false,
+  });
 
   final int pokemonId;
+
+  /// Muestra el título «Evoluciones»; la hoja que lo contiene ya lo lleva.
+  final bool showTitle;
+
+  /// Está dentro de una hoja inferior: al abrir otro Pokémon la hoja se cierra
+  /// primero para que no quede encima de la pantalla nueva.
+  final bool inSheet;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -49,10 +61,11 @@ class PokemonEvolutionsSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 8,
       children: [
-        Text(
-          context.l10n.evolutions,
-          style: text.titleSmall?.copyWith(color: regi.onShell),
-        ),
+        if (showTitle)
+          Text(
+            context.l10n.evolutions,
+            style: text.titleSmall?.copyWith(color: regi.onShell),
+          ),
         switch (ref.watch(pokemonEvolutionsProvider(pokemonId))) {
           AsyncData(value: final chain?) when !chain.evolves => Text(
             context.l10n.doesNotEvolve,
@@ -66,6 +79,7 @@ class PokemonEvolutionsSection extends ConsumerWidget {
                   node: node,
                   depth: depth,
                   isCurrent: node.species.id == chain.currentSpeciesId,
+                  inSheet: inSheet,
                 ),
             ],
           ),
@@ -85,11 +99,13 @@ class _NodeTile extends ConsumerWidget {
     required this.node,
     required this.depth,
     required this.isCurrent,
+    required this.inSheet,
   });
 
   final EvolutionNode node;
   final int depth;
   final bool isCurrent;
+  final bool inSheet;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -111,7 +127,11 @@ class _NodeTile extends ConsumerWidget {
           borderRadius: BorderRadius.circular(8),
           onTap: isCurrent
               ? null
-              : () => context.push(AppRoutes.pokemon(species.id)),
+              : () {
+                  final router = GoRouter.of(context);
+                  if (inSheet) Navigator.of(context).pop();
+                  router.push(AppRoutes.pokemon(species.id));
+                },
           child: DecoratedBox(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(8),
