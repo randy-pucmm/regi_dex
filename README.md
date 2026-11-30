@@ -416,6 +416,30 @@ El Team Builder tiene sus propias pruebas al 200 %.
 
 <img src="docs/assets/A14_talkback.png" width="200" alt="Inicio con TalkBack: el foco está sobre el botón Pokémon">
 
+### Rendimiento (RNF-REN-05, PA-14)
+
+La evidencia se toma con **DevTools en modo profile**, que es el único que representa lo que se ve en producción (en debug los frames son mucho más lentos).
+
+**Criterio de «sin jank».** En el gráfico de frames de DevTools → Performance no aparece ningún frame rojo (UI o raster por encima del presupuesto: 16,7 ms a 60 Hz u 8,3 ms a 120 Hz) ni saltos visibles, tanto al desplazar el catálogo como al navegar, **con la sincronización activa**.
+
+**Qué hace trabajar a la app durante la sync.** Después del catálogo, `ImageSync` baja los ~1025 sprites (6 a la vez) y el LED sigue en «Sincronizando»; cada imagen emite un avance que vuelve a pintar la cabecera. Los lotes del catálogo se mapean en un isolate y se guardan en una transacción, y la lista se vuelve a emitir tras cada lote. Los ojos del LED y el anillo de las marcas se animan sin parar (se detienen con «reducir movimiento»).
+
+**Cómo se mide.**
+
+```powershell
+flutter devices
+flutter run --profile -d <id del teléfono>
+```
+
+`flutter run` imprime la dirección de DevTools. Con la app abierta en el teléfono:
+
+1. Inicio → Ajustes → **Borrar caché de imágenes**. Vuelve a la pantalla de Inicio.
+2. Toca el LED y elige **Sincronizar ahora**: el LED pasa a ↻ y arranca la pasada del catálogo y de las imágenes (unas 7 llamadas del presupuesto de PokéAPI; no repetirlo más de unas 8 veces por hora). Si «Simular API caída» está activo, desactívalo.
+3. En DevTools abre **Performance** y deja grabando el gráfico de frames mientras la sync está en curso.
+4. **Escenario A, desplazamiento.** Catálogo: desplazar la lista completa de arriba abajo con el dedo (varias pasadas rápidas).
+5. **Escenario B, navegación.** Inicio → Catálogo → abrir un Pokémon (animación Hero) → pasar por Combate, Movimientos e Información → volver → Favoritos → Trivia → Equipos, todo con el LED en ↻.
+6. Captura el gráfico de frames de cada escenario (y, si algún frame sale en rojo, el detalle de ese frame en «Frame analysis») y guárdalas en `docs/assets/` como `P01_scroll_catalogo.png`, `P02_navegacion_sync.png`, etc.
+
 ## 13. Limitaciones conocidas
 
 - **Límite de PokéAPI** de 100 llamadas por hora por IP. El refresco periódico puede posponerse para no superarlo.
