@@ -5,6 +5,8 @@ import '../../../ui/components/move_tile.dart' show TypeIcon;
 import '../../../ui/components/pokemon_image.dart';
 import '../domain/champions_pokemon.dart';
 import '../domain/team.dart';
+import '../../../l10n/l10n.dart';
+import 'team_texts.dart';
 
 /// Encabezado de las vistas de un miembro: su imagen, sus tipos, el apodo
 /// sobre la especie y su género. Un ✨ marca a los shiny.
@@ -25,15 +27,17 @@ class MemberHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     final species = pokemon?.name ?? member.showdownId;
     final hasNick = member.nickname.isNotEmpty;
     final gender = member.gender;
     final spoken = [
       if (hasNick) member.nickname,
       species,
-      if (gender != null) gender.label,
-      if (member.shiny) 'variocolor',
-      if (pokemon != null) 'tipo ${pokemon!.types.join(' y ')}',
+      if (gender != null) genderLabel(gender, l10n),
+      if (member.shiny) l10n.shinySpoken,
+      if (pokemon != null)
+        l10n.memberTypes(pokemon!.types.join(' ${l10n.and} ')),
     ].join(', ');
     return Semantics(
       header: true,

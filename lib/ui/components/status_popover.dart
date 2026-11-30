@@ -7,6 +7,7 @@ import 'hub_buttons.dart';
 import 'led_eyes.dart';
 import 'reduced_motion.dart';
 import 'shell_status_band.dart';
+import '../../l10n/l10n.dart';
 
 @immutable
 class StatusRow {
@@ -52,7 +53,7 @@ Future<void> showStatusPopover({
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'Cerrar',
+    barrierLabel: context.l10n.close,
     barrierColor: Colors.transparent,
     transitionDuration: reducedMotion(context)
         ? Duration.zero
@@ -227,7 +228,7 @@ class _Panel extends StatelessWidget {
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 240),
                       child: HexButton(
-                        label: 'Sincronizar ahora',
+                        label: context.l10n.syncNow,
                         color: tone,
                         onPressed: details.onSyncNow == null
                             ? null

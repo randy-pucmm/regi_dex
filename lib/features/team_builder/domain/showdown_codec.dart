@@ -6,14 +6,23 @@ import 'stat_points.dart';
 import 'team.dart';
 import 'team_format.dart';
 
+enum ShowdownWarningKind {
+  unknownPokemon,
+  unknownNature,
+  unknownLine,
+  unknownSpread,
+}
+
+/// Algo del texto que se omitió o se sustituyó en el miembro [slot].
+typedef ShowdownWarning = ({ShowdownWarningKind kind, int slot, String value});
+
 /// Resultado de [ShowdownCodec.decode]: el equipo y lo que no se pudo leer.
 class ShowdownImport {
   const ShowdownImport({required this.team, this.warnings = const []});
 
   final Team team;
 
-  /// Avisos en español sobre lo que se omitió o se sustituyó.
-  final List<String> warnings;
+  final List<ShowdownWarning> warnings;
 }
 
 /// Convierte equipos de y hacia el texto de Pokémon Showdown (RF-TB-08).
@@ -80,7 +89,7 @@ class ShowdownCodec {
     var name = defaultName;
     var format = defaultFormat;
     final members = <TeamMember>[];
-    final warnings = <String>[];
+    final warnings = <ShowdownWarning>[];
     var slot = 0;
 
     for (final block in _blocks(text)) {
@@ -168,7 +177,7 @@ class ShowdownCodec {
     List<String> lines,
     int slot,
     Map<String, ChampionsPokemon> byName,
-    List<String> warnings,
+    List<ShowdownWarning> warnings,
   ) {
     final head = lines.first.trim();
     final at = head.indexOf(' @ ');
@@ -178,9 +187,11 @@ class ShowdownCodec {
     final speciesName = species;
     final pokemon = byName[normalizeName(speciesName)];
     if (pokemon == null) {
-      warnings.add(
-        'Miembro $slot: no se reconoce al Pokémon «$speciesName» y se omitió.',
-      );
+      warnings.add((
+        kind: ShowdownWarningKind.unknownPokemon,
+        slot: slot,
+        value: speciesName,
+      ));
       return null;
     }
 
@@ -207,9 +218,11 @@ class ShowdownCodec {
         final word = line.substring(0, line.length - 7);
         final parsed = Nature.fromName(word);
         if (parsed == null) {
-          warnings.add(
-            'Miembro $slot: naturaleza desconocida «$word»; se usó Hardy.',
-          );
+          warnings.add((
+            kind: ShowdownWarningKind.unknownNature,
+            slot: slot,
+            value: word,
+          ));
         } else {
           nature = parsed;
         }
@@ -221,7 +234,11 @@ class ShowdownCodec {
       } else if (RegExp(r'^gender:', caseSensitive: false).hasMatch(line)) {
         gender ??= MemberGender.fromCode(line.substring(7));
       } else if (!_ignored.hasMatch(line)) {
-        warnings.add('Miembro $slot: línea no reconocida «$line».');
+        warnings.add((
+          kind: ShowdownWarningKind.unknownLine,
+          slot: slot,
+          value: line,
+        ));
       }
     }
     return TeamMember(
@@ -270,16 +287,22 @@ class ShowdownCodec {
     return (species: text.trim(), nickname: nickname, gender: gender);
   }
 
-  StatPoints _parsePoints(String text, int slot, List<String> warnings) {
+  StatPoints _parsePoints(
+    String text,
+    int slot,
+    List<ShowdownWarning> warnings,
+  ) {
     var points = StatPoints.zero;
     for (final part in text.split('/')) {
       final match = RegExp(r'^\s*(\d+)\s+(.+?)\s*$').firstMatch(part);
       final stat = match == null ? null : _statFor(match.group(2)!);
       if (match == null || stat == null) {
         if (part.trim().isNotEmpty) {
-          warnings.add(
-            'Miembro $slot: reparto no reconocido «${part.trim()}».',
-          );
+          warnings.add((
+            kind: ShowdownWarningKind.unknownSpread,
+            slot: slot,
+            value: part.trim(),
+          ));
         }
         continue;
       }

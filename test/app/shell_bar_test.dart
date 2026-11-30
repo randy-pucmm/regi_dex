@@ -21,6 +21,8 @@ import '../core/connectivity/connectivity_fakes.dart';
 import '../core/database/database_test_helpers.dart';
 import '../helpers/ui_test_helpers.dart';
 
+import 'package:regi_dex/l10n/l10n.dart';
+
 /// Pantalla de prueba que publica acciones en la barra inferior.
 class _Page extends StatefulWidget {
   const _Page({
@@ -152,6 +154,9 @@ Future<GoRouter> _pump(
         lastSyncAtProvider.overrideWith((ref) => Stream.value(null)),
       ],
       child: MaterialApp.router(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('es'),
         routerConfig: router,
         theme: RegiThemes.build(RegiVariant.regirock, Brightness.light),
       ),

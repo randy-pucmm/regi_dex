@@ -15,6 +15,8 @@ import '../../../core/database/database_test_helpers.dart';
 import '../../../helpers/fake_image_cache.dart';
 import '../../../helpers/ui_test_helpers.dart';
 
+import 'package:regi_dex/l10n/l10n.dart';
+
 PokemonDetail _detail({
   Map<int, int> stats = const {},
   List<PokemonFormRef> forms = const [],
@@ -42,7 +44,7 @@ PokemonDetail _detail({
 Future<void> _open(
   WidgetTester tester,
   Stream<PokemonDetail?> detail, {
-  List<String>? shared,
+  List<(int, String, String)>? shared,
   PokemonDetail? form,
   MoveGames games = const MoveGames.empty(),
 }) async {
@@ -66,13 +68,19 @@ Future<void> _open(
             .overrideWith((ref) => const MoveGames.empty()),
         appDatabaseProvider.overrideWithValue(db),
         favoriteIdsProvider.overrideWith((ref) => Stream.value({1})),
-        shareTextProvider.overrideWithValue((text) async => shared?.add(text)),
+        shareImageProvider.overrideWithValue(
+          (png, fileName, text) async =>
+              shared?.add((png.length, fileName, text)),
+        ),
         pokemonMovesProvider.overrideWith(
           (ref, request) => const MovePage(moves: [], page: 0, totalPages: 0),
         ),
         imageCacheManagerProvider.overrideWithValue(FakeImageCache()),
       ],
       child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('es'),
         theme: RegiThemes.build(RegiVariant.regirock, Brightness.light),
         home: const Scaffold(body: PokemonDetailPage(id: 1)),
       ),
@@ -150,13 +158,27 @@ void main() {
     expect(find.byTooltip('Ver macho'), findsOneWidget);
   });
 
-  testWidgets('compartir envía nombre, número y tipos', (tester) async {
-    final shared = <String>[];
-    await _open(tester, Stream.value(_detail()), shared: shared);
+  testWidgets('compartir genera la Pokémon Card como PNG con su texto', (
+    tester,
+  ) async {
+    useScreen(tester, const Size(400, 1200));
+    final shared = <(int, String, String)>[];
+    await _open(tester, Stream.value(_detail(stats: {1: 45})), shared: shared);
 
     await tester.tap(find.byTooltip('Compartir'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.text('COMPARTIR'));
+      // Codificar el PNG tarda lo que tarde la máquina.
+      while (shared.isEmpty) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    });
 
-    expect(shared, ['Bulbasaur (N.º 0001) · Tipo: Planta · RegiDex']);
+    final (bytes, fileName, text) = shared.single;
+    expect(bytes, greaterThan(0));
+    expect(fileName, 'regidex-bulbasaur.png');
+    expect(text, 'Bulbasaur (N.º 0001) · Tipo: Planta · RegiDex');
   });
 
   testWidgets('una forma sin descargar conserva la base y avisa', (

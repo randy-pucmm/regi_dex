@@ -6,8 +6,13 @@ import 'package:regi_dex/ui/tokens/regi_palette.dart';
 
 import '../../helpers/ui_test_helpers.dart';
 
+import 'package:regi_dex/l10n/l10n.dart';
+
 Widget _app(Widget body) {
   return MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    locale: const Locale('es'),
     theme: RegiThemes.build(RegiVariant.regirock, Brightness.light),
     home: Builder(
       builder: (context) => Scaffold(

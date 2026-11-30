@@ -7,6 +7,8 @@ import '../domain/battle_stat.dart';
 import '../domain/stat_calculator.dart';
 import 'member_scaffold.dart';
 import 'team_draft.dart';
+import '../../../l10n/l10n.dart';
+import 'team_texts.dart';
 
 /// Hoja para repartir los SP de una estadística (RF-TB-04, RF-TB-05): un
 /// deslizador y botones de +1/−1, la estadística final a nivel 50 y los SP que
@@ -52,9 +54,9 @@ class _StatPointsSheet extends ConsumerWidget {
         ? null
         : finalStats(base, points, member.nature)[stat];
     final tone = member.nature.up == stat
-        ? ' (sube un 10 %)'
+        ? context.l10n.natureUp
         : member.nature.down == stat
-        ? ' (baja un 10 %)'
+        ? context.l10n.natureDown
         : '';
 
     void change(int next) => ref
@@ -71,19 +73,27 @@ class _StatPointsSheet extends ConsumerWidget {
           children: [
             Semantics(
               header: true,
-              child: Text('${stat.label}$tone', style: text.titleLarge),
+              child: Text(
+                '${battleStatLabel(stat, context.l10n)}$tone',
+                style: text.titleLarge,
+              ),
             ),
             if (finalValue != null)
-              StatValueBar(label: 'Final', value: finalValue),
+              StatValueBar(label: context.l10n.statFinal, value: finalValue),
             Semantics(
               liveRegion: true,
-              label:
-                  'Quedan $remaining SP de ${regulation.maxPointsTotal}. '
-                  'Máximo ${regulation.maxPointsPerStat} por estadística.',
+              label: context.l10n.spSemantics(
+                remaining,
+                regulation.maxPointsTotal,
+                regulation.maxPointsPerStat,
+              ),
               child: ExcludeSemantics(
                 child: Text(
-                  'Quedan $remaining de ${regulation.maxPointsTotal} SP '
-                  '(máximo ${regulation.maxPointsPerStat} por estadística)',
+                  context.l10n.spLeftShort(
+                    remaining,
+                    regulation.maxPointsTotal,
+                    regulation.maxPointsPerStat,
+                  ),
                   style: text.titleSmall,
                 ),
               ),
@@ -91,7 +101,9 @@ class _StatPointsSheet extends ConsumerWidget {
             Row(
               children: [
                 IconButton(
-                  tooltip: 'Quitar 1 SP de ${stat.label}',
+                  tooltip: context.l10n.removeSp(
+                    battleStatLabel(stat, context.l10n),
+                  ),
                   constraints: const BoxConstraints.tightFor(
                     width: 48,
                     height: 48,
@@ -125,7 +137,9 @@ class _StatPointsSheet extends ConsumerWidget {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Añadir 1 SP a ${stat.label}',
+                  tooltip: context.l10n.addSp(
+                    battleStatLabel(stat, context.l10n),
+                  ),
                   constraints: const BoxConstraints.tightFor(
                     width: 48,
                     height: 48,
@@ -139,7 +153,7 @@ class _StatPointsSheet extends ConsumerWidget {
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Listo'),
+                child: Text(context.l10n.done),
               ),
             ),
           ],

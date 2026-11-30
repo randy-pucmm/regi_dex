@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../tokens/regi_colors.dart';
 import 'move_tile.dart' show TypeIcon;
+import '../../l10n/l10n.dart';
 
 /// Tarjeta compacta de un movimiento: el icono de su tipo a toda la altura, el
 /// nombre y solo el número de PP. Sin [name] es una casilla vacía. Con [onTap]
@@ -16,7 +17,7 @@ class MoveCard extends StatelessWidget {
     this.pp,
     this.onTap,
     this.onLongPress,
-    this.emptyLabel = 'Vacío',
+    this.emptyLabel,
   });
 
   /// Null para una casilla vacía.
@@ -30,7 +31,7 @@ class MoveCard extends StatelessWidget {
   final VoidCallback? onLongPress;
 
   /// Texto de la casilla vacía.
-  final String emptyLabel;
+  final String? emptyLabel;
 
   /// Alto mínimo y lado del icono (llena la altura de la tarjeta).
   static const height = 52.0;
@@ -38,16 +39,18 @@ class MoveCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
+    final emptyText = emptyLabel ?? l10n.moveEmpty;
     final move = name;
     final empty = move == null;
     final color = empty
         ? RegiInk.onShellMuted
         : RegiTypeColors.of(typeKey ?? '');
     final spoken = empty
-        ? '$emptyLabel. Toca para elegir un movimiento'
+        ? l10n.moveEmptySemantics(emptyText)
         : [
             move,
-            if (typeLabel != null) 'tipo $typeLabel',
+            if (typeLabel != null) l10n.moveTypeSpoken(typeLabel!),
             if (pp != null) 'PP $pp',
           ].join(', ');
     final body = Row(
@@ -66,7 +69,7 @@ class MoveCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                empty ? emptyLabel : move,
+                empty ? emptyText : move,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: text.titleSmall?.copyWith(

@@ -6,7 +6,8 @@ import '../../../ui/tokens/regi_colors.dart';
 import '../domain/team_format.dart';
 import '../domain/team_issue.dart';
 import 'create_team_dialog.dart';
-import 'team_tile.dart';
+import '../../../l10n/l10n.dart';
+import 'team_texts.dart';
 
 /// Nombre y formato de un equipo, tal como los deja la ventana «Editar».
 typedef TeamDetails = ({String name, TeamFormat format});
@@ -47,7 +48,7 @@ class _EditTeamDialogState extends State<_EditTeamDialog> {
 
   @override
   Widget build(BuildContext context) => RegiDialog(
-    title: 'Editar equipo',
+    title: context.l10n.teamEditTitle,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 14,
@@ -59,22 +60,22 @@ class _EditTeamDialogState extends State<_EditTeamDialog> {
           textCapitalization: TextCapitalization.sentences,
           style: const TextStyle(color: RegiInk.onShell),
           cursorColor: RegiInk.onShell,
-          decoration: const InputDecoration(
-            labelText: 'Nombre del equipo',
+          decoration: InputDecoration(
+            labelText: context.l10n.teamName,
             counterText: '',
-            labelStyle: TextStyle(color: RegiInk.onShellMuted),
-            floatingLabelStyle: TextStyle(color: RegiInk.onShell),
-            enabledBorder: OutlineInputBorder(
+            labelStyle: const TextStyle(color: RegiInk.onShellMuted),
+            floatingLabelStyle: const TextStyle(color: RegiInk.onShell),
+            enabledBorder: const OutlineInputBorder(
               borderSide: BorderSide(color: RegiInk.onShellMuted),
             ),
-            focusedBorder: OutlineInputBorder(
+            focusedBorder: const OutlineInputBorder(
               borderSide: BorderSide(color: RegiInk.onShell, width: 2),
             ),
           ),
           onSubmitted: (_) => _accept(),
         ),
         Semantics(
-          label: 'Formato del equipo',
+          label: context.l10n.teamFormatField,
           child: SizedBox(
             height: 96,
             child: Row(
@@ -83,7 +84,7 @@ class _EditTeamDialogState extends State<_EditTeamDialog> {
                 for (final format in TeamFormat.values)
                   Expanded(
                     child: HexChoice(
-                      label: teamFormatLabel(format),
+                      label: teamFormatLabel(format, context.l10n),
                       vertical: true,
                       selected: _format == format,
                       filled: true,
@@ -96,13 +97,13 @@ class _EditTeamDialogState extends State<_EditTeamDialog> {
           ),
         ),
         HexChoice(
-          label: 'Aceptar',
+          label: context.l10n.accept,
           filled: true,
           selected: true,
           onPressed: _accept,
         ),
         HexChoice(
-          label: 'Cancelar',
+          label: context.l10n.cancel,
           onPressed: () => Navigator.of(context).pop(),
         ),
       ],
@@ -113,18 +114,18 @@ class _EditTeamDialogState extends State<_EditTeamDialog> {
 /// Ventana que lista los problemas que impiden guardar o exportar un equipo.
 Future<void> showTeamIssuesDialog(
   BuildContext context, {
-  required String action,
+  required bool forExport,
   required List<TeamIssue> issues,
 }) => showDialog<void>(
   context: context,
   builder: (context) => RegiDialog(
-    title: 'Problemas del equipo',
+    title: context.l10n.teamProblems,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
         Text(
-          'Corrige esto para poder $action el equipo:',
+          forExport ? context.l10n.fixBeforeExport : context.l10n.fixBeforeSave,
           style: Theme.of(context).textTheme.bodyMedium
               ?.copyWith(color: RegiInk.onShell),
         ),
@@ -136,14 +137,14 @@ Future<void> showTeamIssuesDialog(
               const Icon(Icons.error_outline, size: 20, color: RegiInk.onShell),
               Expanded(
                 child: Text(
-                  issue.message,
+                  teamIssueMessage(issue, context.l10n),
                   style: const TextStyle(color: RegiInk.onShell),
                 ),
               ),
             ],
           ),
         HexChoice(
-          label: 'Entendido',
+          label: context.l10n.understood,
           filled: true,
           selected: true,
           onPressed: () => Navigator.of(context).pop(),
@@ -159,23 +160,23 @@ Future<bool> showDiscardChangesDialog(BuildContext context) async {
   final discard = await showDialog<bool>(
     context: context,
     builder: (context) => RegiDialog(
-      title: 'Cambios sin guardar',
+      title: context.l10n.unsavedTitle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
-          const Text(
-            'Si sales ahora, se pierden los cambios de este equipo.',
-            style: TextStyle(color: RegiInk.onShell),
+          Text(
+            context.l10n.unsavedBody,
+            style: const TextStyle(color: RegiInk.onShell),
           ),
           HexChoice(
-            label: 'Descartar cambios',
+            label: context.l10n.discardChanges,
             filled: true,
             selected: true,
             onPressed: () => Navigator.of(context).pop(true),
           ),
           HexChoice(
-            label: 'Seguir editando',
+            label: context.l10n.keepEditing,
             onPressed: () => Navigator.of(context).pop(false),
           ),
         ],

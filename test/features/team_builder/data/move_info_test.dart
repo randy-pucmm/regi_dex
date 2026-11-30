@@ -6,6 +6,12 @@ import 'package:regi_dex/features/team_builder/data/champions_local_source.dart'
 
 import '../../../core/database/database_test_helpers.dart';
 
+import 'package:flutter/widgets.dart' show Locale;
+import 'package:regi_dex/features/team_builder/presentation/team_texts.dart';
+import 'package:regi_dex/l10n/l10n.dart';
+
+final _es = lookupAppLocalizations(const Locale('es'));
+
 void main() {
   late AppDatabase db;
   late ChampionsLocalSource local;
@@ -65,7 +71,7 @@ void main() {
       expect(info.power, 50);
       expect(info.accuracy, 100);
       expect(info.pp, 20);
-      expect(info.summary, 'Físico · Pot. 50 · Prec. 100');
+      expect(moveSummary(info, _es), 'Físico · Pot. 50 · Prec. 100');
       expect(index.of('flame-charge')?.pp, 20);
       expect(index.of('DOUBLE EDGE')?.typeKey, 'water');
     },
@@ -82,10 +88,10 @@ void main() {
       expect(edge.typeLabel, 'water');
       expect(edge.category, MoveCategory.special);
       expect(edge.pp, isNull);
-      expect(edge.summary, 'Especial');
+      expect(moveSummary(edge, _es), 'Especial');
       final mystery = index.of('Mystery')!;
       expect(mystery.typeKey, isNull);
-      expect(mystery.summary, isEmpty);
+      expect(moveSummary(mystery, _es), isEmpty);
     },
   );
 

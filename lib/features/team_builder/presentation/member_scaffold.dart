@@ -15,6 +15,7 @@ import '../domain/usage_suggestions.dart';
 import 'member_header.dart';
 import 'team_draft.dart';
 import 'team_editor_dialogs.dart';
+import '../../../l10n/l10n.dart';
 
 /// Qué miembro de qué equipo muestra una vista, tal como sale de la ruta.
 @immutable
@@ -98,12 +99,12 @@ class MemberScaffold extends ConsumerWidget {
           children: [
             draft.isLoading
                 ? const CircularProgressIndicator()
-                : const Text('No se encontró este miembro del equipo.'),
+                : Text(context.l10n.memberNotFound),
             if (!draft.isLoading)
               SizedBox(
                 width: 200,
                 child: HexButton(
-                  label: 'Volver',
+                  label: context.l10n.back,
                   color: RegiInk.onShell,
                   onPressed: () => context.pop(),
                 ),
@@ -151,7 +152,7 @@ class MemberScaffold extends ConsumerWidget {
               child: Row(
                 children: [
                   IconButton(
-                    tooltip: 'Volver',
+                    tooltip: context.l10n.back,
                     constraints: const BoxConstraints.tightFor(
                       width: 48,
                       height: 48,

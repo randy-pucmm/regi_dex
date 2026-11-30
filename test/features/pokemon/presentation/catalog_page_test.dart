@@ -18,6 +18,8 @@ import '../../../helpers/fake_image_cache.dart';
 import '../../../helpers/ui_test_helpers.dart';
 import '../fake_pokemon_repository.dart';
 
+import 'package:regi_dex/l10n/l10n.dart';
+
 class _Repo extends FakePokemonRepository {
   _Repo(this._pokemon, {this.onWatch});
 
@@ -69,6 +71,9 @@ Future<_Repo> _open(
         imageCacheManagerProvider.overrideWithValue(FakeImageCache()),
       ],
       child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('es'),
         theme: RegiThemes.build(RegiVariant.regirock, Brightness.light),
         home: const Scaffold(body: CatalogPage()),
       ),
@@ -248,7 +253,7 @@ void main() {
       await openSearch(tester);
 
       expect(find.byType(TextField), findsOneWidget);
-      expect(find.bySemanticsLabel('Buscar por nombre o número'), findsOne);
+      expect(find.bySemanticsLabel('Nombre o número'), findsOne);
       expect(find.byType(PokemonTile), findsNWidgets(3));
     });
 

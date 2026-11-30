@@ -5,6 +5,7 @@ import '../tokens/regi_colors.dart';
 import 'haptic_tap.dart';
 import 'hexagon_border.dart';
 import 'indicator_glyph.dart';
+import '../../l10n/l10n.dart';
 
 /// Marca de color con etiqueta de la cabecera (RED, API, DATOS).
 @immutable
@@ -234,7 +235,7 @@ class _Wordmark extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Semantics(
       header: true,
-      label: 'RegiDex, Pokédex Nacional, 1025',
+      label: context.l10n.wordmarkSemantics,
       excludeSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -275,7 +276,7 @@ class _Wordmark extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'POKÉDEX NACIONAL · 1 025',
+            context.l10n.wordmarkSubtitle,
             style: text.labelSmall?.copyWith(
               color: regi.onShellMuted,
               letterSpacing: 1.2,
@@ -359,7 +360,7 @@ class ShellHomeButton extends StatelessWidget {
     );
     return Semantics(
       button: true,
-      label: 'Inicio',
+      label: context.l10n.homeButton,
       excludeSemantics: true,
       onTap: onTap,
       child: InkResponse(
@@ -380,7 +381,7 @@ class ShellHomeButton extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                'Inicio',
+                context.l10n.homeButton,
                 style: text.labelSmall?.copyWith(
                   color: regi.onShell,
                   fontWeight: FontWeight.w700,

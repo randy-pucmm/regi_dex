@@ -26,13 +26,35 @@ abstract final class RegiThemes {
           onSurface: regi.onScreen,
         );
 
+    final text = _textTheme(regi.onScreen);
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: regi.screen,
-      textTheme: _textTheme(regi.onScreen),
+      textTheme: text,
+      chipTheme: _chipTheme(regi, text.labelLarge!),
       extensions: [regi],
+    );
+  }
+
+  /// El borde por defecto casi no se ve sobre la pantalla: la opción elegida
+  /// invierte los colores.
+  static ChipThemeData _chipTheme(RegiTheme regi, TextStyle label) {
+    Color pick(Set<WidgetState> states, Color selected, Color other) =>
+        states.contains(WidgetState.selected) ? selected : other;
+    return ChipThemeData(
+      color: WidgetStateProperty.resolveWith(
+        (states) => pick(states, regi.onScreen, Colors.transparent),
+      ),
+      side: BorderSide(color: regi.onScreen, width: 1.5),
+      labelStyle: label.copyWith(
+        color: WidgetStateColor.resolveWith(
+          (states) => pick(states, regi.screen, regi.onScreen),
+        ),
+      ),
+      checkmarkColor: regi.screen,
+      deleteIconColor: regi.onScreen,
     );
   }
 

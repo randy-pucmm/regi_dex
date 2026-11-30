@@ -22,6 +22,8 @@ import '../../../helpers/fake_image_cache.dart';
 import '../../../helpers/ui_test_helpers.dart';
 import '../fake_champions_repository.dart';
 
+import 'package:regi_dex/l10n/l10n.dart';
+
 /// Garchomp tal como lo publica Champions (nivel 50, 0 SP, naturaleza neutra).
 const garchompStats = ChampionsStats(
   hp: 183,
@@ -153,6 +155,9 @@ Future<TeamBuilderHost> pumpTeamBuilder(
       ),
     ],
     child: MaterialApp.router(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('es'),
       routerConfig: router,
       theme: RegiThemes.build(RegiVariant.regirock, Brightness.light),
     ),

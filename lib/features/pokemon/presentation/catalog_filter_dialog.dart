@@ -9,6 +9,7 @@ import '../../../ui/tokens/regi_colors.dart';
 import '../domain/catalog_filters.dart';
 import '../domain/pokemon_query.dart';
 import 'catalog_search.dart';
+import '../../../l10n/l10n.dart';
 
 /// Abre el panel de filtros y orden bajo la cabecera de la carcasa.
 Future<void> showCatalogFilters(BuildContext context) => showDialog<void>(
@@ -53,22 +54,22 @@ class _CatalogFilterDialogState extends ConsumerState<CatalogFilterDialog> {
     final top = MediaQuery.paddingOf(context).top + _headerHeight;
 
     return RegiDialog(
-      title: 'Filtros y orden',
+      title: context.l10n.filtersTitle,
       alignment: Alignment.topCenter,
       insetPadding: EdgeInsets.fromLTRB(20, top, 20, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _SectionLabel('Ordenar por'),
+          _SectionLabel(context.l10n.sortBy),
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final (sort, label) in const [
-                (PokemonSort.number, 'Número'),
-                (PokemonSort.name, 'Nombre'),
-                (PokemonSort.baseTotal, 'Total base'),
+              for (final (sort, label) in [
+                (PokemonSort.number, context.l10n.sortNumber),
+                (PokemonSort.name, context.l10n.sortName),
+                (PokemonSort.baseTotal, context.l10n.sortBaseTotal),
               ])
                 SizedBox(
                   width: 150,
@@ -86,7 +87,7 @@ class _CatalogFilterDialogState extends ConsumerState<CatalogFilterDialog> {
             children: [
               Expanded(
                 child: HexChoice(
-                  label: 'Ascendente',
+                  label: context.l10n.sortAscending,
                   filled: true,
                   selected: !query.descending,
                   onPressed: () => controller.setDescending(false),
@@ -94,7 +95,7 @@ class _CatalogFilterDialogState extends ConsumerState<CatalogFilterDialog> {
               ),
               Expanded(
                 child: HexChoice(
-                  label: 'Descendente',
+                  label: context.l10n.sortDescending,
                   filled: true,
                   selected: query.descending,
                   onPressed: () => controller.setDescending(true),
@@ -105,13 +106,13 @@ class _CatalogFilterDialogState extends ConsumerState<CatalogFilterDialog> {
           if (options.isEmpty) ...[
             const SizedBox(height: 22),
             Text(
-              'Los filtros se activan al descargar el catálogo por primera vez.',
+              context.l10n.filtersNeedCatalog,
               style: Theme.of(context).textTheme.bodyMedium
                   ?.copyWith(color: RegiInk.onShellMuted),
             ),
           ] else ...[
             const SizedBox(height: 22),
-            const _SectionLabel('Tipo'),
+            _SectionLabel(context.l10n.filterType),
             const SizedBox(height: 10),
             Wrap(
               spacing: 6,
@@ -128,7 +129,7 @@ class _CatalogFilterDialogState extends ConsumerState<CatalogFilterDialog> {
               ],
             ),
             const SizedBox(height: 22),
-            const _SectionLabel('Generación'),
+            _SectionLabel(context.l10n.filterGeneration),
             const SizedBox(height: 10),
             _ChipWrap(
               options: options.generations,
@@ -137,7 +138,7 @@ class _CatalogFilterDialogState extends ConsumerState<CatalogFilterDialog> {
                   controller.toggle(FilterCategory.generations, id),
             ),
             const SizedBox(height: 22),
-            const _SectionLabel('Grupo huevo'),
+            _SectionLabel(context.l10n.filterEggGroup),
             const SizedBox(height: 10),
             _ChipWrap(
               options: options.eggGroups,
@@ -145,7 +146,7 @@ class _CatalogFilterDialogState extends ConsumerState<CatalogFilterDialog> {
               onToggle: (id) => controller.toggle(FilterCategory.eggGroups, id),
             ),
             const SizedBox(height: 22),
-            const _SectionLabel('Habilidad'),
+            _SectionLabel(context.l10n.filterAbility),
             const SizedBox(height: 10),
             _AbilityPicker(
               options: options.abilities,
@@ -161,13 +162,13 @@ class _CatalogFilterDialogState extends ConsumerState<CatalogFilterDialog> {
             children: [
               Expanded(
                 child: HexChoice(
-                  label: 'Limpiar filtros',
+                  label: context.l10n.clearFilters,
                   onPressed: query.hasFilters ? controller.clearFilters : () {},
                 ),
               ),
               Expanded(
                 child: HexChoice(
-                  label: 'Listo',
+                  label: context.l10n.done,
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ),
@@ -259,7 +260,7 @@ class _AbilityPickerState extends State<_AbilityPicker> {
           style: TextStyle(color: regi),
           cursorColor: regi,
           decoration: InputDecoration(
-            labelText: 'Buscar habilidad',
+            labelText: context.l10n.searchAbility,
             labelStyle: const TextStyle(color: RegiInk.onShellMuted),
             prefixIcon: const Icon(Icons.search, color: RegiInk.onShell),
             enabledBorder: OutlineInputBorder(
@@ -287,13 +288,13 @@ class _AbilityPickerState extends State<_AbilityPicker> {
           ),
         if (text.isNotEmpty && matches.isEmpty)
           Text(
-            'Ninguna habilidad coincide.',
+            context.l10n.noAbilityMatch,
             style: Theme.of(context).textTheme.bodyMedium
                 ?.copyWith(color: RegiInk.onShellMuted),
           ),
         if (matches.length > widget.limit)
           Text(
-            'Hay ${matches.length} coincidencias; escribe más para acotar.',
+            context.l10n.tooManyMatches(matches.length),
             style: Theme.of(context).textTheme.bodyMedium
                 ?.copyWith(color: RegiInk.onShellMuted),
           ),

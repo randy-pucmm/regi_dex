@@ -4,6 +4,7 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import '../../../ui/components/pokemon_image.dart';
 import '../domain/champions_pokemon.dart';
 import '../domain/name_key.dart';
+import '../../../l10n/l10n.dart';
 
 /// Hoja para elegir un Pokémon del plantel con búsqueda por nombre. Devuelve el
 /// elegido, o null si se cierra sin elegir.
@@ -49,16 +50,16 @@ class _PokemonPickerState extends State<_PokemonPicker> {
             padding: const EdgeInsets.all(16),
             child: TextField(
               autofocus: false,
-              decoration: const InputDecoration(
-                labelText: 'Buscar Pokémon',
-                prefixIcon: Icon(Icons.search),
+              decoration: InputDecoration(
+                labelText: context.l10n.searchPokemon,
+                prefixIcon: const Icon(Icons.search),
               ),
               onChanged: (value) => setState(() => _query = value),
             ),
           ),
           Expanded(
             child: shown.isEmpty
-                ? const Center(child: Text('Ningún Pokémon coincide.'))
+                ? Center(child: Text(context.l10n.noPokemonMatch))
                 : ListView.builder(
                     itemCount: shown.length,
                     itemBuilder: (context, index) {

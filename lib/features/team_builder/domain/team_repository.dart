@@ -12,9 +12,9 @@ abstract interface class TeamRepository {
   /// Guarda [team]: lo crea si no tiene `id` o lo actualiza. Devuelve el id.
   Future<int> save(Team team);
 
-  /// Guarda una copia de [id] con «(copia)» en el nombre. Devuelve el id de la
+  /// Guarda una copia de [id] con «([suffix])» en el nombre. Devuelve el id de la
   /// copia, o null si [id] no existe.
-  Future<int?> duplicate(int id);
+  Future<int?> duplicate(int id, {String suffix});
 
   /// Borra el equipo [id].
   Future<void> delete(int id);

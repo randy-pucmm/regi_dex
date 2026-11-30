@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../tokens/stat_value_color.dart';
+import '../../l10n/l10n.dart';
 
 /// Barra compacta de una estadística: etiqueta, barra y valor. La barra se
 /// llena según `value / max` y cambia de rojo (0) a verde (máximo) con
@@ -123,11 +124,12 @@ class StatValueBar extends StatelessWidget {
         ),
       ],
     );
+    final l10n = context.l10n;
     final spoken =
         '$label: $value${note == null ? '' : ', $note'}'
-        '${trend > 0 ? ', sube con la naturaleza' : ''}'
-        '${trend < 0 ? ', baja con la naturaleza' : ''}'
-        '${gain > 0 ? ', $gain ganados con SP y naturaleza' : ''}'
+        '${trend > 0 ? ', ${l10n.natureRaises}' : ''}'
+        '${trend < 0 ? ', ${l10n.natureLowers}' : ''}'
+        '${gain > 0 ? ', ${l10n.statGained(gain)}' : ''}'
         '${semanticHint == null ? '' : '. $semanticHint'}';
     return Semantics(
       container: true,

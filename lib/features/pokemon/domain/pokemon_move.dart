@@ -1,27 +1,22 @@
 import 'title_case.dart';
 
 enum MoveMethod {
-  all(null, 'Todos'),
-  levelUp(1, 'Nivel'),
-  machine(4, 'MT'),
-  tutor(3, 'Tutor'),
-  egg(2, 'Huevo');
+  all(null),
+  levelUp(1),
+  machine(4),
+  tutor(3),
+  egg(2);
 
-  const MoveMethod(this.id, this.label);
+  const MoveMethod(this.id);
 
   /// Id de `move_learn_method` en PokéAPI; null junta todos los métodos.
   final int? id;
-  final String label;
 }
 
 enum MoveCategory {
-  status('Estado'),
-  physical('Físico'),
-  special('Especial');
-
-  const MoveCategory(this.label);
-
-  final String label;
+  status,
+  physical,
+  special;
 
   /// La de [damageClassId] (1 estado, 2 físico, 3 especial), o null.
   static MoveCategory? fromId(int? damageClassId) => switch (damageClassId) {

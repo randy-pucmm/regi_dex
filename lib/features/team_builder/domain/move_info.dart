@@ -27,13 +27,6 @@ class MoveInfo {
   /// Prioridad del movimiento (0 normal, positiva ataca antes); null si no se
   /// conoce.
   final int? priority;
-
-  /// Resumen corto: `Físico · Pot. 90 · Prec. 100`; vacío si no hay datos.
-  String get summary => [
-    ?category?.label,
-    if (power != null) 'Pot. $power',
-    if (accuracy != null) 'Prec. $accuracy',
-  ].join(' · ');
 }
 
 /// Los movimientos de PokéAPI por nombre, para completar los de Champions.

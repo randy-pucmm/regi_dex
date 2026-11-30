@@ -20,10 +20,13 @@ Ambos trabajamos en todas las capas y revisamos el código del otro mediante pul
 | Sprint 0: documentación, diagramas y planificación | 23–26 oct 2026 | ✅ Completado |
 | Sprint 1: fundaciones (estructura, DI, Drift, cliente GraphQL, monitor de conectividad, kit UI) | 27 oct – 2 nov 2026 | ✅ Completado |
 | Sprint 2: catálogo offline (sync paginada, repositorio, lista observada, indicador de conexión) | 3–10 nov 2026 | ✅ Completado |
-| Entrega de **Avance** (≈40 %) | 11 nov 2026 | ⏳ Preparada; se demuestra en clase |
+| Entrega de **Avance** (≈40 %) | 11 nov 2026 | ✅ Completado |
+| Sprint 3: detalle y resiliencia (detalle, integridad, reintentos y simulador de caída) | 12–18 nov 2026 | ✅ Completado |
+| Sprint 4: gamificación y temas (trivia, seis temas, idioma, Pokémon Card y Team Builder) | 19–25 nov 2026 | ✅ Completado |
+| Sprint 5: calidad y entrega (accesibilidad, pruebas, rendimiento y documentación) | 26–30 nov 2026 | ⏳ En curso |
 | **Entrega final** y defensa | 30 nov 2026 | ⏳ Pendiente |
 
-Lo que todavía no está implementado se marca como *planificado* en cada sección.
+Las funciones que describe este README están implementadas.
 
 ## Avance del 11 de noviembre
 
@@ -77,6 +80,18 @@ Todo funciona **con o sin conexión**: la interfaz siempre se construye desde la
 
 ![Mockup del indicador en sus cuatro estados](docs/assets/MR01_pokedex_indicador.png)
 
+**La app en un dispositivo Android:**
+
+| Inicio | Catálogo | Detalle | Pokémon Card |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/assets/A01_inicio.png" width="200" alt="Pantalla de inicio"> | <img src="docs/assets/A02_catalogo.png" width="200" alt="Catálogo"> | <img src="docs/assets/A03_detalle.png" width="200" alt="Detalle de Charizard"> | <img src="docs/assets/A04_card.png" width="200" alt="Vista previa de la Pokémon Card"> |
+
+| Favoritos | Trivia | Resultado y logros | Equipos |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/assets/A05_favoritos.png" width="200" alt="Favoritos"> | <img src="docs/assets/A06_trivia_pregunta.png" width="200" alt="Pregunta de la trivia"> | <img src="docs/assets/A07_trivia_resultado.png" width="200" alt="Resultado, ranking y logros"> | <img src="docs/assets/A08_equipos.png" width="200" alt="Lista de equipos"> |
+
+<img src="docs/assets/A09_ajustes.png" width="200" alt="Ajustes: tema, modo e idioma">
+
 ## 2. Requisitos de ejecución
 
 | Herramienta | Versión |
@@ -106,11 +121,13 @@ flutter run
 | `http` | Transporte HTTP | Implementado | Cliente del enlace GraphQL: fija el timeout de conexión y permite simular el servidor en las pruebas. |
 | `connectivity_plus` | Eventos de red | Implementado | Disparador del health-check contra PokéAPI (ADR-007). |
 | `clock` · `fake_async` (dev) | Reloj | Implementado | Reloj inyectable y reloj falso para probar la histéresis y los reintentos sin esperas reales. |
-| `crypto` | Integridad | Implementado | SHA-1 del `content_hash` de cada Pokémon (ADR-006). La verificación contra PokéAPI llega en la entrega final. |
+| `crypto` | Integridad | Implementado | SHA-1 del `content_hash` de cada Pokémon (ADR-006). `IntegrityChecker` lo contrasta con PokéAPI (§9). |
 | `cached_network_image` + `flutter_cache_manager` | Imágenes | Implementado | Caché de disco LRU acotada; las imágenes no van a la BD (ADR-004). |
 | `go_router` | Navegación | Implementado | Rutas declarativas: pantalla de Inicio con los destinos del rediseño y una carcasa común. |
-| `freezed` + `json_serializable` | Modelos | Planificado | Hoy las entidades, los DTOs y los estados sellados están escritos a mano. |
-| `fl_chart` · `share_plus` · `intl` | UI | Planificado | Gráfico de estadísticas, tarjeta compartible e internacionalización es/en (ADR-011). |
+| `freezed` + `json_serializable` | Modelos | Descartado | Las entidades, los DTOs y los estados sellados están escritos a mano. |
+| `share_plus` | Compartir | Implementado | Pokémon Card como imagen y texto Showdown. |
+| `flutter_localizations` + `intl` | i18n | Implementado | Textos es/en en ARB (`lib/l10n`); el idioma se elige en Ajustes. Cubre toda la app, incluido el Team Builder (ADR-011). |
+| `fl_chart` | UI | Descartado | Las estadísticas se dibujan con barras propias del kit Regi. |
 
 ## 5. Arquitectura
 
@@ -149,10 +166,10 @@ lib/
 │   │   ├── domain/            # Pokemon, PokemonQuery, PokemonRepository y los casos de uso WatchPokemon y RefreshCatalog
 │   │   ├── data/              # CatalogSync, fuente remota, DTOs, mapeo a filas, content_hash y repositorio
 │   │   └── presentation/      # catalog_page, catalog_state (estados sellados) y pokemon_tile
-│   ├── settings/              # ventana de Ajustes: tema y modo
-│   └── favorites · trivia · team_builder   # favoritos, trivia y team_builder listos
+│   ├── settings/              # Ajustes: tema, modo, idioma, caché de imágenes y depuración
+│   └── favorites · trivia · team_builder · about   # favoritos, trivia, equipos y «Acerca de»
 ├── ui/                        # sistema de diseño Regi: tokens, temas, carcasa Pokédex, LED, chips y barras
-└── l10n/                      # app_es.arb · app_en.arb (planificado)
+└── l10n/                      # app_es.arb · app_en.arb y el código generado
 test/                          # espejo de lib/, más test/architecture con las reglas de capas
 drift_schemas/                 # volcados del esquema de Drift (v1 a v7)
 assets/fonts/                  # Chakra Petch y Figtree (licencia OFL)
@@ -333,6 +350,10 @@ El estado del servicio se decide con un **health-check real contra PokéAPI**, n
 | Servicio no disponible | rojos, en tres tiempos | ◎ (en API) |
 | Sincronizando | amarillos; fuera y medios se turnan | ↻ (anillo que gira) |
 
+| En línea | Sin conexión | Servicio no disponible | Sincronizando | Detalle |
+|:---:|:---:|:---:|:---:|:---:|
+| <img src="docs/assets/A01_inicio.png" width="160" alt="Indicador en línea"> | <img src="docs/assets/A11_estado_offline.png" width="160" alt="Indicador sin conexión"> | <img src="docs/assets/A12_estado_caido.png" width="160" alt="Indicador con el servicio no disponible"> | <img src="docs/assets/A10_estado_sync.png" width="160" alt="Indicador sincronizando"> | <img src="docs/assets/A13_estado_caido_detalle.png" width="160" alt="Detalle del servicio no disponible"> |
+
 **Comportamiento.**
 
 - Una histéresis de 1.5 s evita parpadeos. Mientras se verifica se conserva el último estado estable.
@@ -357,7 +378,7 @@ El estado del servicio se decide con un **health-check real contra PokéAPI**, n
 | Team Builder Champions | Datos de [Pokémon Champions Battle Data](https://championsbattledata.com/api_guide) con caché de 24 h; validación de SP (≤ 32 por stat, ≤ 66 en total); exportación a Showdown. |
 | Búsqueda por número | Además del nombre, acepta el número de la Pokédex Nacional. |
 | Filtro por grupo huevo | Combinable con tipo, generación y habilidad. |
-| Pokémon Card | Tarjeta compartible como imagen. |
+| Pokémon Card | El botón de compartir del detalle genera una tarjeta con el tema activo y la envía como PNG; funciona sin conexión. |
 
 ### Logros de la trivia
 
@@ -374,6 +395,22 @@ Se guardan en la tabla `achievement` y se ven al terminar una partida, junto al 
 
 ![Temas Regi](docs/assets/MR02_temas_regi.png)
 
+### Accesibilidad (RNF-ACC)
+
+| Requisito | Cómo se cumple | Evidencia |
+|---|---|---|
+| 01 · Semántica | Etiquetas en botones, imágenes, tipos, estadísticas y el LED; el resultado de la trivia se anuncia solo. | `accessibility_test.dart` (todo lo tocable tiene etiqueta) |
+| 02 · Contraste AA | Tokens por tema y modo. | `theme_contrast_test.dart` (12 combinaciones) |
+| 03 · Objetivos de 48 dp | Mínimo fijado en los componentes. | `accessibility_test.dart` |
+| 04 · Texto al 200 % | Las pantallas se desplazan en lugar de desbordar. | `accessibility_test.dart`, en español e inglés |
+| 05 · No solo color | LED con ojos y glifos propios por estado; las opciones elegidas llevan «✓». | Pruebas de `test/ui/components` |
+
+El Team Builder tiene sus propias pruebas al 200 %.
+
+**Revisión manual con TalkBack** (29 de noviembre de 2026, en un dispositivo Android): se recorrieron Inicio, Catálogo, Detalle, Trivia y Equipos, y todo se anunció correctamente.
+
+<img src="docs/assets/A14_talkback.png" width="200" alt="Inicio con TalkBack: el foco está sobre el botón Pokémon">
+
 ## 13. Limitaciones conocidas
 
 - **Límite de PokéAPI** de 100 llamadas por hora por IP. El refresco periódico puede posponerse para no superarlo.
@@ -386,7 +423,7 @@ Se guardan en la tabla `achievement` y se ven al terminar una partida, junto al 
 
 ## Decisiones de arquitectura (ADR)
 
-Aquí van completos los dos ADR que ya están implementados en el código del Avance. El texto de los once (contexto, decisión, alternativas y consecuencias) está en el [documento de arquitectura](docs/Arquitectura_RegiDex.pdf) (§11).
+Aquí van completos dos de los ADR, el 001 y el 005. El texto de los once (contexto, decisión, alternativas y consecuencias) está en el [documento de arquitectura](docs/Arquitectura_RegiDex.pdf) (§11).
 
 | ADR | Decisión | Responsable | Implementación |
 |---|---|---|---|
@@ -395,12 +432,12 @@ Aquí van completos los dos ADR que ya están implementados en el código del Av
 | ADR-003 | Cliente `graphql` sin caché normalizada y DTOs propios | Randy | Implementado |
 | ADR-004 | Imágenes fuera de la base de datos (caché LRU y favoritos fijados) | Rafael | Implementado |
 | [ADR-005](#adr-005--presupuesto-de-llamadas-a-pokéapi) | Presupuesto de llamadas a PokéAPI (≤ 90/h) | Randy | Implementado |
-| ADR-006 | Detección de alteraciones locales con hash de contenido | Randy | Parcial: el hash se calcula y se guarda; la verificación llega con RD-29 |
+| ADR-006 | Detección de alteraciones locales con hash de contenido | Randy | Implementado |
 | ADR-007 | Monitor de conectividad con health-check e histéresis | Randy | Implementado |
 | ADR-008 | Champions Battle Data como fuente secundaria | Randy | Implementado |
 | ADR-009 | Sistema de diseño Regi sobre Material 3 | Rafael | Implementado |
-| ADR-010 | Simulador de caída de API e inspector de BD | Rafael | Planificado (RD-30) |
-| ADR-011 | Internacionalización con ARB (es/en) | Rafael | Planificado (RD-33) |
+| ADR-010 | Simulador de caída de API e inspector de BD | Rafael | Implementado |
+| ADR-011 | Internacionalización con ARB (es/en) | Rafael | Implementado |
 
 Cambios posteriores a la redacción de los ADR (el texto completo sigue en el documento de arquitectura):
 

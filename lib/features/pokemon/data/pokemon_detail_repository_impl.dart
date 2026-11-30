@@ -40,6 +40,7 @@ class PokemonDetailRepositoryImpl implements PokemonDetailRepository {
           speciesId: rows.pokemon.speciesId,
           shinyUrl: rows.pokemon.artworkShinyUrl ?? rows.pokemon.spriteShinyUrl,
           eggGroups: [for (final g in rows.eggGroups) g.nameEs ?? g.name],
+          eggGroupSlugs: [for (final g in rows.eggGroups) g.name],
           forms: [
             for (final f in rows.forms)
               PokemonFormRef(

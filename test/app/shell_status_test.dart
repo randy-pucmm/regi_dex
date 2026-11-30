@@ -8,6 +8,9 @@ import 'package:regi_dex/core/images/image_prefetcher.dart';
 import 'package:regi_dex/core/sync/sync_status.dart';
 import 'package:regi_dex/ui/components/indicator_glyph.dart';
 import 'package:regi_dex/ui/tokens/led_state.dart';
+import 'package:flutter/widgets.dart';
+import 'package:regi_dex/l10n/l10n.dart';
+import 'package:regi_dex/features/settings/presentation/appearance_controller.dart';
 
 final _now = DateTime(2026, 11, 6, 15);
 final _lastSync = DateTime(2026, 11, 6, 9, 15);
@@ -23,11 +26,14 @@ const _down = ConnectivitySnapshot(
   lastFailure: TimeoutFailure(),
 );
 
+final _l10n = lookupAppLocalizations(const Locale('es'));
+
 ShellStatus _status({
   ConnectivitySnapshot connectivity = _online,
   SyncStatus sync = SyncStatus.inactiva,
   DateTime? lastSync,
 }) => buildShellStatus(
+  l10n: _l10n,
   connectivity: connectivity,
   sync: sync,
   lastSyncAt: lastSync,
@@ -166,6 +172,7 @@ void main() {
 
     test('mientras baja las imágenes muestra cuántas lleva', () {
       final status = buildShellStatus(
+        l10n: _l10n,
         connectivity: _online,
         sync: SyncStatus.sincronizando,
         lastSyncAt: null,
@@ -333,6 +340,7 @@ void main() {
     }) {
       final container = ProviderContainer(
         overrides: [
+          l10nProvider.overrideWithValue(_l10n),
           serviceStatusProvider.overrideWith((ref) => connectivity),
           syncStatusProvider.overrideWith(
             (ref) => sync ?? Stream.value(SyncStatus.inactiva),

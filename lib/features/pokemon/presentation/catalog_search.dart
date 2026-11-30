@@ -8,6 +8,8 @@ import '../../../core/sync/sync_status.dart';
 import '../domain/catalog_filters.dart';
 import '../domain/pokemon.dart';
 import '../domain/pokemon_query.dart';
+import '../../settings/presentation/appearance_controller.dart';
+import '../domain/title_case.dart';
 
 /// Categoría de filtro del catálogo.
 enum FilterCategory { types, generations, eggGroups, abilities }
@@ -108,9 +110,25 @@ final catalogResultsProvider = StreamProvider<List<Pokemon>>((ref) async* {
 });
 
 /// Los valores de cada filtro, desde la referencia local.
-final filterOptionsProvider = StreamProvider<FilterOptions>(
-  (ref) => ref.watch(pokemonRepositoryProvider).watchFilterOptions(),
-);
+final filterOptionsProvider = StreamProvider<FilterOptions>((ref) {
+  final l10n = ref.watch(l10nProvider);
+  final options = ref.watch(pokemonRepositoryProvider).watchFilterOptions();
+  if (l10n.localeName == 'es') return options;
+  // La base entrega las etiquetas en español; en inglés salen del slug.
+  List<FilterOption> english(List<FilterOption> list) => [
+    for (final o in list)
+      FilterOption(id: o.id, key: o.key, label: titleCase(o.key)),
+  ];
+  return options.map(
+    (o) => FilterOptions(
+      types: english(o.types),
+      generations: o.generations,
+      eggGroups: english(o.eggGroups),
+      abilities: english(o.abilities)
+        ..sort((a, b) => a.label.compareTo(b.label)),
+    ),
+  );
+});
 
 /// Pokémon guardados frente al total de la Pokédex.
 final catalogAvailabilityProvider = StreamProvider<CatalogAvailability>(

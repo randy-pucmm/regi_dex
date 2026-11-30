@@ -470,7 +470,7 @@ void main() {
         'mimikyu',
       ]);
       expect(result.warnings, [
-        'Miembro 2: no se reconoce al Pokémon «Missingno» y se omitió.',
+        (kind: ShowdownWarningKind.unknownPokemon, slot: 2, value: 'Missingno'),
       ]);
     });
 
@@ -478,20 +478,20 @@ void main() {
       final result = _decode('Garchomp\nTímida Nature\n');
 
       expect(result.team.members.single.nature, Nature.hardy);
-      expect(result.warnings.single, contains('naturaleza desconocida'));
+      expect(result.warnings.single.kind, ShowdownWarningKind.unknownNature);
     });
 
     test('una línea que no se entiende se avisa', () {
       final result = _decode('Garchomp\nHace cosas raras\n');
 
-      expect(result.warnings.single, contains('línea no reconocida'));
+      expect(result.warnings.single.kind, ShowdownWarningKind.unknownLine);
     });
 
     test('un reparto ilegible se avisa y se conserva lo demás', () {
       final result = _decode('Garchomp\nEVs: 4 Atk / mucho Spe\n');
 
       expect(result.team.members.single.points.attack, 4);
-      expect(result.warnings.single, contains('reparto no reconocido'));
+      expect(result.warnings.single.kind, ShowdownWarningKind.unknownSpread);
     });
 
     test('un texto vacío da un equipo sin miembros', () {

@@ -97,12 +97,12 @@ class TeamRepositoryImpl implements TeamRepository {
   }
 
   @override
-  Future<int?> duplicate(int id) async {
+  Future<int?> duplicate(int id, {String suffix = 'copia'}) async {
     final team = await getTeam(id);
     if (team == null) return null;
     return save(
       Team(
-        name: '${team.name} (copia)',
+        name: '${team.name} ($suffix)',
         format: team.format,
         regulationId: team.regulationId,
         members: team.members,

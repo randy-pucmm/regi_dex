@@ -8,6 +8,7 @@ import '../themes/regi_theme.dart';
 import '../tokens/contrast.dart';
 import 'hexagon_border.dart';
 import 'reduced_motion.dart';
+import '../../l10n/l10n.dart';
 
 /// Imagen de un Pokémon sobre una placa hexagonal del color de su tipo.
 ///
@@ -116,10 +117,9 @@ class _Fallback extends StatelessWidget {
   final double size;
   final bool showCaption;
 
-  static const _message = 'Imagen no disponible offline';
-
   @override
   Widget build(BuildContext context) {
+    final message = context.l10n.imageUnavailable;
     final width = size * PokemonImage._hexRatio;
     // Con texto, el retículo se encoge para que ambos quepan en la placa.
     final side = showCaption ? size * .6 : width;
@@ -130,22 +130,26 @@ class _Fallback extends StatelessWidget {
       ),
     );
 
-    if (!showCaption) return Semantics(label: _message, child: reticle);
+    if (!showCaption) return Semantics(label: message, child: reticle);
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        reticle,
-        SizedBox(
-          width: width * .8,
-          child: Text(
-            _message,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.labelSmall
-                ?.copyWith(color: readableOn(plate)),
+    // Con el texto muy grande se encoge todo antes que desbordar la placa.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          reticle,
+          SizedBox(
+            width: width * .8,
+            child: Text(
+              message,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: readableOn(plate)),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

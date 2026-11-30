@@ -13,6 +13,7 @@ import '../../../ui/tokens/regi_palette.dart';
 import '../../../ui/tokens/regi_sprites.dart';
 import '../debug/api_outage.dart';
 import 'appearance_controller.dart';
+import '../../../l10n/l10n.dart';
 
 /// Ajustes en una ventana bajo la cabecera, para ver el cambio de tema en vivo.
 class SettingsDialog extends ConsumerWidget {
@@ -28,13 +29,13 @@ class SettingsDialog extends ConsumerWidget {
     final top = MediaQuery.paddingOf(context).top + _headerHeight;
 
     return RegiDialog(
-      title: 'Ajustes',
+      title: context.l10n.settings,
       alignment: Alignment.topCenter,
       insetPadding: EdgeInsets.fromLTRB(20, top, 20, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _SectionLabel('Tema Regi'),
+          _SectionLabel(context.l10n.settingsTheme),
           const SizedBox(height: 10),
           GridView(
             shrinkWrap: true,
@@ -80,14 +81,14 @@ class SettingsDialog extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 22),
-          const _SectionLabel('Modo'),
+          _SectionLabel(context.l10n.settingsMode),
           const SizedBox(height: 10),
           Row(
             spacing: 8,
             children: [
               Expanded(
                 child: HexChoice(
-                  label: 'Claro',
+                  label: context.l10n.settingsLight,
                   filled: true,
                   selected: appearance.mode == ThemeMode.light,
                   onPressed: () => controller.selectMode(ThemeMode.light),
@@ -95,7 +96,7 @@ class SettingsDialog extends ConsumerWidget {
               ),
               Expanded(
                 child: HexChoice(
-                  label: 'Oscuro',
+                  label: context.l10n.settingsDark,
                   filled: true,
                   selected: appearance.mode == ThemeMode.dark,
                   onPressed: () => controller.selectMode(ThemeMode.dark),
@@ -104,27 +105,48 @@ class SettingsDialog extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 22),
-          const _SectionLabel('Datos'),
+          _SectionLabel(context.l10n.settingsLanguage),
+          const SizedBox(height: 10),
+          Row(
+            spacing: 8,
+            children: [
+              // Cada idioma se nombra a sí mismo: no se traducen.
+              for (final (code, name) in const [
+                ('es', 'Español'),
+                ('en', 'English'),
+              ])
+                Expanded(
+                  child: HexChoice(
+                    label: name,
+                    filled: true,
+                    selected: appearance.language == code,
+                    onPressed: () => controller.selectLanguage(code),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 22),
+          _SectionLabel(context.l10n.settingsData),
           const SizedBox(height: 10),
           HexChoice(
-            label: 'Borrar caché de imágenes',
+            label: context.l10n.settingsClearImages,
             onPressed: () async {
               // Las fijadas de favoritos están en otra carpeta y no se tocan (ADR-004).
               await ref.read(imageCacheManagerProvider).emptyCache();
               PaintingBinding.instance.imageCache.clear();
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Caché de imágenes borrada')),
+                  SnackBar(content: Text(context.l10n.settingsImagesCleared)),
                 );
               }
             },
           ),
           if (!kReleaseMode) ...[
             const SizedBox(height: 22),
-            const _SectionLabel('Depuración'),
+            _SectionLabel(context.l10n.settingsDebug),
             const SizedBox(height: 10),
             HexChoice(
-              label: 'Simular API caída',
+              label: context.l10n.settingsSimulateOutage,
               multiple: true,
               selected: ref.watch(apiOutageProvider),
               onPressed: ref.read(apiOutageProvider.notifier).toggle,
@@ -136,7 +158,7 @@ class SettingsDialog extends ConsumerWidget {
             child: SizedBox(
               width: 128,
               child: HexChoice(
-                label: 'Listo',
+                label: context.l10n.done,
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ),
@@ -189,7 +211,7 @@ Future<void> showSettingsDialog(BuildContext context) {
   return showDialog<void>(
     context: context,
     barrierColor: Colors.transparent,
-    barrierLabel: 'Cerrar',
+    barrierLabel: context.l10n.close,
     builder: (context) => const SettingsDialog(),
   );
 }

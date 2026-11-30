@@ -10,6 +10,31 @@ import '../../pokemon/domain/title_case.dart';
 import '../domain/achievement.dart';
 import '../domain/trivia.dart';
 import 'trivia_controller.dart';
+import '../../../l10n/l10n.dart';
+
+(String, String) _achievementTexts(
+  AppLocalizations l10n,
+  Achievement a,
+) => switch (a) {
+  Achievement.firstGame => (
+    l10n.achievementFirstGame,
+    l10n.achievementFirstGameText,
+  ),
+  Achievement.streak5 => (l10n.achievementStreak5, l10n.achievementStreak5Text),
+  Achievement.perfect => (l10n.achievementPerfect, l10n.achievementPerfectText),
+  Achievement.regiExpert => (
+    l10n.achievementRegiExpert,
+    l10n.achievementRegiExpertText,
+  ),
+  Achievement.speedster => (
+    l10n.achievementSpeedster,
+    l10n.achievementSpeedsterText,
+  ),
+  Achievement.marathon => (
+    l10n.achievementMarathon,
+    l10n.achievementMarathonText,
+  ),
+};
 
 class TriviaPage extends ConsumerWidget {
   const TriviaPage({super.key});
@@ -22,9 +47,7 @@ class TriviaPage extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            'Para jugar hacen falta al menos ${TriviaRules.minPokemon} Pokémon '
-            'con imagen guardada y ahora hay $found. Conéctate un momento para '
-            'que se descarguen.',
+            context.l10n.triviaNotEnough(TriviaRules.minPokemon, found),
             textAlign: TextAlign.center,
           ),
         ),
@@ -50,8 +73,11 @@ class TriviaPage extends ConsumerWidget {
       padding: const EdgeInsets.all(16),
       children: [
         Text(
-          'Pregunta ${playing.number} de ${TriviaRules.questions} · '
-          '${playing.score} pts',
+          context.l10n.triviaQuestion(
+            playing.number,
+            TriviaRules.questions,
+            playing.score,
+          ),
           style: text.titleMedium,
         ),
         const SizedBox(height: 12),
@@ -66,7 +92,9 @@ class TriviaPage extends ConsumerWidget {
             size: 200,
             cacheManager: ref.watch(imageCacheManagerProvider),
             silhouette: !revealed,
-            label: revealed ? titleCase(answer.name) : 'Silueta de un Pokémon',
+            label: revealed
+                ? titleCase(answer.name)
+                : context.l10n.triviaSilhouette,
           ),
         ),
         const SizedBox(height: 16),
@@ -80,11 +108,15 @@ class TriviaPage extends ConsumerWidget {
           const SizedBox(height: 8),
         ],
         if (revealed)
-          Text(
-            playing.chosen == answer.id
-                ? '¡Correcto!'
-                : 'Era ${titleCase(answer.name)}',
-            style: text.titleMedium,
+          // El lector anuncia el resultado sin que haya que buscarlo.
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              playing.chosen == answer.id
+                  ? context.l10n.triviaCorrect
+                  : context.l10n.triviaWas(titleCase(answer.name)),
+              style: text.titleMedium,
+            ),
           ),
       ],
     );
@@ -103,40 +135,49 @@ class TriviaPage extends ConsumerWidget {
       padding: const EdgeInsets.all(16),
       children: [
         Text(
-          '${result.score} puntos',
+          context.l10n.triviaPoints(result.score),
           style: text.headlineMedium,
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 12),
         Text(
-          '${result.correctAnswers} de ${result.totalQuestions} correctas',
+          context.l10n.triviaCorrectCount(
+            result.correctAnswers,
+            result.totalQuestions,
+          ),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 16),
         HexChoice(
-          label: 'Jugar otra vez',
+          label: context.l10n.triviaPlayAgain,
           onPressed: ref.read(triviaProvider.notifier).restart,
           ink: RegiTheme.of(context).onScreen,
         ),
         const SizedBox(height: 24),
-        Text('Mejores partidas', style: text.titleMedium),
+        Text(context.l10n.triviaBestGames, style: text.titleMedium),
         const SizedBox(height: 8),
         for (final (i, s) in scores.indexed)
           Text(
             '${i + 1}. ${s.score} pts · ${s.correctAnswers}/${s.totalQuestions}',
           ),
         const SizedBox(height: 24),
-        Text('Logros', style: text.titleMedium),
+        Text(context.l10n.triviaAchievements, style: text.titleMedium),
         for (final a in Achievement.values)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(
-              have.contains(a) ? Icons.emoji_events : Icons.lock_outline,
+          if (_achievementTexts(context.l10n, a) case (
+            final title,
+            final description,
+          ))
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                have.contains(a) ? Icons.emoji_events : Icons.lock_outline,
+              ),
+              title: Text(title),
+              subtitle: Text(description),
+              trailing: unlocked.contains(a)
+                  ? Text(context.l10n.triviaNew)
+                  : null,
             ),
-            title: Text(a.title),
-            subtitle: Text(a.description),
-            trailing: unlocked.contains(a) ? const Text('Nuevo') : null,
-          ),
       ],
     );
   }

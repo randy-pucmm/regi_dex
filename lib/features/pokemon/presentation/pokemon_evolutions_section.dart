@@ -8,6 +8,31 @@ import '../../../app/routes.dart';
 import '../../../ui/components/pokemon_image.dart';
 import '../../../ui/themes/regi_theme.dart';
 import '../domain/evolution_chain.dart';
+import '../../../l10n/l10n.dart';
+
+String evolutionStepLabel(EvolutionStep step, AppLocalizations l10n) {
+  final item = step.itemName;
+  final parts = [
+    if (step.minLevel != null) l10n.evolutionLevel(step.minLevel!),
+    if (step.minHappiness != null) l10n.evolutionHappiness(step.minHappiness!),
+    if (item != null) l10n.evolutionItem(item.replaceAll('-', ' ')),
+    if (step.trigger == 'trade') l10n.evolutionTrade,
+    if (step.timeOfDay == 'day') l10n.evolutionDay,
+    if (step.timeOfDay == 'night') l10n.evolutionNight,
+  ];
+  if (parts.isEmpty) {
+    return step.trigger == 'level-up' ? l10n.evolutionLevelUp : '';
+  }
+  return parts.join(' · ');
+}
+
+/// Las condiciones alternativas, sin repetir.
+String evolutionRequirement(EvolutionNode node, AppLocalizations l10n) => node
+    .steps
+    .map((step) => evolutionStepLabel(step, l10n))
+    .where((label) => label.isNotEmpty)
+    .toSet()
+    .join(' ${l10n.evolutionOr} ');
 
 class PokemonEvolutionsSection extends ConsumerWidget {
   const PokemonEvolutionsSection({super.key, required this.pokemonId});
@@ -25,12 +50,12 @@ class PokemonEvolutionsSection extends ConsumerWidget {
       spacing: 8,
       children: [
         Text(
-          'Evoluciones',
+          context.l10n.evolutions,
           style: text.titleSmall?.copyWith(color: regi.onShell),
         ),
         switch (ref.watch(pokemonEvolutionsProvider(pokemonId))) {
           AsyncData(value: final chain?) when !chain.evolves => Text(
-            'No evoluciona.',
+            context.l10n.doesNotEvolve,
             style: muted,
           ),
           AsyncData(value: final chain?) => Column(
@@ -45,7 +70,7 @@ class PokemonEvolutionsSection extends ConsumerWidget {
             ],
           ),
           AsyncData() => Text(
-            'Las evoluciones se descargan con conexión.',
+            context.l10n.evolutionsNeedConnection,
             style: muted,
           ),
           _ => const Center(child: CircularProgressIndicator()),
@@ -71,16 +96,16 @@ class _NodeTile extends ConsumerWidget {
     final regi = RegiTheme.of(context);
     final text = Theme.of(context).textTheme;
     final species = node.species;
-    final requirement = node.requirement;
+    final requirement = evolutionRequirement(node, context.l10n);
 
     return Padding(
       padding: EdgeInsets.only(left: depth * 20.0),
       child: Semantics(
         button: !isCurrent,
         selected: isCurrent,
-        label:
-            '${species.displayName}'
-            '${requirement.isEmpty ? '' : ', evoluciona: $requirement'}',
+        label: requirement.isEmpty
+            ? species.displayName
+            : context.l10n.evolvesBy(species.displayName, requirement),
         excludeSemantics: true,
         child: InkWell(
           borderRadius: BorderRadius.circular(8),

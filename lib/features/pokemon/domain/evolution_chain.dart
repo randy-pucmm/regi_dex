@@ -33,20 +33,6 @@ class EvolutionStep {
   final int? minHappiness;
   final String? timeOfDay;
   final String? itemName;
-
-  String get label {
-    final item = itemName;
-    final parts = [
-      if (minLevel != null) 'Nv. $minLevel',
-      if (minHappiness != null) 'Felicidad $minHappiness',
-      if (item != null) 'Usar ${item.replaceAll('-', ' ')}',
-      if (trigger == 'trade') 'Intercambio',
-      if (timeOfDay == 'day') 'de día',
-      if (timeOfDay == 'night') 'de noche',
-    ];
-    if (parts.isEmpty) return trigger == 'level-up' ? 'Subir de nivel' : '';
-    return parts.join(' · ');
-  }
 }
 
 class EvolutionNode {
@@ -61,10 +47,6 @@ class EvolutionNode {
   /// Cómo se llega a esta especie; vacío en la primera de la cadena.
   final List<EvolutionStep> steps;
   final List<EvolutionNode> children;
-
-  /// Las condiciones alternativas, sin repetir, separadas por «o».
-  String get requirement =>
-      steps.map((s) => s.label).where((l) => l.isNotEmpty).toSet().join(' o ');
 }
 
 class EvolutionChain {

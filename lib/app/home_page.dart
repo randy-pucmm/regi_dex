@@ -11,6 +11,7 @@ import '../ui/tokens/contrast.dart';
 import '../ui/tokens/regi_colors.dart';
 import 'routes.dart';
 import 'shell_status.dart';
+import '../l10n/l10n.dart';
 
 /// Pantalla de Inicio. Ajustes abre una ventana, no una pantalla.
 class HomePage extends ConsumerWidget {
@@ -28,17 +29,17 @@ class HomePage extends ConsumerWidget {
         final octagon = (constraints.maxWidth * .56).clamp(150.0, 260.0);
 
         final favorites = HexButton(
-          label: 'Favoritos',
+          label: context.l10n.hubFavorites,
           color: RegiHubColors.favorites,
           onPressed: () => context.go(AppRoutes.favorites),
         );
         final trivia = HexButton(
-          label: 'Trivia',
+          label: context.l10n.hubTrivia,
           color: RegiHubColors.trivia,
           onPressed: () => context.go(AppRoutes.trivia),
         );
         final teams = HexButton(
-          label: 'Equipos',
+          label: context.l10n.hubTeams,
           color: RegiHubColors.teams,
           onPressed: () => context.go(AppRoutes.teamBuilder),
         );
@@ -62,7 +63,7 @@ class HomePage extends ConsumerWidget {
                           Flexible(
                             child: HexIconButton(
                               icon: Icons.info_outline,
-                              label: 'Acerca de',
+                              label: context.l10n.aboutButton,
                               labelColor: readableOn(regi.frame),
                               onPressed: () => showAboutAppDialog(context),
                             ),
@@ -70,7 +71,7 @@ class HomePage extends ConsumerWidget {
                           Flexible(
                             child: HexIconButton(
                               icon: Icons.tune,
-                              label: 'Ajustes',
+                              label: context.l10n.settings,
                               labelColor: readableOn(regi.frame),
                               onPressed: () => showSettingsDialog(context),
                             ),
@@ -82,7 +83,7 @@ class HomePage extends ConsumerWidget {
                   _HubStage(
                     size: octagon,
                     child: OctagonHubButton(
-                      label: 'Pokémon',
+                      label: context.l10n.hubCatalog,
                       size: octagon,
                       onPressed: () => context.go(AppRoutes.catalog),
                       // Los mismos ojos del LED de la cabecera, en grande.

@@ -10,6 +10,8 @@ import 'package:regi_dex/ui/tokens/regi_palette.dart';
 
 import '../../helpers/ui_test_helpers.dart';
 
+import 'package:regi_dex/l10n/l10n.dart';
+
 const _indicators = [
   ShellIndicator(
     label: 'RED',
@@ -37,6 +39,9 @@ Widget _shell({
   Widget child = const Text('contenido'),
 }) {
   return MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    locale: const Locale('es'),
     theme: RegiThemes.build(variant, brightness),
     builder: (context, app) => MediaQuery(
       data: MediaQuery.of(context)
@@ -220,6 +225,9 @@ void main() {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('es'),
           theme: RegiThemes.build(RegiVariant.regirock, Brightness.dark),
           home: Scaffold(
             body: ShellStatusBand(

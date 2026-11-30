@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/image_providers.dart';
 import '../../../app/providers.dart';
 import '../../pokemon/presentation/catalog_page.dart' show PokemonList;
+import '../../../l10n/l10n.dart';
 
 class FavoritesPage extends ConsumerWidget {
   const FavoritesPage({super.key});
@@ -13,14 +14,10 @@ class FavoritesPage extends ConsumerWidget {
     final favorites = ref.watch(favoritePokemonProvider);
     if (favorites == null) return const SizedBox.shrink();
     if (favorites.isEmpty) {
-      return const Center(
+      return Center(
         child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text(
-            'Aún no tienes favoritos. Toca el corazón de un Pokémon para '
-            'guardarlo.',
-            textAlign: TextAlign.center,
-          ),
+          padding: const EdgeInsets.all(24),
+          child: Text(context.l10n.favoritesEmpty, textAlign: TextAlign.center),
         ),
       );
     }

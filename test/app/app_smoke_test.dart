@@ -248,6 +248,21 @@ void main() {
     expect(_hubButton('Pokémon'), findsOneWidget);
   });
 
+  testWidgets('elegir English traduce la app en vivo', (tester) async {
+    await _pumpApp(tester);
+
+    await tester.tap(_hubButton('Ajustes'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('ENGLISH'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ENGLISH'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('SETTINGS'), findsWidgets);
+    expect(_hubButton('About'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('la ventana de Ajustes también se cierra tocando fuera', (
     tester,
   ) async {
@@ -270,10 +285,11 @@ void main() {
       final label = variant.displayName.toUpperCase();
       expect(find.text(label), findsOneWidget);
     }
-    // Regirock y Claro son lo elegido al inicio: llevan «✓».
+    // Regirock, Claro y Español son lo elegido al inicio: llevan «✓».
     expect(_checkIn('REGIROCK'), findsOneWidget);
     expect(_checkIn('CLARO'), findsOneWidget);
-    expect(find.byIcon(Icons.check), findsNWidgets(2));
+    expect(_checkIn('ESPAÑOL'), findsOneWidget);
+    expect(find.byIcon(Icons.check), findsNWidgets(3));
     expect(find.text('OSCURO'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -473,6 +489,8 @@ void main() {
     expect(tester.takeException(), isNull);
 
     // La elección sigue al cerrar la ventana.
+    await tester.ensureVisible(find.text('LISTO'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('LISTO'));
     await tester.pumpAndSettle();
     expect(theme().variant, RegiVariant.regice);

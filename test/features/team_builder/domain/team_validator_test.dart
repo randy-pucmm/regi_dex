@@ -7,6 +7,9 @@ import 'package:regi_dex/features/team_builder/domain/team.dart';
 import 'package:regi_dex/features/team_builder/domain/team_format.dart';
 import 'package:regi_dex/features/team_builder/domain/team_issue.dart';
 import 'package:regi_dex/features/team_builder/domain/team_validator.dart';
+import 'package:flutter/widgets.dart' show Locale;
+import 'package:regi_dex/features/team_builder/presentation/team_texts.dart';
+import 'package:regi_dex/l10n/l10n.dart';
 
 const _stats = ChampionsStats(
   hp: 183,
@@ -88,6 +91,8 @@ Team _team(List<TeamMember> members) => Team(
   members: members,
 );
 
+final _es = lookupAppLocalizations(const Locale('es'));
+
 void main() {
   const validator = TeamValidator(Regulation.standard);
 
@@ -137,7 +142,10 @@ void main() {
       final issue = issues.single as TooManyMembers;
       expect(issue.count, 7);
       expect(issue.max, 6);
-      expect(issue.message, 'El equipo tiene 7 Pokémon y el máximo es 6.');
+      expect(
+        teamIssueMessage(issue, _es),
+        'El equipo tiene 7 Pokémon y el máximo es 6.',
+      );
     });
   });
 
@@ -163,7 +171,7 @@ void main() {
       expect(issue.value, 33);
       expect(issue.max, 32);
       expect(
-        issue.message,
+        teamIssueMessage(issue, _es),
         'Miembro 1 (Mon1): 33 SP en Ataque: cada estadística admite de 0 a 32.',
       );
     });
@@ -202,7 +210,7 @@ void main() {
       expect(issue.total, 67);
       expect(issue.max, 66);
       expect(
-        issue.message,
+        teamIssueMessage(issue, _es),
         'Miembro 1 (Mon1): Reparte 67 SP y el máximo en total es 66.',
       );
     });
@@ -259,7 +267,7 @@ void main() {
       final issue = issues.single as TooManyMoves;
       expect(issue.count, 5);
       expect(
-        issue.message,
+        teamIssueMessage(issue, _es),
         'Miembro 1 (Garchomp): Lleva 5 movimientos y el máximo es 4.',
       );
     });
@@ -277,7 +285,7 @@ void main() {
 
       expect(issues, hasLength(1));
       expect(
-        issues.single.message,
+        teamIssueMessage(issues.single, _es),
         'Miembro 1 (Garchomp): El movimiento «Protect» está repetido.',
       );
     });
@@ -304,7 +312,7 @@ void main() {
       );
 
       expect(
-        issues.single.message,
+        teamIssueMessage(issues.single, _es),
         'Miembro 1 (Garchomp): «Surf» no lo aprende este Pokémon en Champions.',
       );
     });
@@ -345,7 +353,7 @@ void main() {
 
       final issue = issues.single as InvalidAbility;
       expect(
-        issue.message,
+        teamIssueMessage(issue, _es),
         'Miembro 1 (Garchomp): «Intimidate» no es una habilidad válida para este Pokémon.',
       );
     });
@@ -353,7 +361,7 @@ void main() {
     test('pide la habilidad si falta', () {
       final issues = validate(_team([_member('garchomp', ability: '  ')]));
       expect(
-        issues.single.message,
+        teamIssueMessage(issues.single, _es),
         'Miembro 1 (Garchomp): Falta elegir la habilidad.',
       );
     });
@@ -364,7 +372,7 @@ void main() {
       final issues = validate(_team([_member('missingno')]));
 
       expect(
-        issues.single.message,
+        teamIssueMessage(issues.single, _es),
         'Miembro 1 (missingno): No está en el plantel de la regulación.',
       );
     });
@@ -381,7 +389,7 @@ void main() {
       expect(issue.slot, 3);
       expect(issue.firstSlot, 1);
       expect(
-        issue.message,
+        teamIssueMessage(issue, _es),
         'Miembro 3 (Mon1): Cláusula de especie: ya hay uno en el miembro 1.',
       );
     });
@@ -445,7 +453,7 @@ void main() {
       expect(issue.slot, 2);
       expect(issue.firstSlot, 1);
       expect(
-        issue.message,
+        teamIssueMessage(issue, _es),
         'Miembro 2 (Mon2): Cláusula de objeto: «life-orb» ya lo lleva el miembro 1.',
       );
     });
