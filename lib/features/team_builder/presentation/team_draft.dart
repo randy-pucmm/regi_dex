@@ -82,11 +82,13 @@ class TeamDraftNotifier extends AsyncNotifier<TeamDraft> {
   void setFormat(TeamFormat format) =>
       _update((t) => t.copyWith(format: format));
 
-  /// Añade al final un miembro nuevo de [showdownId] con su primera habilidad.
-  /// No hace nada si el equipo ya está completo. [abilities] son las que puede
-  /// tener el Pokémon.
+  /// Añade al final un miembro nuevo de [showdownId] con su primera habilidad
+  /// y el género más probable de la especie (macho si es mitad y mitad; ninguno
+  /// si no tiene género). No hace nada si el equipo ya está completo.
+  /// [abilities] son las que puede tener el Pokémon.
   Future<void> addMember(String showdownId, List<String> abilities) async {
     final regulation = await ref.read(regulationProvider.future);
+    final rates = await ref.read(genderRatesProvider.future);
     if (_draft.team.members.length >= regulation.teamSize) return;
     _update(
       (t) => t.copyWith(
@@ -95,6 +97,7 @@ class TeamDraftNotifier extends AsyncNotifier<TeamDraft> {
           TeamMember(
             showdownId: showdownId,
             ability: abilities.isEmpty ? '' : abilities.first,
+            gender: rates.ruleFor(showdownId).defaultGender,
           ),
         ],
       ),

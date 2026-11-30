@@ -47,6 +47,60 @@ void main() {
       );
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('lleva el icono de su tipo a la izquierda del nombre', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        regiHost(const TypeChip(typeKey: 'ice', label: 'Hielo')),
+      );
+
+      final icon = findAssetImage('assets/icons/types/dark/ice.png');
+      expect(icon, findsOneWidget);
+      expect(
+        tester.getTopLeft(icon).dx,
+        lessThan(tester.getTopLeft(find.text('HIELO')).dx),
+      );
+      expect(tester.getSize(icon), const Size(20, 20));
+    });
+
+    testWidgets('es una cápsula del color del tipo', (tester) async {
+      await tester.pumpWidget(
+        regiHost(const TypeChip(typeKey: 'ice', label: 'Hielo')),
+      );
+
+      final box = tester.widget<DecoratedBox>(
+        find
+            .descendant(
+              of: find.byType(TypeChip),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      final decoration = box.decoration as BoxDecoration;
+      expect(decoration.color, RegiTypeColors.of('ice'));
+      expect(decoration.borderRadius, BorderRadius.circular(999));
+    });
+
+    testWidgets('un tipo sin icono va solo con el nombre', (tester) async {
+      await tester.pumpWidget(
+        regiHost(const TypeChip(typeKey: 'shadow', label: 'Sombra')),
+      );
+
+      expect(find.byType(Image), findsNothing);
+      expect(find.text('SOMBRA'), findsOneWidget);
+    });
+
+    testWidgets('el icono crece con el texto sin pasar de 1,5 veces', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        regiHost(const TypeChip(typeKey: 'ice', label: 'Hielo'), textScale: 2),
+      );
+
+      final icon = findAssetImage('assets/icons/types/dark/ice.png');
+      expect(tester.getSize(icon), const Size(30, 30));
+    });
   });
 
   group('StatBar', () {

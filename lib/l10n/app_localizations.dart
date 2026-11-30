@@ -230,6 +230,36 @@ abstract class AppLocalizations {
   /// **'Caché de imágenes borrada'**
   String get settingsImagesCleared;
 
+  /// No description provided for @settingsImagesSize.
+  ///
+  /// In es, this message translates to:
+  /// **'{size} en caché'**
+  String settingsImagesSize(String size);
+
+  /// No description provided for @settingsImagesSizeLoading.
+  ///
+  /// In es, this message translates to:
+  /// **'Calculando…'**
+  String get settingsImagesSizeLoading;
+
+  /// No description provided for @settingsClearImagesTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Borrar la caché?'**
+  String get settingsClearImagesTitle;
+
+  /// No description provided for @settingsClearImagesConfirm.
+  ///
+  /// In es, this message translates to:
+  /// **'Se liberarán {size} de imágenes descargadas. Las imágenes de tus favoritos se conservan y las demás se descargan de nuevo cuando las necesites.'**
+  String settingsClearImagesConfirm(String size);
+
+  /// No description provided for @settingsClearImagesAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Borrar'**
+  String get settingsClearImagesAction;
+
   /// No description provided for @settingsDebug.
   ///
   /// In es, this message translates to:
@@ -854,6 +884,18 @@ abstract class AppLocalizations {
   /// **'Hay {count} coincidencias; escribe más para acotar.'**
   String tooManyMatches(int count);
 
+  /// No description provided for @searchAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar'**
+  String get searchAction;
+
+  /// No description provided for @filtersAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Filtros'**
+  String get filtersAction;
+
   /// No description provided for @searchLabel.
   ///
   /// In es, this message translates to:
@@ -1070,12 +1112,6 @@ abstract class AppLocalizations {
   /// **'o'**
   String get evolutionOr;
 
-  /// No description provided for @damageTaken.
-  ///
-  /// In es, this message translates to:
-  /// **'Daño recibido'**
-  String get damageTaken;
-
   /// No description provided for @matchupsNeedCatalog.
   ///
   /// In es, this message translates to:
@@ -1087,6 +1123,36 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Daño {multiplier} de {types}'**
   String damageSemantics(String multiplier, String types);
+
+  /// No description provided for @detailTabInfo.
+  ///
+  /// In es, this message translates to:
+  /// **'Información'**
+  String get detailTabInfo;
+
+  /// No description provided for @detailTabBattle.
+  ///
+  /// In es, this message translates to:
+  /// **'Combate'**
+  String get detailTabBattle;
+
+  /// No description provided for @detailBattleStats.
+  ///
+  /// In es, this message translates to:
+  /// **'Estadísticas de combate'**
+  String get detailBattleStats;
+
+  /// No description provided for @detailMatchups.
+  ///
+  /// In es, this message translates to:
+  /// **'Resistencias y debilidades'**
+  String get detailMatchups;
+
+  /// No description provided for @detailAbilities.
+  ///
+  /// In es, this message translates to:
+  /// **'Habilidades'**
+  String get detailAbilities;
 
   /// No description provided for @moves.
   ///
@@ -1207,6 +1273,30 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Pregunta {number} de {total} · {score} pts'**
   String triviaQuestion(int number, int total, int score);
+
+  /// No description provided for @triviaTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Quién es ese Pokémon?'**
+  String get triviaTitle;
+
+  /// No description provided for @triviaIntro.
+  ///
+  /// In es, this message translates to:
+  /// **'{questions} preguntas. Adivina el Pokémon por su silueta: tienes {seconds} s en cada una y ganas más puntos mientras más rápido respondas.'**
+  String triviaIntro(int questions, int seconds);
+
+  /// No description provided for @triviaStart.
+  ///
+  /// In es, this message translates to:
+  /// **'Iniciar'**
+  String get triviaStart;
+
+  /// No description provided for @triviaGo.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Listo!'**
+  String get triviaGo;
 
   /// No description provided for @triviaSilhouette.
   ///

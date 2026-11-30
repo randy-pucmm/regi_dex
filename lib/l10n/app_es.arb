@@ -22,6 +22,25 @@
   "settingsData": "Datos",
   "settingsClearImages": "Borrar caché de imágenes",
   "settingsImagesCleared": "Caché de imágenes borrada",
+  "settingsImagesSize": "{size} en caché",
+  "@settingsImagesSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsImagesSizeLoading": "Calculando…",
+  "settingsClearImagesTitle": "¿Borrar la caché?",
+  "settingsClearImagesConfirm": "Se liberarán {size} de imágenes descargadas. Las imágenes de tus favoritos se conservan y las demás se descargan de nuevo cuando las necesites.",
+  "@settingsClearImagesConfirm": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsClearImagesAction": "Borrar",
   "settingsDebug": "Depuración",
   "settingsSimulateOutage": "Simular API caída",
   "connectionSemantics": "Estado de conexión: {title}. {subtitle}",
@@ -298,6 +317,8 @@
       }
     }
   },
+  "searchAction": "Buscar",
+  "filtersAction": "Filtros",
   "searchLabel": "Nombre o número",
   "searchHint": "pika, 25 o #025",
   "clearSearch": "Borrar búsqueda",
@@ -405,7 +426,6 @@
   "evolutionNight": "de noche",
   "evolutionLevelUp": "Subir de nivel",
   "evolutionOr": "o",
-  "damageTaken": "Daño recibido",
   "matchupsNeedCatalog": "Las debilidades se calculan al descargar el catálogo.",
   "damageSemantics": "Daño {multiplier} de {types}",
   "@damageSemantics": {
@@ -418,6 +438,11 @@
       }
     }
   },
+  "detailTabInfo": "Información",
+  "detailTabBattle": "Combate",
+  "detailBattleStats": "Estadísticas de combate",
+  "detailMatchups": "Resistencias y debilidades",
+  "detailAbilities": "Habilidades",
   "moves": "Movimientos",
   "movesNeedConnection": "Los movimientos se descargan con conexión.",
   "noMoves": "Sin movimientos.",
@@ -485,6 +510,20 @@
       }
     }
   },
+  "triviaTitle": "¿Quién es ese Pokémon?",
+  "triviaIntro": "{questions} preguntas. Adivina el Pokémon por su silueta: tienes {seconds} s en cada una y ganas más puntos mientras más rápido respondas.",
+  "@triviaIntro": {
+    "placeholders": {
+      "questions": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "triviaStart": "Iniciar",
+  "triviaGo": "¡Listo!",
   "triviaSilhouette": "Silueta de un Pokémon",
   "triviaCorrect": "¡Correcto!",
   "triviaWas": "Era {name}",

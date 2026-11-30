@@ -14,6 +14,12 @@ final pinnedImagesProvider = Provider<PinnedImages>(
   ),
 );
 
+/// Peso en bytes de la caché de imágenes. Se calcula al leerlo; quien la vacía
+/// o la llena debe invalidarlo.
+final imageCacheSizeProvider = FutureProvider.autoDispose<int>(
+  (ref) => ref.watch(imageCacheManagerProvider).sizeInBytes(),
+);
+
 /// Caché de imágenes de toda la app. Al crearse recorta lo que haya quedado
 /// por encima del límite de la sesión anterior.
 final imageCacheManagerProvider = Provider<RegiImageCacheManager>((ref) {

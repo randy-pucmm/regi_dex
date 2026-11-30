@@ -20,6 +20,7 @@ import 'stat_points_sheet.dart';
 import 'team_draft.dart';
 import '../../../l10n/l10n.dart';
 import 'team_texts.dart';
+import '../../pokemon/presentation/move_info_dialog.dart';
 
 /// Porcentaje de uso de [name] en [entries], o null si no figura.
 double? _percentOf(List<UsageEntry> entries, String name) {

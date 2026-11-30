@@ -76,6 +76,25 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsImagesCleared => 'Caché de imágenes borrada';
 
   @override
+  String settingsImagesSize(String size) {
+    return '$size en caché';
+  }
+
+  @override
+  String get settingsImagesSizeLoading => 'Calculando…';
+
+  @override
+  String get settingsClearImagesTitle => '¿Borrar la caché?';
+
+  @override
+  String settingsClearImagesConfirm(String size) {
+    return 'Se liberarán $size de imágenes descargadas. Las imágenes de tus favoritos se conservan y las demás se descargan de nuevo cuando las necesites.';
+  }
+
+  @override
+  String get settingsClearImagesAction => 'Borrar';
+
+  @override
   String get settingsDebug => 'Depuración';
 
   @override
@@ -448,6 +467,12 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get searchAction => 'Buscar';
+
+  @override
+  String get filtersAction => 'Filtros';
+
+  @override
   String get searchLabel => 'Nombre o número';
 
   @override
@@ -580,9 +605,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get evolutionOr => 'o';
 
   @override
-  String get damageTaken => 'Daño recibido';
-
-  @override
   String get matchupsNeedCatalog =>
       'Las debilidades se calculan al descargar el catálogo.';
 
@@ -590,6 +612,21 @@ class AppLocalizationsEs extends AppLocalizations {
   String damageSemantics(String multiplier, String types) {
     return 'Daño $multiplier de $types';
   }
+
+  @override
+  String get detailTabInfo => 'Información';
+
+  @override
+  String get detailTabBattle => 'Combate';
+
+  @override
+  String get detailBattleStats => 'Estadísticas de combate';
+
+  @override
+  String get detailMatchups => 'Resistencias y debilidades';
+
+  @override
+  String get detailAbilities => 'Habilidades';
 
   @override
   String get moves => 'Movimientos';
@@ -661,6 +698,20 @@ class AppLocalizationsEs extends AppLocalizations {
   String triviaQuestion(int number, int total, int score) {
     return 'Pregunta $number de $total · $score pts';
   }
+
+  @override
+  String get triviaTitle => '¿Quién es ese Pokémon?';
+
+  @override
+  String triviaIntro(int questions, int seconds) {
+    return '$questions preguntas. Adivina el Pokémon por su silueta: tienes $seconds s en cada una y ganas más puntos mientras más rápido respondas.';
+  }
+
+  @override
+  String get triviaStart => 'Iniciar';
+
+  @override
+  String get triviaGo => '¡Listo!';
 
   @override
   String get triviaSilhouette => 'Silueta de un Pokémon';

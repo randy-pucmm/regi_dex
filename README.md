@@ -23,7 +23,7 @@ Ambos trabajamos en todas las capas y revisamos el código del otro mediante pul
 | Entrega de **Avance** (≈40 %) | 11 nov 2026 | ✅ Completado |
 | Sprint 3: detalle y resiliencia (detalle, integridad, reintentos y simulador de caída) | 12–18 nov 2026 | ✅ Completado |
 | Sprint 4: gamificación y temas (trivia, seis temas, idioma, Pokémon Card y Team Builder) | 19–25 nov 2026 | ✅ Completado |
-| Sprint 5: calidad y entrega (accesibilidad, pruebas, rendimiento y documentación) | 26–30 nov 2026 | ⏳ En curso |
+| Sprint 5: calidad y entrega (accesibilidad, pruebas, rendimiento y documentación) | 26–30 nov 2026 | ✅ Completado |
 | **Entrega final** y defensa | 30 nov 2026 | ⏳ Pendiente |
 
 Las funciones que describe este README están implementadas.
@@ -49,7 +49,7 @@ Dónde está cada entregable del avance y cómo se comprueba.
 | Documento | Contenido |
 |---|---|
 | [Especificación de Requisitos (SRS)](docs/SRS_RegiDex.pdf) | Alcance, requisitos funcionales y no funcionales, casos de uso, criterios de aceptación y trazabilidad. |
-| [Documento de Arquitectura](docs/Arquitectura_RegiDex.pdf) | Offline-First, persistencia y sincronización, GraphQL, conectividad, sistema de diseño Regi, **ADRs** y los 18 diagramas del proyecto (secuencias, modelo de datos, navegación…). |
+| [Documento de Arquitectura](docs/Arquitectura_RegiDex.pdf) | Offline-First, persistencia y sincronización, GraphQL, conectividad, sistema de diseño Regi, los **doce ADR**, las limitaciones conocidas y los 18 diagramas del proyecto, al día con lo implementado (secuencias, modelo de datos, navegación…). |
 | [Enunciado del Proyecto Final](docs/project/) | Requisitos oficiales de la asignatura. |
 
 ---
@@ -90,7 +90,21 @@ Todo funciona **con o sin conexión**: la interfaz siempre se construye desde la
 |:---:|:---:|:---:|:---:|
 | <img src="docs/assets/A05_favoritos.png" width="200" alt="Favoritos"> | <img src="docs/assets/A06_trivia_pregunta.png" width="200" alt="Pregunta de la trivia"> | <img src="docs/assets/A07_trivia_resultado.png" width="200" alt="Resultado, ranking y logros"> | <img src="docs/assets/A08_equipos.png" width="200" alt="Lista de equipos"> |
 
-<img src="docs/assets/A09_ajustes.png" width="200" alt="Ajustes: tema, modo e idioma">
+| Buscar | Combate | Movimientos | Información de un movimiento |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/assets/A15_catalogo_buscar.png" width="200" alt="Catálogo con la hoja de búsqueda"> | <img src="docs/assets/A16_detalle_combate.png" width="200" alt="Detalle: vista de combate"> | <img src="docs/assets/A17_detalle_movimientos.png" width="200" alt="Detalle: vista de movimientos"> | <img src="docs/assets/A18_movimiento_info.png" width="200" alt="Información de un movimiento con la prioridad"> |
+
+| Filtros | Trivia: inicio | Trivia: pregunta | Trivia: respuesta |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/assets/A21_filtros.png" width="200" alt="Hoja de filtros con Limpiar filtros y Listo fijos abajo"> | <img src="docs/assets/A22_trivia_inicio.png" width="200" alt="Trivia: pantalla previa con el botón Iniciar"> | <img src="docs/assets/A06_trivia_pregunta.png" width="200" alt="Trivia: la silueta, el tiempo y las cuatro opciones sin desplazarse"> | <img src="docs/assets/A23_trivia_respuesta.png" width="200" alt="Trivia: el resultado junto al Pokémon"> |
+
+| Equipos: resumen de un miembro | Equipos: género | Detalle: Combate |
+|:---:|:---:|:---:|
+| <img src="docs/assets/A24_miembro_resumen_genero.png" width="200" alt="Resumen de un miembro con su género junto al nombre"> | <img src="docs/assets/A25_miembro_genero.png" width="200" alt="Vista Pokémon del miembro: solo Macho y Hembra, con sus iconos"> | <img src="docs/assets/A16_detalle_combate.png" width="200" alt="Combate: las estadísticas en dos columnas separadas"> |
+
+| Ajustes | Ajustes: caché de imágenes | Venusaur con su artwork |
+|:---:|:---:|:---:|
+| <img src="docs/assets/A09_ajustes.png" width="200" alt="Ajustes: tema, modo e idioma"> | <img src="docs/assets/A20_ajustes_datos.png" width="200" alt="Ajustes: los MB de la caché de imágenes bajo el botón que la borra"> | <img src="docs/assets/A19_detalle_venusaur.png" width="200" alt="Detalle de Venusaur con su artwork oficial"> |
 
 ## 2. Requisitos de ejecución
 
@@ -148,7 +162,8 @@ lib/
 ├── main.dart                  # runApp(ProviderScope(RegiDexApp)); no espera a la red
 ├── app/                       # arranque, inyección de dependencias y router
 │   ├── app.dart               # MaterialApp.router con el tema Regi; mantiene vivos el monitor y la sync automática
-│   ├── app_shell.dart         # carcasa común con el LED, presente en todas las pantallas
+│   ├── app_shell.dart         # carcasa común con el LED y la barra inferior, presente en todas las pantallas
+│   ├── shell_bar.dart         # ShellBarScope: las acciones que cada pantalla publica en la barra inferior
 │   ├── providers.dart         # providers raíz: BD, cliente GraphQL, presupuesto, monitor, coordinador, repositorio
 │   ├── catalog_auto_sync.dart # sincroniza el catálogo al abrir y al reconectar, si hace falta
 │   ├── sync_now.dart          # «Sincronizar ahora»: comprueba PokéAPI y sincroniza
@@ -165,10 +180,10 @@ lib/
 │   ├── pokemon/               # el catálogo, completo en las tres capas
 │   │   ├── domain/            # Pokemon, PokemonQuery, PokemonRepository y los casos de uso WatchPokemon y RefreshCatalog
 │   │   ├── data/              # CatalogSync, fuente remota, DTOs, mapeo a filas, content_hash y repositorio
-│   │   └── presentation/      # catalog_page, catalog_state (estados sellados) y pokemon_tile
+│   │   └── presentation/      # catálogo (barra, hojas de búsqueda y filtros, estados sellados), detalle con sus tres vistas, movimientos y Pokémon Card
 │   ├── settings/              # Ajustes: tema, modo, idioma, caché de imágenes y depuración
 │   └── favorites · trivia · team_builder · about   # favoritos, trivia, equipos y «Acerca de»
-├── ui/                        # sistema de diseño Regi: tokens, temas, carcasa Pokédex, LED, chips y barras
+├── ui/                        # sistema de diseño Regi: tokens, temas, carcasa Pokédex, LED, barra inferior, hojas, chips de tipo con icono y barras
 └── l10n/                      # app_es.arb · app_en.arb y el código generado
 test/                          # espejo de lib/, más test/architecture con las reglas de capas
 drift_schemas/                 # volcados del esquema de Drift (v1 a v7)
@@ -248,7 +263,7 @@ El texto de **Pokémon Showdown** se genera y se lee en `ShowdownCodec` (Dart pu
 
 - **Lista** (`/team-builder`): los filtros «Todos / Singles / Dobles» quedan fijos arriba y solo se desplazan los equipos; no lleva título. **Crear** (`+`) e **Importar** son acciones de la barra inferior, a los lados de Inicio. «Crear» abre una ventana con **Singles** y **Dobles**, cada uno con icono y título. «Importar» abre una ventana para pegar el equipo en formato Showdown, con **resaltado de sintaxis** (`highlightShowdown`: cabecera, especie y objeto, etiquetas, cada estadística del reparto con su color, naturaleza y movimientos). Cada equipo se puede abrir, duplicar, exportar o borrar (con confirmación) desde su menú. Al abrirla se actualiza Champions en segundo plano; sin red se usan los datos guardados y se avisa, y sin datos ni red «Crear» e «Importar» quedan deshabilitados. La atribución de Champions, su enlace y la fecha de los datos ya no van en esta pantalla: están en **Acerca de** (icono ⓘ arriba a la izquierda de Inicio).
 - **Editor** (`/team-builder/:id`, `new` para uno nuevo): solo muestra a los miembros. El encabezado fijo «Miembros (x de 6)» (con la flecha de volver, el nombre, el formato y si está guardado) no se desplaza; solo la lista de tarjetas compactas (imagen, apodo o especie, objeto y problemas). Las acciones están en la barra inferior: **Agregar** y **Guardar** a la izquierda de Inicio; **Editar** (ventana con el nombre y Singles/Dobles) y **Exportar** a la derecha. Guardar y Exportar piden un nombre (abren «Editar») y, si `TeamValidator` encuentra problemas, los listan en una ventana en vez de actuar; los problemas de todo el equipo se muestran bajo el encabezado. «Inicio» y la flecha preguntan antes de descartar cambios sin guardar. Cada miembro guarda también **apodo** (hasta 12 caracteres), **género** y **shiny** (esquema v7).
-- **Miembro** (`/team-builder/:id/member/:slot`): el **resumen no se desplaza nunca** (si no cabe, se reduce) y tiene tres secciones separadas: especie, apodo, tipos, objeto (con su sprite) y habilidad; las 4 casillas de movimiento; y la naturaleza con su efecto, los SP que quedan y las seis estadísticas finales con sus SP como barras de rojo (0) a verde (255) (`StatValueBar`, `statValueColor`). En cada barra, el tramo ganado con SP y naturaleza va en azul (`statGainColor`) y una flecha marca la estadística que la naturaleza sube o baja. Su barra inferior lleva **Pokémon** (apodo de hasta 12 caracteres, género y shiny; el ✨ marca a los shiny porque Champions publica una sola imagen por especie) y **Entrenar**. Todas las vistas llevan fijo arriba el encabezado con los tipos, el apodo sobre la especie y el género (`MemberHeader`).
+- **Miembro** (`/team-builder/:id/member/:slot`): el **resumen no se desplaza nunca** (si no cabe, se reduce) y tiene tres secciones separadas: especie, apodo, tipos, objeto (con su sprite) y habilidad; las 4 casillas de movimiento; y la naturaleza con su efecto, los SP que quedan y las seis estadísticas finales con sus SP como barras de rojo (0) a verde (255) (`StatValueBar`, `statValueColor`). En cada barra, el tramo ganado con SP y naturaleza va en azul (`statGainColor`) y una flecha marca la estadística que la naturaleza sube o baja. Su barra inferior lleva **Pokémon** (apodo de hasta 12 caracteres, género y shiny; el género ofrece solo ♂ y ♀, con su icono, o solo el que la especie puede tener, y parte del más probable (macho si es mitad y mitad); «Sin definir» solo sale si la especie no tiene género, y las tasas salen de `assets/champions/gender_rates.json`, que genera `tools/gender_rates.mjs` desde PokéAPI; el ✨ marca a los shiny porque Champions publica una sola imagen por especie) y **Entrenar**. Todas las vistas llevan fijo arriba el encabezado con los tipos, el apodo sobre la especie y el género (`MemberHeader`).
 - **Entrenar** (`.../train`): cinco vistas, cada una con las sugerencias de uso de Champions: **Habilidad** (con % de uso), **Objeto** (buscador, «Sin objeto», los más usados con su sprite y texto libre), **Naturaleza** (las 25, las más usadas primero), **Movimientos** y **Puntos de estadística**.
 - **Movimientos:** siempre hay las 4 casillas de la regulación (sin botón «Agregar»). Cada una es una tarjeta compacta (`MoveCard`) con el icono de su tipo a toda la altura, el nombre y los PP. Tocar una casilla abre una hoja con los movimientos que aprende, los más usados primero con su porcentaje y un buscador; mantener pulsado un movimiento (en la casilla o en la hoja) muestra su tipo, categoría, potencia, precisión, PP y prioridad sin elegirlo. Champions solo publica los nombres: el tipo y los demás datos salen de la referencia de PokéAPI ya guardada, y sin ella la tarjeta sigue mostrándose sin tipo.
 - **Reparto de SP:** las seis estadísticas finales a nivel 50 como barras con sus SP (con el tramo ganado en azul); tocar una abre una hoja con deslizador, botones de ±1 y los SP que quedan. El tope de 32 por estadística y de 66 en total se aplica en el borrador (`StatPoints.withClamped`): el botón «+» se deshabilita y el deslizador se detiene en el máximo posible. Debajo, los repartos populares reemplazan el reparto actual.
@@ -262,22 +277,26 @@ Salvo el resumen de un miembro, las pantallas son desplazables (en el editor de 
 ![Movimientos](docs/assets/TB04_movimientos.png)
 ![Reparto de SP](docs/assets/TB03_reparto_sp.png)
 
-**Interfaz global.** La app solo funciona en **vertical** (`lockPortrait`, `screenOrientation` en Android y orientaciones de `Info.plist`). Ninguna vista abre el teclado sola: `UnfocusOnNavigate` cierra el foco al entrar, salir o cerrar una ventana. La **barra inferior** de la carcasa lleva «Inicio» en el centro y, a cada lado, las acciones que cada pantalla publica con `ShellBarScope` (`ShellBarButton`); todos esos botones, y «Inicio», vibran levemente al tocarlos. En Inicio, el botón de los Pokémon se llama «Pokémon» y no lleva bordes.
+**Interfaz global.** La app solo funciona en **vertical** (`lockPortrait`, `screenOrientation` en Android y orientaciones de `Info.plist`). Ninguna vista abre el teclado sola: `UnfocusOnNavigate` cierra el foco al entrar, salir o cerrar una ventana. La **barra inferior** de la carcasa lleva «Inicio» en el centro y, a cada lado, las acciones que cada pantalla publica con `ShellBarScope` (`ShellBarButton`); todos esos botones, y «Inicio», vibran levemente al tocarlos. En Inicio, el botón de los Pokémon se llama «Pokémon» y no lleva bordes. Cada acción puede llevar una **insignia** con un número (`ShellBarAction.badge`) y un texto propio para el lector de pantalla. En el catálogo, «Buscar» va a la izquierda de «Inicio» y «Filtros» a la derecha, y abren **hojas inferiores** (`showRegiSheet`) con el estilo de las ventanas de Regi.
+
+**Detalle del Pokémon.** Tiene tres vistas que se cambian desde la barra inferior: **Información** (la principal: imagen, favorito, shiny, género, compartir, nombre, tipos, formas, perfil y evoluciones), **Combate** (estadísticas de combate en dos columnas, resistencias y debilidades, y habilidades) y **Movimientos** (la lista con el icono de su tipo y los PP, con el juego y el método como filtros; mantener pulsado un movimiento muestra su tipo, categoría, potencia, precisión, PP y prioridad). En Información, «Combate» va a la izquierda de «Inicio» y «Movimientos» a la derecha; al pasar a una vista, su botón se reemplaza por «Información», que vuelve al resumen. Combate y Movimientos llevan un encabezado reducido con la imagen, el número, el nombre y los tipos. Los movimientos conservan el juego, el método y la página al cambiar de vista.
+
+**Etiquetas de tipo.** `TypeChip` es una cápsula del color del tipo con su icono pixel-art a la izquierda (versión de contorno oscuro de `assets/icons/types`) y el nombre en mayúsculas; los tipos sin icono van solo con el nombre. En los filtros, la elegida lleva «✓» y un aro blanco y mide lo mismo que las demás.
 
 **Búsqueda.** Se hace siempre sobre la base local, así que funciona sin conexión.
 
-1. El campo de la pantalla del catálogo espera **350 ms** desde la última tecla antes de consultar (`CatalogSearch`).
+1. El botón **«Buscar»** de la barra inferior abre una hoja con el campo, que no toma el foco: el teclado solo sale al tocarlo. Mientras se escribe, la lista de detrás se actualiza, y la búsqueda vigente queda sobre la lista como un chip con su ✕. El campo espera **350 ms** desde la última tecla antes de consultar (`CatalogSearch`).
 2. `SearchTerm.parse` interpreta el texto: «25», «#025» o «#0378» son el **número nacional exacto**; cualquier otro texto («pika») busca los nombres que lo **contienen**, sin distinguir mayúsculas. Buscar «377» y «#0378» devuelve Regirock y Regice.
 3. Si no hay coincidencias locales, hay servicio y el catálogo no se está descargando, se consulta `SearchPokemonRemote` una sola vez por texto (una llamada del presupuesto), se **guardan** los resultados en la base sin mover el cursor del catálogo y la pantalla los muestra porque observa la base. Un fallo no rompe nada: queda «Sin resultados».
 4. Con una búsqueda activa y sin resultados se muestra «Sin resultados» (o «Buscando…» mientras se consulta), independientemente del estado de la sincronización.
 
 Limitación: la búsqueda por nombre usa el nombre en inglés de PokéAPI y no usa el índice de nombre; con 1025 filas no se nota.
 
-**Filtros y orden.** El botón junto al buscador abre un panel; los cambios se aplican al instante y se ven en la lista de detrás.
+**Filtros y orden.** El botón **«Filtros»** de la barra inferior abre una hoja (`showRegiSheet`, sobre el navegador raíz, así que la barra queda cubierta); los cambios se aplican al instante y se ven en la lista de detrás. El botón lleva una insignia con las categorías con filtro más el orden si no es el predeterminado, y el lector de pantalla oye «Filtros y orden, N activos».
 
 - **Filtros:** tipo, generación, grupo huevo y habilidad. Las categorías se **combinan con «Y»** y, dentro de una categoría, basta **uno** de los valores elegidos. Por ejemplo, grupo huevo «Mineral» y tipo «Roca» devuelve Geodude y Golem (PA-18); tipo «Roca» o «Tierra» devuelve los que tengan cualquiera de los dos.
 - **Orden:** por número, nombre (sin distinguir mayúsculas) o total base, ascendente o descendente; los empates se resuelven por número.
-- Los valores salen de la referencia local, así que el panel funciona sin conexión; hasta la primera descarga solo está disponible el orden. Con más de 300 habilidades, se busca escribiendo y se muestran las que coinciden.
+- Los valores salen de la referencia local, así que la hoja funciona sin conexión; hasta la primera descarga solo está disponible el orden. Con más de 300 habilidades, se busca escribiendo y se muestran las que coinciden.
 - Sobre la lista aparece un chip por cada filtro activo, con su ✕, y «Limpiar filtros». Si nada cumple los filtros, la pantalla lo dice y ofrece limpiarlos.
 - **Persistencia (RF-FIL-04):** la búsqueda, los filtros y el orden se guardan en `user_preference` (clave `catalog_query`, un JSON) y se recuperan al abrir la app. Un valor dañado se ignora y se parte de cero. Mientras se lee, la lista espera para no mostrar un instante sin filtros.
 - **Catálogo parcial (RF-FIL-05):** si el dispositivo tiene menos Pokémon que el total, la pantalla avisa «312 de 1025 disponibles sin conexión». El total sale de la última sincronización de referencia (`catalog_total` en `user_preference`); una referencia anterior que no lo tenía se vuelve a pedir una vez.
@@ -411,6 +430,62 @@ El Team Builder tiene sus propias pruebas al 200 %.
 
 <img src="docs/assets/A14_talkback.png" width="200" alt="Inicio con TalkBack: el foco está sobre el botón Pokémon">
 
+### Rendimiento (RNF-REN-05, PA-14)
+
+La evidencia se tomó el 30 de noviembre de 2026 en un teléfono Android real (CPH2645, Android 15, pantalla a **90 Hz**) con `flutter run --profile`, el único modo que representa lo que se ve en producción (en debug los frames son mucho más lentos). El motor de render es Impeller.
+
+**Criterio de «sin jank».** Ningún frame de UI o de raster por encima del presupuesto del dispositivo (**11,1 ms a 90 Hz**; 16,7 ms a 60 Hz), tanto al desplazar el catálogo como al navegar, **con la sincronización activa**.
+
+**Condiciones.** Antes de cada escenario se vació la caché de imágenes y se pulsó «Sincronizar ahora»: el LED pasa a ↻ y la app descarga el catálogo (7 llamadas) y los 1025 sprites, 6 a la vez. Cada imagen emite un avance que vuelve a pintar la cabecera y la lista se vuelve a emitir tras cada lote, así que es el momento más exigente de la app. Los ojos del LED se animan sin parar, por lo que la app produce 90 frames por segundo aun sin tocar nada (se detienen con «reducir movimiento»).
+
+**Resultados.**
+
+| Escenario | Frames | UI (prom / p99 / máx) | Raster (prom / p99 / máx) | Sobre 11,1 ms | Sobre 16,7 ms |
+|---|---:|---:|---:|---:|---:|
+| **A.** Desplazar el catálogo, 52 s (40 pasadas hacia abajo y 12 hacia arriba) | 4692 | 1,3 / 6,3 / 8,3 ms | 2,5 / 5,2 / 8,0 ms | **0** | **0** |
+| **B.** Inicio → Catálogo → detalle (Combate, Movimientos, Información) → Favoritos → Trivia → Equipos, 36 s | 3245 | 1,4 / 4,1 / 9,6 ms | 2,7 / 5,7 / 7,6 ms | **0** | **0** |
+| B antes de corregir Equipos (primera medición) | 3246 | 2,3 / 6,2 / 33,9 ms | 2,8 / 5,6 / 6,9 ms | 2 | 1 |
+
+Gráfico de frames de **DevTools → Performance** durante cada escenario (todas las barras quedan por debajo de la línea de 11 ms y no hay frames marcados como jank):
+
+![DevTools: desplazamiento del catálogo con la sincronización activa](docs/assets/P01_devtools_scroll_catalogo.png)
+![DevTools: navegación entre pantallas con la sincronización activa](docs/assets/P02_devtools_navegacion.png)
+
+El gráfico de DevTools solo muestra unas decenas de frames a la vez. Para ver el escenario completo, los mismos frames (los eventos `Flutter.Frame` del servicio de la VM, que es de donde los toma DevTools) se registraron con [`tools/perf`](tools/perf):
+
+![Frames del escenario A](docs/assets/P03_frames_scroll_catalogo.png)
+![Frames del escenario B](docs/assets/P04_frames_navegacion.png)
+
+**Hallazgo y corrección.** La primera medición del escenario B tuvo dos frames sobre el presupuesto: uno de 12,7 ms al cambiar de vista en el detalle y uno de **33,9 ms** al abrir Equipos ([gráfico](docs/assets/P05_frames_navegacion_antes.png)). Al abrir la lista de equipos, `ChampionsLocalSource.resolvePokeApiIds()` leía todas las filas de Pokémon y de movimientos aprendibles de Champions (decenas de miles) solo para saber cuáles faltaba relacionar con PokéAPI, que normalmente es ninguna. Ahora pide solo las pendientes (`pokemonWithoutPokeapiId` y `moveNamesWithoutPokeapiId`). En la medición posterior ningún frame supera el presupuesto y el promedio de UI bajó de 2,3 a 1,4 ms. La atribución es por la coincidencia con el paso del guion y porque el frame desapareció: no se perfiló el hilo de UI frame a frame.
+
+**Límites de la medición.**
+- Un solo teléfono y una sola red (Wi-Fi). En un equipo más modesto habrá menos holgura.
+- Las cifras de la tabla se tomaron **sin DevTools conectado**. En una pasada de prueba con DevTools abierto aparecieron cuatro frames de 30 a 44 ms exactamente cada 10 s, que no se repitieron en ninguna pasada sin él, así que se atribuyen al sondeo de DevTools y no a la app. Por eso los gráficos de DevTools son una confirmación visual y las cifras salen del registro de frames.
+- En el escenario A la sincronización de imágenes seguía en curso al terminar; en el B terminó hacia el final del recorrido.
+- Se midió con la animación del LED encendida, como la ve el usuario.
+
+**Cómo repetirlo.**
+
+```powershell
+flutter devices
+flutter run --profile -d <id del teléfono>
+```
+
+`flutter run` imprime la dirección del servicio de la VM (`http://127.0.0.1:PUERTO/TOKEN=/`). Con la app abierta en el teléfono:
+
+1. Inicio → Ajustes → **Borrar caché de imágenes** (debajo del botón se ve cuántos MB hay en caché) → **Borrar** en la ventana de confirmación. Vuelve a la pantalla de Inicio.
+2. Toca el LED y elige **Sincronizar ahora**: el LED pasa a ↻ (unas 7 llamadas del presupuesto de PokéAPI; no repetirlo más de unas 8 veces por hora). Si «Simular API caída» está activo, desactívalo.
+3. Arranca el registro, espera el aviso «listo» (descarta el historial que la VM reenvía al suscribirse) y haz el recorrido:
+
+```powershell
+node tools/perf/frame_stats.mjs ws://127.0.0.1:PUERTO/TOKEN=/ws escenario_a.json 52 90
+node tools/perf/frame_chart.mjs escenario_a.json escenario_a.png "Escenario A"
+```
+
+   - **A, desplazamiento.** Catálogo sin filtros ni búsqueda (la búsqueda se conserva al volver al catálogo): desplazar la lista de arriba abajo con el dedo, varias pasadas rápidas.
+   - **B, navegación.** Inicio → Catálogo → abrir un Pokémon (animación Hero) → Combate, Movimientos e Información → volver → Favoritos → Trivia → Equipos.
+4. Para el gráfico de DevTools, abre la dirección que imprime `flutter run` y entra en **Performance**.
+
 ## 13. Limitaciones conocidas
 
 - **Límite de PokéAPI** de 100 llamadas por hora por IP. El refresco periódico puede posponerse para no superarlo.
@@ -418,12 +493,18 @@ El Team Builder tiene sus propias pruebas al 200 %.
 - **Efectos de habilidades:** PokéAPI suele tenerlos solo en inglés; se muestran en inglés cuando no hay traducción.
 - **Pokémon Champions Battle Data** es un servicio comunitario sin SLA y no publica la regulación; las reglas se empaquetan en la app y se revisan manualmente.
 - **iOS** requiere macOS con Xcode para compilar; la demostración principal es en Android.
+- **Búsqueda por nombre:** usa el nombre en inglés de PokéAPI y recorre la tabla completa; con 1025 filas no se nota.
+- **Champions:** el índice pesa unos 18 MB; no trae el número de dex, así que el mapeo a PokéAPI es por nombre y alias, y la línea de SP del export Showdown (`EVs:`) es una suposición.
+- **Tema y orientación:** solo Claro y Oscuro (no hay «según el sistema») y la app solo funciona en vertical. Los acentos de cinco temas claros quedan entre 2.6:1 y 3.0:1 sobre la pantalla; se usan como énfasis y borde de foco, nunca para texto.
+- **No implementados:** filtro «Disponible en Champions» (RF-FIL-07), mapa de regiones (RF-COM-07), onboarding (RF-COM-08), análisis de cobertura de tipos del equipo (RF-TB-11) y *pull-to-refresh*.
+- **Datos:** `favorite.artwork_local_path` está declarada pero sin uso (las imágenes se fijan en una carpeta). La trivia necesita al menos 20 sprites en caché.
+- **Imágenes por género:** el artwork oficial no distingue género. En las especies con diferencias (Venusaur, por ejemplo) el macho y su variocolor usan el artwork de siempre y solo la hembra usa el render 3D de Pokémon HOME.
 
 ---
 
 ## Decisiones de arquitectura (ADR)
 
-Aquí van completos dos de los ADR, el 001 y el 005. El texto de los once (contexto, decisión, alternativas y consecuencias) está en el [documento de arquitectura](docs/Arquitectura_RegiDex.pdf) (§11).
+Aquí van completos dos de los ADR, el 001 y el 005. El texto de los doce (contexto, decisión, alternativas y consecuencias) está en el [documento de arquitectura](docs/Arquitectura_RegiDex.pdf) (§11).
 
 | ADR | Decisión | Responsable | Implementación |
 |---|---|---|---|
@@ -438,10 +519,15 @@ Aquí van completos dos de los ADR, el 001 y el 005. El texto de los once (conte
 | ADR-009 | Sistema de diseño Regi sobre Material 3 | Rafael | Implementado |
 | ADR-010 | Simulador de caída de API e inspector de BD | Rafael | Implementado |
 | ADR-011 | Internacionalización con ARB (es/en) | Rafael | Implementado |
+| ADR-012 | Barra inferior contextual con `ShellBarScope` | Randy | Implementado |
 
 Cambios posteriores a la redacción de los ADR (el texto completo sigue en el documento de arquitectura):
 
 - **ADR-004 (imágenes):** además de los sprites y el artwork de los favoritos, ahora se fijan los sprites de los seis Regis y los de los objetos de los equipos guardados. Los pines tienen un solo escritor (`pinnedUrls`), porque `PinnedImages.keep` borra lo que no esté en el conjunto. Los objetos se piden bajo demanda a los sprites de PokéAPI y siguen disponibles sin conexión si se vieron antes.
+- **ADR-006 (integridad):** una prueba con vectores de SHA-1 fija el formato canónico del `content_hash`, porque cambiarlo marcaría todo el catálogo como alterado.
+- **ADR-009 (temas):** los colores del modo oscuro son los de las formas *shiny*, y los valores de las tablas de paletas del documento de arquitectura son los de `lib/ui/tokens`.
+- **ADR-011 (idioma):** implementado con `l10n.yaml`, `app_es.arb` como plantilla, `context.l10n` y el ayudante `pick()` para los nombres de PokéAPI.
+- **ADR-012 (barra inferior):** nuevo. «Inicio» queda al centro y cada pantalla publica sus acciones a los lados; el catálogo usa «Buscar» y «Filtros» y el detalle, «Información», «Combate» y «Movimientos».
 - **ADR-008 (Champions):** la atribución «Battle data provided by Pokémon Champions Battle Data», su enlace y la fecha de los datos ya no van al pie de las vistas de equipos: están en **Acerca de** (icono ⓘ de Inicio), a un toque desde cualquier punto de partida, y en «Créditos y avisos» de este README.
 
 ### ADR-001 · Drift (SQLite) como fuente de verdad observable

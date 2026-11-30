@@ -11,10 +11,12 @@ import 'package:regi_dex/features/pokemon/domain/pokemon.dart';
 import 'package:regi_dex/features/pokemon/domain/pokemon_query.dart';
 import 'package:regi_dex/features/pokemon/presentation/catalog_page.dart';
 import 'package:regi_dex/features/pokemon/presentation/pokemon_tile.dart';
+import 'package:regi_dex/ui/components/pokedex_shell.dart';
 import 'package:regi_dex/ui/themes/regi_themes.dart';
 import 'package:regi_dex/ui/tokens/regi_palette.dart';
 
 import '../../../helpers/fake_image_cache.dart';
+import '../../../helpers/shell_bar_host.dart';
 import '../../../helpers/ui_test_helpers.dart';
 import '../fake_pokemon_repository.dart';
 
@@ -75,7 +77,7 @@ Future<_Repo> _open(
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('es'),
         theme: RegiThemes.build(RegiVariant.regirock, Brightness.light),
-        home: const Scaffold(body: CatalogPage()),
+        home: shellBarFrame(const CatalogPage(), nested: true),
       ),
     ),
   );
@@ -229,18 +231,25 @@ void main() {
         if (p.name.contains(query.search.trim())) p,
     ]);
 
+    /// Abre el catálogo y la hoja de búsqueda desde el botón «Buscar» de la
+    /// barra inferior.
     Future<_Repo> openSearch(
       WidgetTester tester, {
       ServiceStatus service = ServiceStatus.online,
       Size size = const Size(390, 844),
       double textScale = 1,
-    }) => _open(
-      tester,
-      onWatch: filtered,
-      service: service,
-      size: size,
-      textScale: textScale,
-    );
+    }) async {
+      final repo = await _open(
+        tester,
+        onWatch: filtered,
+        service: service,
+        size: size,
+        textScale: textScale,
+      );
+      await tester.tap(find.widgetWithText(ShellBarButton, 'Buscar'));
+      await tester.pumpAndSettle();
+      return repo;
+    }
 
     /// Escribe [text] y deja pasar el debounce.
     Future<void> type(WidgetTester tester, String text) async {
@@ -249,18 +258,69 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('con catálogo aparece el campo de búsqueda', (tester) async {
+    testWidgets('con catálogo «Buscar» abre la hoja con el campo', (
+      tester,
+    ) async {
       await openSearch(tester);
 
+      expect(find.text('BUSCAR'), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
       expect(find.bySemanticsLabel('Nombre o número'), findsOne);
       expect(find.byType(PokemonTile), findsNWidgets(3));
     });
 
-    testWidgets('sin catálogo todavía no hay campo', (tester) async {
+    testWidgets('al abrir la hoja el teclado no se abre solo', (tester) async {
+      await openSearch(tester);
+
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.autofocus, isFalse);
+      expect(tester.testTextInput.isVisible, isFalse);
+    });
+
+    testWidgets('sin catálogo todavía «Buscar» está deshabilitado', (
+      tester,
+    ) async {
       await _open(tester, sync: SyncStatus.sincronizando);
 
+      final button = find.widgetWithText(ShellBarButton, 'Buscar');
+      expect(button, findsOneWidget);
+      expect(tester.widget<ShellBarButton>(button).onPressed, isNull);
       expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('«Listo» cierra la hoja y la búsqueda sigue como chip', (
+      tester,
+    ) async {
+      final repo = await openSearch(tester);
+      await type(tester, 'pokemon2');
+
+      await tester.tap(find.text('LISTO'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TextField), findsNothing);
+      expect(find.widgetWithText(InputChip, 'pokemon2'), findsOneWidget);
+      expect(find.byType(PokemonTile), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Quitar pokemon2'));
+      await tester.pumpAndSettle();
+      expect(repo.queries.last, const PokemonQuery());
+      expect(find.byType(InputChip), findsNothing);
+      expect(find.byType(PokemonTile), findsNWidgets(3));
+    });
+
+    testWidgets('volver a abrir la hoja retoma lo escrito', (tester) async {
+      await openSearch(tester);
+      await type(tester, 'pokemon2');
+      await tester.tap(find.text('LISTO'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(ShellBarButton, 'Buscar'));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        'pokemon2',
+      );
     });
 
     testWidgets('no consulta hasta pasados 350 ms', (tester) async {

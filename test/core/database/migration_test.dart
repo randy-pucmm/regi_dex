@@ -144,4 +144,73 @@ void main() {
       },
     );
   }
+
+  group('una base «v6» de la rama del Team Builder (RD-38 antes de v7)', () {
+    // El 28-nov hubo dos esquemas con el número 6: uno con la trivia y sin
+    // apodo (el que genera schemaAt(6)) y otro con el apodo, el género y el
+    // shiny de los miembros y sin las tablas de la trivia. Un teléfono con el
+    // segundo no podía abrir la base: ADD COLUMN fallaba por duplicada.
+    const addNickname =
+        "ALTER TABLE team_member ADD COLUMN nickname TEXT NOT NULL DEFAULT ''";
+    const addGender =
+        "ALTER TABLE team_member ADD COLUMN gender TEXT NOT NULL DEFAULT ''";
+    const addShiny =
+        'ALTER TABLE team_member ADD COLUMN shiny INTEGER NOT NULL DEFAULT 0 '
+        'CHECK (shiny IN (0, 1))';
+
+    Future<AppDatabase> open(
+      List<String> statements, {
+      bool withoutTrivia = false,
+    }) async {
+      final schema = await verifier.schemaAt(6);
+      final raw = schema.rawDatabase;
+      if (withoutTrivia) {
+        raw
+          ..execute('DROP TABLE trivia_answer')
+          ..execute('DROP TABLE trivia_result')
+          ..execute('DROP TABLE achievement');
+      }
+      for (final statement in statements) {
+        raw.execute(statement);
+      }
+      raw
+        ..execute(
+          'INSERT INTO team (id, name, format, regulation, updated_at) '
+          "VALUES (1, 'Equipo', 'Doubles', 'm-a', 1762164000)",
+        )
+        ..execute(
+          'INSERT INTO team_member (team_id, slot, showdown_id, nature) '
+          "VALUES (1, 1, 'garchomp', 'jolly')",
+        );
+      return AppDatabase(schema.newConnection());
+    }
+
+    test('con apodo, género y shiny y sin trivia abre, crea las tablas de la '
+        'trivia y conserva el equipo', () async {
+      final db = await open([
+        addNickname,
+        addGender,
+        addShiny,
+      ], withoutTrivia: true);
+      await verifier.migrateAndValidate(db, 7);
+
+      final member = (await db.teamDao.getMembers()).single;
+      expect(member.showdownId, 'garchomp');
+      expect(member.shiny, isFalse);
+      expect(await db.select(db.triviaResults).get(), isEmpty);
+      expect(await db.select(db.achievements).get(), isEmpty);
+      await db.close();
+    });
+
+    test('con solo una de las columnas nuevas añade las que faltan', () async {
+      final db = await open([addNickname]);
+      await verifier.migrateAndValidate(db, 7);
+
+      final member = (await db.teamDao.getMembers()).single;
+      expect(member.nickname, '');
+      expect(member.gender, '');
+      expect(member.shiny, isFalse);
+      await db.close();
+    });
+  });
 }

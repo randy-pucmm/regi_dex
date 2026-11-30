@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../ui/components/hex_choice.dart';
-import '../../../ui/components/regi_dialog.dart';
+import '../../../ui/components/regi_sheet.dart';
 import '../../../ui/components/regi_filter_chip.dart';
 import '../../../ui/components/type_chip.dart';
 import '../../../ui/tokens/regi_colors.dart';
@@ -11,29 +11,27 @@ import '../domain/pokemon_query.dart';
 import 'catalog_search.dart';
 import '../../../l10n/l10n.dart';
 
-/// Abre el panel de filtros y orden bajo la cabecera de la carcasa.
-Future<void> showCatalogFilters(BuildContext context) => showDialog<void>(
-  context: context,
-  barrierColor: Colors.transparent,
-  builder: (context) => const CatalogFilterDialog(),
+/// Abre la hoja de filtros y orden desde la barra inferior del catálogo.
+Future<void> showCatalogFilters(BuildContext context) => showRegiSheet<void>(
+  context,
+  title: context.l10n.filtersTitle,
+  builder: (context) => const CatalogFilterPanel(),
+  footerBuilder: (context) => const CatalogFilterActions(),
 );
 
 /// Filtros por tipo, generación, grupo huevo y habilidad, y orden (RF-FIL-01 a
-/// RF-FIL-06). Los cambios se aplican y se guardan al instante: se ve cómo
-/// cambia la lista detrás. Dentro de una categoría se pueden elegir varios
-/// valores (basta uno); las categorías se combinan.
-class CatalogFilterDialog extends ConsumerStatefulWidget {
-  const CatalogFilterDialog({super.key});
+/// RF-FIL-06), para mostrar dentro de una hoja de Regi. Los cambios se aplican y
+/// se guardan al instante: se ve cómo cambia la lista detrás. Dentro de una
+/// categoría se pueden elegir varios valores (basta uno); las categorías se
+/// combinan.
+class CatalogFilterPanel extends ConsumerStatefulWidget {
+  const CatalogFilterPanel({super.key});
 
   @override
-  ConsumerState<CatalogFilterDialog> createState() =>
-      _CatalogFilterDialogState();
+  ConsumerState<CatalogFilterPanel> createState() => _CatalogFilterPanelState();
 }
 
-class _CatalogFilterDialogState extends ConsumerState<CatalogFilterDialog> {
-  /// Alto de la cabecera de la carcasa, sin contar la barra de estado.
-  static const _headerHeight = 136.0;
-
+class _CatalogFilterPanelState extends ConsumerState<CatalogFilterPanel> {
   /// Cuántas habilidades se muestran a la vez al buscar.
   static const _abilityLimit = 30;
 
@@ -51,131 +49,137 @@ class _CatalogFilterDialogState extends ConsumerState<CatalogFilterDialog> {
     final controller = ref.read(catalogQueryProvider.notifier);
     final options =
         ref.watch(filterOptionsProvider).value ?? FilterOptions.empty;
-    final top = MediaQuery.paddingOf(context).top + _headerHeight;
 
-    return RegiDialog(
-      title: context.l10n.filtersTitle,
-      alignment: Alignment.topCenter,
-      insetPadding: EdgeInsets.fromLTRB(20, top, 20, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _SectionLabel(context.l10n.sortBy),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final (sort, label) in [
-                (PokemonSort.number, context.l10n.sortNumber),
-                (PokemonSort.name, context.l10n.sortName),
-                (PokemonSort.baseTotal, context.l10n.sortBaseTotal),
-              ])
-                SizedBox(
-                  width: 150,
-                  child: HexChoice(
-                    label: label,
-                    selected: query.sort == sort,
-                    onPressed: () => controller.setSort(sort),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            spacing: 8,
-            children: [
-              Expanded(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionLabel(context.l10n.sortBy),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (sort, label) in [
+              (PokemonSort.number, context.l10n.sortNumber),
+              (PokemonSort.name, context.l10n.sortName),
+              (PokemonSort.baseTotal, context.l10n.sortBaseTotal),
+            ])
+              SizedBox(
+                width: 150,
                 child: HexChoice(
-                  label: context.l10n.sortAscending,
-                  filled: true,
-                  selected: !query.descending,
-                  onPressed: () => controller.setDescending(false),
+                  label: label,
+                  selected: query.sort == sort,
+                  onPressed: () => controller.setSort(sort),
                 ),
               ),
-              Expanded(
-                child: HexChoice(
-                  label: context.l10n.sortDescending,
-                  filled: true,
-                  selected: query.descending,
-                  onPressed: () => controller.setDescending(true),
-                ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          spacing: 8,
+          children: [
+            Expanded(
+              child: HexChoice(
+                label: context.l10n.sortAscending,
+                filled: true,
+                selected: !query.descending,
+                onPressed: () => controller.setDescending(false),
               ),
-            ],
-          ),
-          if (options.isEmpty) ...[
-            const SizedBox(height: 22),
-            Text(
-              context.l10n.filtersNeedCatalog,
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: RegiInk.onShellMuted),
             ),
-          ] else ...[
-            const SizedBox(height: 22),
-            _SectionLabel(context.l10n.filterType),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final type in options.types)
-                  TypeChip(
-                    typeKey: type.key,
-                    label: type.label,
-                    selected: query.types.contains(type.id),
-                    onTap: () =>
-                        controller.toggle(FilterCategory.types, type.id),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 22),
-            _SectionLabel(context.l10n.filterGeneration),
-            const SizedBox(height: 10),
-            _ChipWrap(
-              options: options.generations,
-              selected: query.generations,
-              onToggle: (id) =>
-                  controller.toggle(FilterCategory.generations, id),
-            ),
-            const SizedBox(height: 22),
-            _SectionLabel(context.l10n.filterEggGroup),
-            const SizedBox(height: 10),
-            _ChipWrap(
-              options: options.eggGroups,
-              selected: query.eggGroups,
-              onToggle: (id) => controller.toggle(FilterCategory.eggGroups, id),
-            ),
-            const SizedBox(height: 22),
-            _SectionLabel(context.l10n.filterAbility),
-            const SizedBox(height: 10),
-            _AbilityPicker(
-              options: options.abilities,
-              selected: query.abilities,
-              search: _abilitySearch,
-              limit: _abilityLimit,
-              onToggle: (id) => controller.toggle(FilterCategory.abilities, id),
+            Expanded(
+              child: HexChoice(
+                label: context.l10n.sortDescending,
+                filled: true,
+                selected: query.descending,
+                onPressed: () => controller.setDescending(true),
+              ),
             ),
           ],
+        ),
+        if (options.isEmpty) ...[
           const SizedBox(height: 22),
-          Row(
-            spacing: 8,
+          Text(
+            context.l10n.filtersNeedCatalog,
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: RegiInk.onShellMuted),
+          ),
+        ] else ...[
+          const SizedBox(height: 22),
+          _SectionLabel(context.l10n.filterType),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
             children: [
-              Expanded(
-                child: HexChoice(
-                  label: context.l10n.clearFilters,
-                  onPressed: query.hasFilters ? controller.clearFilters : () {},
+              for (final type in options.types)
+                TypeChip(
+                  typeKey: type.key,
+                  label: type.label,
+                  selected: query.types.contains(type.id),
+                  onTap: () => controller.toggle(FilterCategory.types, type.id),
                 ),
-              ),
-              Expanded(
-                child: HexChoice(
-                  label: context.l10n.done,
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ),
             ],
           ),
+          const SizedBox(height: 22),
+          _SectionLabel(context.l10n.filterGeneration),
+          const SizedBox(height: 10),
+          _ChipWrap(
+            options: options.generations,
+            selected: query.generations,
+            onToggle: (id) => controller.toggle(FilterCategory.generations, id),
+          ),
+          const SizedBox(height: 22),
+          _SectionLabel(context.l10n.filterEggGroup),
+          const SizedBox(height: 10),
+          _ChipWrap(
+            options: options.eggGroups,
+            selected: query.eggGroups,
+            onToggle: (id) => controller.toggle(FilterCategory.eggGroups, id),
+          ),
+          const SizedBox(height: 22),
+          _SectionLabel(context.l10n.filterAbility),
+          const SizedBox(height: 10),
+          _AbilityPicker(
+            options: options.abilities,
+            selected: query.abilities,
+            search: _abilitySearch,
+            limit: _abilityLimit,
+            onToggle: (id) => controller.toggle(FilterCategory.abilities, id),
+          ),
         ],
-      ),
+      ],
+    );
+  }
+}
+
+/// «Limpiar filtros» y «Listo», fijos al pie de la hoja de filtros: se ven
+/// siempre, aunque el panel se desplace.
+class CatalogFilterActions extends ConsumerWidget {
+  const CatalogFilterActions({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hasFilters = ref.watch(
+      catalogQueryProvider.select((query) => query.hasFilters),
+    );
+    return Row(
+      spacing: 8,
+      children: [
+        Expanded(
+          child: HexChoice(
+            label: context.l10n.clearFilters,
+            onPressed: hasFilters
+                ? ref.read(catalogQueryProvider.notifier).clearFilters
+                : () {},
+          ),
+        ),
+        Expanded(
+          child: HexChoice(
+            label: context.l10n.done,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ),
+      ],
     );
   }
 }

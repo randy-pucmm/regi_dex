@@ -8,11 +8,15 @@ import 'package:regi_dex/features/pokemon/domain/pokemon_detail.dart';
 import 'package:regi_dex/features/pokemon/domain/pokemon_move.dart';
 import 'package:regi_dex/features/pokemon/domain/type_chart.dart';
 import 'package:regi_dex/features/pokemon/presentation/pokemon_detail_page.dart';
+import 'package:regi_dex/ui/components/pokemon_image.dart';
+import 'package:regi_dex/ui/components/pokedex_shell.dart';
+import 'package:regi_dex/ui/components/stat_bar.dart';
 import 'package:regi_dex/ui/themes/regi_themes.dart';
 import 'package:regi_dex/ui/tokens/regi_palette.dart';
 
 import '../../../core/database/database_test_helpers.dart';
 import '../../../helpers/fake_image_cache.dart';
+import '../../../helpers/shell_bar_host.dart';
 import '../../../helpers/ui_test_helpers.dart';
 
 import 'package:regi_dex/l10n/l10n.dart';
@@ -21,12 +25,14 @@ PokemonDetail _detail({
   Map<int, int> stats = const {},
   List<PokemonFormRef> forms = const [],
   GenderArt? genderArt,
+  String? artworkUrl,
 }) => PokemonDetail(
-  pokemon: const Pokemon(
+  pokemon: Pokemon(
     id: 1,
     name: 'bulbasaur',
     baseStatTotal: 318,
-    types: [PokemonTypeRef(id: 12, name: 'grass', nameEs: 'planta')],
+    artworkUrl: artworkUrl,
+    types: const [PokemonTypeRef(id: 12, name: 'grass', nameEs: 'planta')],
   ),
   height: 7,
   weight: 69,
@@ -82,32 +88,227 @@ Future<void> _open(
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('es'),
         theme: RegiThemes.build(RegiVariant.regirock, Brightness.light),
-        home: const Scaffold(body: PokemonDetailPage(id: 1)),
+        home: shellBarFrame(const PokemonDetailPage(id: 1), nested: true),
       ),
     ),
   );
   await tester.pump();
 }
 
-void main() {
-  testWidgets('muestra identidad, tipos y marca la habilidad oculta', (
-    tester,
-  ) async {
-    await _open(tester, Stream.value(_detail(stats: {1: 45})));
+/// El botón [label] de la barra inferior.
+Finder _barButton(String label) => find.widgetWithText(ShellBarButton, label);
 
-    expect(find.text('Bulbasaur'), findsOneWidget);
-    expect(find.text('N.º 0001'), findsOneWidget);
-    expect(find.text('PLANTA'), findsOneWidget);
-    expect(find.text('Chlorophyll · Oculta'), findsOneWidget);
-    expect(find.text('Sube.'), findsOneWidget);
+/// Pasa a la pestaña [label] desde la barra inferior, cuando ya hay datos.
+Future<void> _goTo(WidgetTester tester, String label) async {
+  await tester.pumpAndSettle();
+  await tester.tap(_barButton(label));
+  await tester.pumpAndSettle();
+}
+
+const _oneGame = MoveGames(
+  games: [MoveGame(id: 20, name: 'sword-shield')],
+  defaultId: 20,
+);
+
+void main() {
+  group('barra inferior', () {
+    testWidgets('abre en Información, con Combate y Movimientos a los lados', (
+      tester,
+    ) async {
+      await _open(tester, Stream.value(_detail(stats: {1: 45})));
+      await tester.pumpAndSettle();
+
+      expect(_barButton('Combate'), findsOneWidget);
+      expect(_barButton('Movimientos'), findsOneWidget);
+      expect(_barButton('Información'), findsNothing);
+      // Combate a la izquierda de «Inicio» y Movimientos a la derecha.
+      final home = tester.getCenter(find.byType(ShellHomeButton)).dx;
+      expect(tester.getCenter(_barButton('Combate')).dx, lessThan(home));
+      expect(tester.getCenter(_barButton('Movimientos')).dx, greaterThan(home));
+      expect(find.text('N.º 0001'), findsOneWidget);
+    });
+
+    testWidgets('en Combate su botón se reemplaza por Información', (
+      tester,
+    ) async {
+      await _open(tester, Stream.value(_detail(stats: {1: 45})));
+      await tester.pumpAndSettle();
+
+      await _goTo(tester, 'Combate');
+
+      expect(_barButton('Combate'), findsNothing);
+      expect(_barButton('Información'), findsOneWidget);
+      expect(_barButton('Movimientos'), findsOneWidget);
+      final home = tester.getCenter(find.byType(ShellHomeButton)).dx;
+      expect(tester.getCenter(_barButton('Información')).dx, lessThan(home));
+    });
+
+    testWidgets('en Movimientos queda Combate y, al otro lado, Información', (
+      tester,
+    ) async {
+      await _open(tester, Stream.value(_detail(stats: {1: 45})));
+      await tester.pumpAndSettle();
+
+      await _goTo(tester, 'Movimientos');
+
+      expect(_barButton('Movimientos'), findsNothing);
+      final home = tester.getCenter(find.byType(ShellHomeButton)).dx;
+      expect(tester.getCenter(_barButton('Combate')).dx, lessThan(home));
+      expect(tester.getCenter(_barButton('Información')).dx, greaterThan(home));
+    });
+
+    testWidgets('Información vuelve al resumen', (tester) async {
+      await _open(tester, Stream.value(_detail(stats: {1: 45})));
+      await tester.pumpAndSettle();
+      await _goTo(tester, 'Combate');
+      expect(find.text('Chlorophyll · Oculta'), findsOneWidget);
+
+      await _goTo(tester, 'Información');
+
+      expect(find.text('0,7 m'), findsOneWidget);
+      expect(find.text('Chlorophyll · Oculta'), findsNothing);
+      expect(_barButton('Combate'), findsOneWidget);
+    });
+
+    testWidgets('sin datos del Pokémon los botones están deshabilitados', (
+      tester,
+    ) async {
+      await _open(tester, Stream.value(null));
+      await tester.pumpAndSettle();
+
+      for (final label in ['Combate', 'Movimientos']) {
+        final button = tester.widget<ShellBarButton>(_barButton(label));
+        expect(button.onPressed, isNull, reason: label);
+      }
+    });
   });
 
-  testWidgets('sin stats guardados avisa que se descargan con conexión', (
-    tester,
-  ) async {
-    await _open(tester, Stream.value(_detail()));
+  group('Información', () {
+    testWidgets('muestra identidad, tipos, perfil y evoluciones', (
+      tester,
+    ) async {
+      await _open(tester, Stream.value(_detail(stats: {1: 45})));
 
-    expect(find.textContaining('estadísticas se descargan'), findsOneWidget);
+      expect(find.text('Bulbasaur'), findsOneWidget);
+      expect(find.text('N.º 0001'), findsOneWidget);
+      expect(find.text('PLANTA'), findsOneWidget);
+      expect(find.text('Evoluciones'), findsOneWidget);
+    });
+
+    testWidgets('no trae lo de Combate ni los movimientos', (tester) async {
+      await _open(tester, Stream.value(_detail(stats: {1: 45})));
+
+      expect(find.text('Chlorophyll · Oculta'), findsNothing);
+      expect(find.text('Estadísticas de combate'), findsNothing);
+      expect(find.text('Resistencias y debilidades'), findsNothing);
+      // «Movimientos» solo aparece en la barra.
+      expect(find.text('Movimientos'), findsOneWidget);
+    });
+  });
+
+  group('Combate', () {
+    testWidgets(
+      'muestra estadísticas, resistencias y habilidades en ese orden',
+      (tester) async {
+        await _open(tester, Stream.value(_detail(stats: {1: 45})));
+        await _goTo(tester, 'Combate');
+
+        final stats = tester
+            .getTopLeft(find.text('Estadísticas de combate'))
+            .dy;
+        final matchups = tester
+            .getTopLeft(find.text('Resistencias y debilidades'))
+            .dy;
+        final abilities = tester.getTopLeft(find.text('Habilidades')).dy;
+        expect(stats, lessThan(matchups));
+        expect(matchups, lessThan(abilities));
+      },
+    );
+
+    testWidgets('las dos columnas de estadísticas no se tocan', (tester) async {
+      await _open(
+        tester,
+        Stream.value(
+          _detail(stats: {1: 45, 2: 49, 3: 49, 4: 65, 5: 65, 6: 45}),
+        ),
+      );
+      await _goTo(tester, 'Combate');
+
+      final bars = find.byType(StatBar);
+      expect(bars, findsNWidgets(6));
+      // PS | Ataque, Defensa | At. esp., Def. esp. | Velocidad.
+      for (final left in [0, 2, 4]) {
+        final a = tester.getRect(bars.at(left));
+        final b = tester.getRect(bars.at(left + 1));
+        expect(a.top, b.top, reason: 'van en la misma fila');
+        expect(b.left - a.right, greaterThanOrEqualTo(16));
+      }
+      // Las dos columnas miden lo mismo y llenan el ancho disponible.
+      expect(
+        tester.getSize(bars.at(0)).width,
+        tester.getSize(bars.at(1)).width,
+      );
+    });
+
+    testWidgets('marca la habilidad oculta y trae su efecto', (tester) async {
+      await _open(tester, Stream.value(_detail(stats: {1: 45})));
+      await _goTo(tester, 'Combate');
+
+      expect(find.text('Chlorophyll · Oculta'), findsOneWidget);
+      expect(find.text('Sube.'), findsOneWidget);
+    });
+
+    testWidgets('sin stats guardados avisa que se descargan con conexión', (
+      tester,
+    ) async {
+      await _open(tester, Stream.value(_detail()));
+      await _goTo(tester, 'Combate');
+
+      expect(find.textContaining('estadísticas se descargan'), findsOneWidget);
+    });
+
+    testWidgets('conserva el nombre y los tipos en un encabezado reducido', (
+      tester,
+    ) async {
+      await _open(tester, Stream.value(_detail(stats: {1: 45})));
+      await _goTo(tester, 'Combate');
+
+      expect(find.text('Bulbasaur'), findsOneWidget);
+      expect(find.text('N.º 0001'), findsOneWidget);
+      expect(find.text('PLANTA'), findsOneWidget);
+    });
+  });
+
+  group('Movimientos', () {
+    testWidgets('muestra la lista con su selector de juego y filtros', (
+      tester,
+    ) async {
+      await _open(tester, Stream.value(_detail()), games: _oneGame);
+      await _goTo(tester, 'Movimientos');
+
+      expect(find.text('Sword Shield'), findsOneWidget);
+      expect(find.text('MT'), findsOneWidget);
+      expect(find.text('Bulbasaur'), findsOneWidget);
+    });
+
+    testWidgets('el filtro elegido sobrevive a cambiar de pestaña', (
+      tester,
+    ) async {
+      await _open(tester, Stream.value(_detail()), games: _oneGame);
+      await _goTo(tester, 'Movimientos');
+      await tester.tap(find.text('MT'));
+      await tester.pumpAndSettle();
+      bool mtSelected() => tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'MT'))
+          .selected;
+      expect(mtSelected(), isTrue);
+
+      await _goTo(tester, 'Combate');
+      expect(find.text('MT'), findsNothing);
+      await _goTo(tester, 'Movimientos');
+
+      expect(mtSelected(), isTrue);
+    });
   });
 
   testWidgets('muestra altura, peso y grupos huevo', (tester) async {
@@ -142,12 +343,7 @@ void main() {
       tester,
       Stream.value(
         _detail(
-          genderArt: (
-            male: 'https://example.test/m.png',
-            maleShiny: null,
-            female: 'https://example.test/f.png',
-            femaleShiny: null,
-          ),
+          genderArt: (female: 'https://example.test/f.png', femaleShiny: null),
         ),
       ),
     );
@@ -156,6 +352,55 @@ void main() {
     await tester.pump();
 
     expect(find.byTooltip('Ver macho'), findsOneWidget);
+  });
+
+  group('imagen de las especies con aspecto por género', () {
+    const artwork = 'https://example.test/artwork.png';
+    const gender = (
+      female: 'https://example.test/f.png',
+      femaleShiny: 'https://example.test/fs.png',
+    );
+
+    String? shown(WidgetTester tester) =>
+        tester.widget<PokemonImage>(find.byType(PokemonImage).first).url;
+
+    Future<void> open(WidgetTester tester) => _open(
+      tester,
+      Stream.value(_detail(artworkUrl: artwork, genderArt: gender)),
+    );
+
+    testWidgets('el macho muestra el artwork, no el modelo 3D de HOME', (
+      tester,
+    ) async {
+      await open(tester);
+
+      expect(shown(tester), artwork);
+    });
+
+    testWidgets('el macho shiny muestra el artwork shiny', (tester) async {
+      await open(tester);
+
+      await tester.tap(find.byIcon(Icons.auto_awesome_outlined));
+      await tester.pump();
+
+      expect(shown(tester), 'https://example.test/shiny.png');
+    });
+
+    testWidgets('la hembra usa su imagen, y la shiny la suya', (tester) async {
+      await open(tester);
+
+      await tester.tap(find.byTooltip('Ver hembra'));
+      await tester.pump();
+      expect(shown(tester), gender.female);
+
+      await tester.tap(find.byIcon(Icons.auto_awesome_outlined));
+      await tester.pump();
+      expect(shown(tester), gender.femaleShiny);
+
+      await tester.tap(find.byTooltip('Ver macho'));
+      await tester.pump();
+      expect(shown(tester), 'https://example.test/shiny.png');
+    });
   });
 
   testWidgets('compartir genera la Pokémon Card como PNG con su texto', (
@@ -290,8 +535,7 @@ void main() {
     await tester.ensureVisible(find.text('Gmax'));
     await tester.tap(find.text('Gmax'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Movimientos'), 300);
-    await tester.pumpAndSettle();
+    await _goTo(tester, 'Movimientos');
 
     expect(find.text('Sword Shield'), findsOneWidget);
   });

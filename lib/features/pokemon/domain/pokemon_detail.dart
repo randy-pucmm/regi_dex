@@ -47,13 +47,10 @@ class PokemonFormRef {
   bool get isCostume => _costume.hasMatch(label);
 }
 
-/// Imágenes de las especies cuyo aspecto cambia según el género.
-typedef GenderArt = ({
-  String? male,
-  String? maleShiny,
-  String female,
-  String? femaleShiny,
-});
+/// Imágenes de la hembra en las especies cuyo aspecto cambia según el género.
+/// El artwork oficial no distingue género: el macho usa el artwork de siempre
+/// y solo la hembra recurre a estas imágenes, que son los renders de HOME.
+typedef GenderArt = ({String female, String? femaleShiny});
 
 /// Detalle de un Pokémon. [stats] y [abilities] quedan vacías hasta que se
 /// descarga el detalle; [height] va en decímetros y [weight] en hectogramos.

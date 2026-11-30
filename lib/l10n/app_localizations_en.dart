@@ -76,6 +76,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsImagesCleared => 'Image cache cleared';
 
   @override
+  String settingsImagesSize(String size) {
+    return '$size cached';
+  }
+
+  @override
+  String get settingsImagesSizeLoading => 'Calculating…';
+
+  @override
+  String get settingsClearImagesTitle => 'Clear the cache?';
+
+  @override
+  String settingsClearImagesConfirm(String size) {
+    return 'This frees $size of downloaded images. Your favorites\' images are kept and the rest are downloaded again when you need them.';
+  }
+
+  @override
+  String get settingsClearImagesAction => 'Clear';
+
+  @override
   String get settingsDebug => 'Debug';
 
   @override
@@ -448,6 +467,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get searchAction => 'Search';
+
+  @override
+  String get filtersAction => 'Filters';
+
+  @override
   String get searchLabel => 'Name or number';
 
   @override
@@ -579,9 +604,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get evolutionOr => 'or';
 
   @override
-  String get damageTaken => 'Damage taken';
-
-  @override
   String get matchupsNeedCatalog =>
       'Weaknesses are calculated once the catalog is downloaded.';
 
@@ -589,6 +611,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String damageSemantics(String multiplier, String types) {
     return '$multiplier damage from $types';
   }
+
+  @override
+  String get detailTabInfo => 'Info';
+
+  @override
+  String get detailTabBattle => 'Battle';
+
+  @override
+  String get detailBattleStats => 'Battle stats';
+
+  @override
+  String get detailMatchups => 'Resistances and weaknesses';
+
+  @override
+  String get detailAbilities => 'Abilities';
 
   @override
   String get moves => 'Moves';
@@ -659,6 +696,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String triviaQuestion(int number, int total, int score) {
     return 'Question $number of $total · $score pts';
   }
+
+  @override
+  String get triviaTitle => 'Who\'s that Pokémon?';
+
+  @override
+  String triviaIntro(int questions, int seconds) {
+    return '$questions questions. Guess the Pokémon from its silhouette: you get $seconds s for each one, and the faster you answer, the more points you earn.';
+  }
+
+  @override
+  String get triviaStart => 'Start';
+
+  @override
+  String get triviaGo => 'Go!';
 
   @override
   String get triviaSilhouette => 'Pokémon silhouette';

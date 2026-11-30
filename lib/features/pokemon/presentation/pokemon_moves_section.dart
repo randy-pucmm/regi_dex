@@ -2,19 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
-import '../../../ui/components/type_chip.dart';
+import '../../../ui/components/move_tile.dart';
 import '../../../ui/themes/regi_theme.dart';
 import '../../../ui/tokens/contrast.dart';
 import '../../../ui/tokens/regi_colors.dart';
+import '../domain/move_info.dart';
 import '../domain/pokemon_move.dart';
 import '../../../l10n/l10n.dart';
-
-String moveCategoryLabel(MoveCategory category, AppLocalizations l10n) =>
-    switch (category) {
-      MoveCategory.status => l10n.categoryStatus,
-      MoveCategory.physical => l10n.categoryPhysical,
-      MoveCategory.special => l10n.categorySpecial,
-    };
+import 'move_info_dialog.dart';
 
 class PokemonMovesSection extends ConsumerStatefulWidget {
   const PokemonMovesSection({super.key, required this.pokemonId});
@@ -63,6 +58,9 @@ class _PokemonMovesSectionState extends ConsumerState<PokemonMovesSection> {
               )
               .value;
     final muted = text.bodySmall?.copyWith(color: regi.onShellMuted);
+    // Prioridad y demás datos completos, si la referencia de PokéAPI está
+    // descargada; si no, lo que ya trae el movimiento.
+    final index = ref.watch(championsMoveInfoProvider).value;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -120,7 +118,11 @@ class _PokemonMovesSectionState extends ConsumerState<PokemonMovesSection> {
             Text(context.l10n.noMovesOfKind, style: muted)
           else ...[
             for (final move in page.moves)
-              _MoveRow(move: move, showLevel: _method == MoveMethod.levelUp),
+              _MoveRow(
+                move: move,
+                showLevel: _method == MoveMethod.levelUp,
+                info: index?.of(move.name),
+              ),
             if (page.totalPages > 1)
               _Pager(
                 page: page,
@@ -220,78 +222,50 @@ class _Pager extends StatelessWidget {
   }
 }
 
+/// Un movimiento como en el Team Builder: icono de su tipo, nombre, resumen y
+/// PP. Mantenerlo pulsado muestra su información completa.
 class _MoveRow extends StatelessWidget {
-  const _MoveRow({required this.move, required this.showLevel});
+  const _MoveRow({
+    required this.move,
+    required this.showLevel,
+    required this.info,
+  });
 
   final PokemonMove move;
   final bool showLevel;
 
-  static const _icons = {
-    MoveCategory.physical: Icons.sports_martial_arts,
-    MoveCategory.special: Icons.auto_awesome,
-    MoveCategory.status: Icons.trending_up,
-  };
+  /// Datos completos del índice de movimientos, o null si no se conocen.
+  final MoveInfo? info;
 
   @override
   Widget build(BuildContext context) {
-    final regi = RegiTheme.of(context);
-    final text = Theme.of(context).textTheme;
-    final type = move.typeName;
-    final category = move.category;
     final l10n = context.l10n;
-    final categoryLabel = category == null
-        ? ''
-        : moveCategoryLabel(category, l10n);
-    final stats = [
-      if (move.power != null) l10n.movePower(move.power!),
-      if (move.accuracy != null) l10n.moveAccuracy(move.accuracy!),
-      if (move.pp != null) 'PP ${move.pp}',
+    final name = _label(move.name);
+    final data = info ?? _fromMove(move);
+    final summary = moveSummary(data, l10n);
+    final detail = [
+      if (showLevel) l10n.evolutionLevel(move.level),
+      if (summary.isNotEmpty) summary,
     ].join(' · ');
-
-    return Semantics(
-      container: true,
-      child: Row(
-        spacing: 8,
-        children: [
-          if (showLevel)
-            SizedBox(
-              width: 44,
-              child: Text(
-                l10n.evolutionLevel(move.level),
-                style: text.labelSmall?.copyWith(color: regi.onShellMuted),
-              ),
-            ),
-          if (category != null)
-            Tooltip(
-              message: categoryLabel,
-              child: Icon(
-                _icons[category],
-                color: regi.onShell,
-                semanticLabel: categoryLabel,
-              ),
-            ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _label(move.name),
-                  style: text.bodyMedium?.copyWith(color: regi.onShell),
-                ),
-                if (stats.isNotEmpty)
-                  Text(
-                    stats,
-                    style: text.labelSmall?.copyWith(color: regi.onShellMuted),
-                  ),
-              ],
-            ),
-          ),
-          if (type != null)
-            TypeChip(typeKey: type, label: l10n.pick(type, move.typeNameEs)),
-        ],
-      ),
+    return MoveTile(
+      name: name,
+      typeKey: move.typeName,
+      typeLabel: moveTypeLabel(data, l10n),
+      detail: detail,
+      pp: move.pp,
+      onLongPress: () => showMoveInfoDialog(context, name: name, info: data),
     );
   }
+
+  /// Lo que se sabe del movimiento sin el índice: no incluye la prioridad.
+  static MoveInfo _fromMove(PokemonMove move) => MoveInfo(
+    typeKey: move.typeName,
+    typeLabel: move.typeNameEs ?? move.typeName,
+    category: move.category,
+    power: move.power,
+    accuracy: move.accuracy,
+    pp: move.pp,
+  );
 
   static String _label(String name) {
     final spaced = name.replaceAll('-', ' ');

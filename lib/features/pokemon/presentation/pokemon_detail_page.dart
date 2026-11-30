@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/image_providers.dart';
 import '../../../app/providers.dart';
+import '../../../app/shell_bar.dart';
 import '../../../ui/components/pokemon_image.dart';
 import '../../../ui/components/stat_bar.dart';
 import '../../../ui/components/type_chip.dart';
@@ -29,10 +31,38 @@ class PokemonDetailPage extends ConsumerStatefulWidget {
   ConsumerState<PokemonDetailPage> createState() => _PokemonDetailPageState();
 }
 
+/// Las tres vistas del detalle. «Información» es la principal.
+enum _DetailTab { info, battle, moves }
+
 class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
   late var _formId = widget.id;
   var _shiny = false;
   var _female = false;
+  var _tab = _DetailTab.info;
+
+  /// Los movimientos se conservan (con su juego, método y página) una vez
+  /// abiertos; las otras vistas se reconstruyen al volver a ellas.
+  var _movesOpened = false;
+
+  void _select(_DetailTab tab) => setState(() {
+    _tab = tab;
+    if (tab == _DetailTab.moves) _movesOpened = true;
+  });
+
+  /// El botón de la barra inferior que lleva a [tab].
+  ShellBarAction _action(_DetailTab tab, {required bool enabled}) {
+    final l10n = context.l10n;
+    final (icon, label) = switch (tab) {
+      _DetailTab.info => (Icons.info_outline, l10n.detailTabInfo),
+      _DetailTab.battle => (Icons.shield_outlined, l10n.detailTabBattle),
+      _DetailTab.moves => (Icons.flash_on, l10n.moves),
+    };
+    return ShellBarAction(
+      icon: icon,
+      label: label,
+      onPressed: enabled ? () => _select(tab) : null,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,37 +81,51 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
     }
     final shown =
         form ?? (preview == null ? null : PokemonDetail.preview(preview));
-    return Column(
-      children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: IconButton(
-            tooltip: context.l10n.back,
-            constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-            onPressed: () => context.pop(),
-            icon: const Icon(Icons.arrow_back),
-          ),
-        ),
-        Expanded(
-          child: switch (base) {
-            _ when shown != null => _Detail(
-              heroId: id,
-              detail: shown,
-              forms: base.value?.forms ?? const [],
-              formId: _formId,
-              missingForm: missingForm,
-              shiny: _shiny,
-              female: _female,
-              onForm: (formId) => setState(() => _formId = formId),
-              onShiny: () => setState(() => _shiny = !_shiny),
-              onGender: () => setState(() => _female = !_female),
+    // La pestaña en la que se está no aparece en la barra: su lugar lo toma
+    // «Información», para volver al resumen.
+    final enabled = shown != null;
+    final (left, right) = switch (_tab) {
+      _DetailTab.info => (_DetailTab.battle, _DetailTab.moves),
+      _DetailTab.battle => (_DetailTab.info, _DetailTab.moves),
+      _DetailTab.moves => (_DetailTab.battle, _DetailTab.info),
+    };
+    return ShellBarScope(
+      left: [_action(left, enabled: enabled)],
+      right: [_action(right, enabled: enabled)],
+      child: Column(
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: IconButton(
+              tooltip: context.l10n.back,
+              constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+              onPressed: () => context.pop(),
+              icon: const Icon(Icons.arrow_back),
             ),
-            AsyncData() => _Notice(context.l10n.notInCatalog),
-            AsyncError() => _Notice(context.l10n.readFailed),
-            _ => const Center(child: CircularProgressIndicator()),
-          },
-        ),
-      ],
+          ),
+          Expanded(
+            child: switch (base) {
+              _ when shown != null => _Detail(
+                heroId: id,
+                detail: shown,
+                forms: base.value?.forms ?? const [],
+                formId: _formId,
+                missingForm: missingForm,
+                shiny: _shiny,
+                female: _female,
+                tab: _tab,
+                movesOpened: _movesOpened,
+                onForm: (formId) => setState(() => _formId = formId),
+                onShiny: () => setState(() => _shiny = !_shiny),
+                onGender: () => setState(() => _female = !_female),
+              ),
+              AsyncData() => _Notice(context.l10n.notInCatalog),
+              AsyncError() => _Notice(context.l10n.readFailed),
+              _ => const Center(child: CircularProgressIndicator()),
+            },
+          ),
+        ],
+      ),
     );
   }
 }
@@ -95,6 +139,8 @@ class _Detail extends ConsumerWidget {
     required this.missingForm,
     required this.shiny,
     required this.female,
+    required this.tab,
+    required this.movesOpened,
     required this.onForm,
     required this.onShiny,
     required this.onGender,
@@ -107,36 +153,118 @@ class _Detail extends ConsumerWidget {
   final bool missingForm;
   final bool shiny;
   final bool female;
+  final _DetailTab tab;
+  final bool movesOpened;
   final ValueChanged<int> onForm;
   final VoidCallback onShiny;
   final VoidCallback onGender;
 
+  static const _padding = EdgeInsets.fromLTRB(16, 0, 16, 16);
+
+  /// La imagen que se ve, o null para el artwork de siempre: el de la forma,
+  /// con el shiny elegido. Solo la hembra de las especies con aspecto por
+  /// género usa otra imagen, porque el artwork oficial no la distingue.
+  String? get _image {
+    final art = detail.genderArt;
+    if (art == null || !female) return shiny ? detail.shinyUrl : null;
+    return shiny ? art.femaleShiny : art.female;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pokemon = detail.pokemon;
-    final text = Theme.of(context).textTheme;
     final name = _capitalize(pokemon.name);
     final l10n = context.l10n;
     final number = l10n.dexNumber(
       (detail.speciesId ?? pokemon.id).toString().padLeft(4, '0'),
     );
-    final artwork = pokemon.artworkUrl ?? pokemon.spriteUrl;
+    final header = _CompactHeader(
+      pokemon: pokemon,
+      name: name,
+      number: number,
+      imageUrl: _image ?? pokemon.artworkUrl ?? pokemon.spriteUrl,
+      cacheManager: ref.watch(imageCacheManagerProvider),
+    );
+
     // PokéAPI no lista movimientos de las Gigamax: usan los de la base.
-    final hasMoves = ref
-        .watch(pokemonMoveGamesProvider(pokemon.id))
-        .value
-        ?.games
-        .isNotEmpty;
+    final hasMoves = movesOpened
+        ? ref
+              .watch(pokemonMoveGamesProvider(pokemon.id))
+              .value
+              ?.games
+              .isNotEmpty
+        : null;
     final movesId = hasMoves == false ? heroId : pokemon.id;
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (tab == _DetailTab.info)
+          _info(context, ref, name: name, number: number),
+        if (tab == _DetailTab.battle)
+          ListView(
+            padding: _padding,
+            children: [
+              header,
+              const SizedBox(height: 16),
+              _Panel(
+                child: _Section(
+                  title: l10n.detailBattleStats,
+                  child: _Stats(stats: detail.stats),
+                ),
+              ),
+              const SizedBox(height: 12),
+              _Panel(child: PokemonMatchupsSection(types: pokemon.types)),
+              const SizedBox(height: 12),
+              _Panel(
+                child: _Section(
+                  title: l10n.detailAbilities,
+                  child: _Abilities(abilities: detail.abilities),
+                ),
+              ),
+            ],
+          ),
+        if (movesOpened)
+          Offstage(
+            offstage: tab != _DetailTab.moves,
+            child: TickerMode(
+              enabled: tab == _DetailTab.moves,
+              child: ListView(
+                padding: _padding,
+                children: [
+                  header,
+                  const SizedBox(height: 16),
+                  _Panel(
+                    child: PokemonMovesSection(
+                      key: ValueKey(movesId),
+                      pokemonId: movesId,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// «Información»: la imagen, las acciones, el nombre, los tipos, las formas,
+  /// el perfil y las evoluciones.
+  Widget _info(
+    BuildContext context,
+    WidgetRef ref, {
+    required String name,
+    required String number,
+  }) {
+    final pokemon = detail.pokemon;
+    final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
+    final artwork = pokemon.artworkUrl ?? pokemon.spriteUrl;
     final art = detail.genderArt;
     final shownFemale = female && art != null;
-    final image = art == null
-        ? (shiny ? detail.shinyUrl : null)
-        : shownFemale
-        ? (shiny ? art.femaleShiny : art.female)
-        : (shiny ? art.maleShiny : art.male);
+    final image = _image;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      padding: _padding,
       children: [
         Center(
           child: Hero(
@@ -211,20 +339,91 @@ class _Detail extends ConsumerWidget {
         const SizedBox(height: 20),
         _Panel(child: _Profile(detail: detail)),
         const SizedBox(height: 12),
-        _Panel(child: _Stats(stats: detail.stats)),
-        const SizedBox(height: 12),
-        _Panel(child: _Abilities(abilities: detail.abilities)),
-        const SizedBox(height: 12),
         _Panel(child: PokemonEvolutionsSection(pokemonId: pokemon.id)),
-        const SizedBox(height: 12),
-        _Panel(child: PokemonMatchupsSection(types: pokemon.types)),
-        const SizedBox(height: 12),
-        _Panel(
-          child: PokemonMovesSection(
-            key: ValueKey(movesId),
-            pokemonId: movesId,
+      ],
+    );
+  }
+}
+
+/// Encabezado reducido de «Combate» y «Movimientos»: imagen, número, nombre y
+/// tipos, para no perder de qué Pokémon se habla.
+class _CompactHeader extends StatelessWidget {
+  const _CompactHeader({
+    required this.pokemon,
+    required this.name,
+    required this.number,
+    required this.imageUrl,
+    required this.cacheManager,
+  });
+
+  final Pokemon pokemon;
+  final String name;
+  final String number;
+  final String? imageUrl;
+  final BaseCacheManager cacheManager;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
+    return Row(
+      spacing: 12,
+      children: [
+        PokemonImage(
+          url: imageUrl,
+          size: 72,
+          label: name,
+          cacheManager: cacheManager,
+          plateColor: pokemon.types.isEmpty
+              ? null
+              : RegiTypeColors.of(pokemon.types.first.name),
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 4,
+            children: [
+              Text(number, style: text.labelMedium),
+              Text(name, style: text.headlineSmall),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  for (final type in pokemon.types)
+                    TypeChip(
+                      typeKey: type.name,
+                      label: l10n.pick(type.name, type.nameEs),
+                    ),
+                ],
+              ),
+            ],
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Una sección de una tarjeta, con su título.
+class _Section extends StatelessWidget {
+  const _Section({required this.title, required this.child});
+
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final regi = RegiTheme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        Text(
+          title,
+          style: Theme.of(context).textTheme.titleSmall
+              ?.copyWith(color: regi.onShell),
+        ),
+        child,
       ],
     );
   }
@@ -388,24 +587,43 @@ class _Profile extends StatelessWidget {
   }
 }
 
+/// Las seis estadísticas base en dos columnas que se reparten el ancho, con un
+/// hueco entre ellas para que sus barras no se toquen.
 class _Stats extends StatelessWidget {
   const _Stats({required this.stats});
 
   final Map<int, int> stats;
+
+  static const _columns = 2;
+
+  /// Espacio entre las dos columnas y entre filas.
+  static const _columnGap = 24.0;
+  static const _rowGap = 12.0;
 
   @override
   Widget build(BuildContext context) {
     if (stats.isEmpty) {
       return _Notice(context.l10n.statsNeedConnection);
     }
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      runSpacing: 12,
+    const all = RegiStat.values;
+    return Column(
+      spacing: _rowGap,
       children: [
-        for (final stat in RegiStat.values)
-          SizedBox(
-            width: 96,
-            child: StatBar(stat: stat, value: stats[stat.index + 1] ?? 0),
+        for (var first = 0; first < all.length; first += _columns)
+          Row(
+            spacing: _columnGap,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = first; i < first + _columns; i++)
+                Expanded(
+                  child: i < all.length
+                      ? StatBar(
+                          stat: all[i],
+                          value: stats[all[i].index + 1] ?? 0,
+                        )
+                      : const SizedBox.shrink(),
+                ),
+            ],
           ),
       ],
     );

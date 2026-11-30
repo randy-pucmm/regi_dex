@@ -370,6 +370,126 @@ void main() {
       });
     });
 
+    group('con el presupuesto en pausa', () {
+      const rateLimit = RateLimitFailure(
+        'PokéAPI limitó las llamadas (HTTP 429)',
+        retryAfter: Duration(seconds: 60),
+      );
+
+      BudgetExhaustedFailure paused(int seconds) => BudgetExhaustedFailure(
+        'Presupuesto de llamadas a PokéAPI agotado',
+        retryAfter: Duration(seconds: seconds),
+      );
+
+      test('un 429 no deja el LED caído: el reintento espera a que termine la '
+          'pausa y vuelve a verificar', () {
+        fakeAsync((async) {
+          final h = _Harness(failure: rateLimit);
+          h.start(async);
+          expect(h.status, ServiceStatus.servicioNoDisponible);
+
+          // El 429 pausó el presupuesto: el reintento de los 2 s no puede salir.
+          h.checker.failure = paused(58);
+          async.elapse(const Duration(seconds: 2));
+          expect(h.checker.calls, 2);
+          expect(h.status, ServiceStatus.servicioNoDisponible);
+          expect(
+            h.monitor.current.nextRetryAt!.difference(clock.now()),
+            const Duration(seconds: 59), // los 58 s de la pausa y 1 s de margen
+          );
+
+          h.checker.failure = null;
+          async.elapse(const Duration(seconds: 59));
+          expect(h.checker.calls, 3);
+          async.elapse(const Duration(seconds: 2)); // histéresis de 1.5 s
+          expect(h.status, ServiceStatus.online);
+          expect(h.monitor.current.lastFailure, isNull);
+          h.monitor.dispose();
+        });
+      });
+
+      test('esperar la pausa no gasta los 5 reintentos', () {
+        fakeAsync((async) {
+          final h = _Harness(failure: rateLimit);
+          h.start(async);
+
+          h.checker.failure = paused(30);
+          async.elapse(const Duration(seconds: 2)); // bloqueado 1
+          async.elapse(const Duration(seconds: 31)); // bloqueado 2
+          async.elapse(const Duration(seconds: 31)); // bloqueado 3
+          expect(h.checker.calls, 4);
+          expect(h.status, ServiceStatus.servicioNoDisponible);
+
+          h.checker.failure = null;
+          async.elapse(const Duration(seconds: 31));
+          expect(h.checker.calls, 5);
+          async.elapse(const Duration(seconds: 2)); // histéresis de 1.5 s
+          expect(h.status, ServiceStatus.online);
+          h.monitor.dispose();
+        });
+      });
+
+      test('si al terminar la pausa el servicio sigue fallando, retoma el '
+          'backoff normal', () {
+        fakeAsync((async) {
+          final h = _Harness(failure: rateLimit);
+          h.start(async);
+
+          h.checker.failure = paused(10);
+          async.elapse(const Duration(seconds: 2));
+          h.checker.failure = _down;
+          async.elapse(const Duration(seconds: 11)); // falla de verdad
+          expect(h.checker.calls, 3);
+          expect(h.monitor.current.lastFailure, _down);
+          expect(
+            h.monitor.current.nextRetryAt!.difference(clock.now()),
+            const Duration(seconds: 4), // el segundo reintento del backoff
+          );
+          h.monitor.dispose();
+        });
+      });
+
+      test(
+        'checkNow con el presupuesto en pausa también espera y reintenta',
+        () {
+          fakeAsync((async) {
+            final h = _Harness(failure: _down);
+            h.start(async);
+            async.elapse(
+              const Duration(seconds: 62),
+            ); // se agotan los 5 reintentos
+            expect(h.checker.calls, 6);
+
+            h.checker.failure = paused(40);
+            unawaited(h.monitor.checkNow());
+            async.flushMicrotasks();
+            expect(h.status, ServiceStatus.servicioNoDisponible);
+
+            h.checker.failure = null;
+            async.elapse(const Duration(seconds: 41));
+            async.elapse(const Duration(seconds: 2)); // histéresis de 1.5 s
+            expect(h.status, ServiceStatus.online);
+            h.monitor.dispose();
+          });
+        },
+      );
+
+      test('sin interfaz de red no se reprograma', () {
+        fakeAsync((async) {
+          final h = _Harness(failure: rateLimit);
+          h.start(async);
+          h.networkSource.change(NetworkKind.none);
+          final callsBefore = h.checker.calls;
+
+          async.elapse(const Duration(minutes: 5));
+
+          expect(h.checker.calls, callsBefore);
+          expect(h.status, ServiceStatus.offline);
+          h.monitor.dispose();
+        });
+      });
+    });
+
     test('sin interfaz de red no reintenta', () {
       fakeAsync((async) {
         final h = _Harness(failure: _down);

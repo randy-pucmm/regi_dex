@@ -5,20 +5,20 @@ import 'package:go_router/go_router.dart';
 import 'package:regi_dex/app/image_providers.dart';
 import 'package:regi_dex/app/providers.dart';
 import 'package:regi_dex/app/routes.dart';
-import 'package:regi_dex/app/shell_bar.dart';
 import 'package:regi_dex/core/database/app_database.dart';
+import 'package:regi_dex/features/team_builder/data/gender_rates_source.dart';
 import 'package:regi_dex/features/team_builder/domain/champions_info.dart';
 import 'package:regi_dex/features/team_builder/domain/champions_pokemon.dart';
 import 'package:regi_dex/features/team_builder/domain/regulation.dart';
 import 'package:regi_dex/features/team_builder/presentation/member_routes.dart';
 import 'package:regi_dex/features/team_builder/presentation/team_builder_page.dart';
 import 'package:regi_dex/features/team_builder/presentation/team_editor_page.dart';
-import 'package:regi_dex/ui/components/pokedex_shell.dart';
 import 'package:regi_dex/ui/themes/regi_themes.dart';
 import 'package:regi_dex/ui/tokens/regi_palette.dart';
 
 import '../../../core/database/database_test_helpers.dart';
 import '../../../helpers/fake_image_cache.dart';
+import '../../../helpers/shell_bar_host.dart';
 import '../../../helpers/ui_test_helpers.dart';
 import '../fake_champions_repository.dart';
 
@@ -110,11 +110,13 @@ class TeamBuilderHost {
 }
 
 /// Monta el Team Builder con sus rutas reales sobre una base en memoria y un
-/// repositorio de Champions falso, sin red.
+/// repositorio de Champions falso, sin red. [genderRates] son las tasas de
+/// género; sin ellas, todos los Pokémon son mitad y mitad.
 Future<TeamBuilderHost> pumpTeamBuilder(
   WidgetTester tester, {
   String location = AppRoutes.teamBuilder,
   FakeChampionsRepository? champions,
+  GenderRates genderRates = GenderRates.empty,
   Size size = const Size(390, 1000),
   double textScale = 1,
 }) async {
@@ -149,6 +151,7 @@ Future<TeamBuilderHost> pumpTeamBuilder(
       appDatabaseProvider.overrideWithValue(db),
       championsRepositoryProvider.overrideWithValue(repository),
       regulationProvider.overrideWith((ref) => Regulation.standard),
+      genderRatesProvider.overrideWith((ref) => genderRates),
       imageCacheManagerProvider.overrideWithValue(FakeImageCache()),
       shareTextProvider.overrideWithValue(
         (text) async => sharedTexts.add(text),
@@ -186,41 +189,7 @@ Future<void> disposeTeamBuilder(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// La pantalla con la barra inferior de la carcasa, como en la app: las acciones
-/// que publica la pantalla salen a los lados de «Inicio».
-Widget _frame(Widget page) => Scaffold(
-  body: Column(
-    children: [
-      Expanded(child: page),
-      const _TestBottomBar(),
-    ],
-  ),
-);
-
-class _TestBottomBar extends ConsumerWidget {
-  const _TestBottomBar();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final bar = ref.watch(shellBarProvider);
-    Widget button(ShellBarAction action) => ShellBarButton(
-      icon: action.icon,
-      label: action.label,
-      onPressed: action.onPressed,
-    );
-    return ColoredBox(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: ShellBottomBar(
-        home: ShellHomeButton(
-          onPressed: () async {
-            final guard = bar.homeGuard;
-            if (guard != null && !await guard()) return;
-            if (context.mounted) context.go(AppRoutes.teamBuilder);
-          },
-        ),
-        left: [for (final action in bar.left) button(action)],
-        right: [for (final action in bar.right) button(action)],
-      ),
-    );
-  }
-}
+/// La pantalla con la barra inferior de la carcasa; «Inicio» vuelve a la lista
+/// de equipos.
+Widget _frame(Widget page) =>
+    shellBarFrame(page, homeLocation: AppRoutes.teamBuilder);

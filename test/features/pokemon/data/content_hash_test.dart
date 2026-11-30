@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:regi_dex/features/pokemon/data/content_hash.dart';
+import 'package:regi_dex/features/pokemon/data/pokemon_mapper.dart';
+
+import 'catalog_test_data.dart';
 
 typedef _Types = List<({int slot, int typeId})>;
 typedef _Abilities = List<({int slot, int abilityId, bool isHidden})>;
@@ -79,5 +82,59 @@ void main() {
         isNot(base),
       ),
     );
+  });
+
+  group('formato canónico fijado', () {
+    // Si el formato cambiara en una actualización, todos los hashes guardados
+    // dejarían de coincidir y la verificación marcaría el catálogo entero.
+    test('nombre|altura|peso|tipos|habilidades|stats da este SHA-1', () {
+      // bulbasaur|7|69|1:12,2:4|1:65:0,3:34:1|1:45,2:49
+      expect(_hash(), '54b368b0aa5d8992b51117506ed53beb6b7c15ef');
+    });
+
+    test('con las listas vacías el separador sigue ahí', () {
+      final hash = computeContentHash(
+        name: 'x',
+        height: 0,
+        weight: 0,
+        types: const [],
+        abilities: const [],
+        stats: const [],
+      );
+
+      // x|0|0|||
+      expect(hash, '06616fc3be5ec016d56b69d621636f31e38c2ca1');
+    });
+
+    test('el mapeo de la respuesta de PokéAPI produce el mismo hash', () {
+      final record = mapPokemonPage({
+        'pokemon': [syntheticPokemon(1)],
+      }, DateTime(2026, 11, 26)).single;
+
+      // pokemon-1|1|10|1:2|1:2:0|1:41,2:42,3:43,4:44,5:45,6:46
+      expect(
+        record.pokemon.contentHash.value,
+        'dcc65d7ffdae18d1cf6b24f0163a31b396d3e232',
+      );
+    });
+
+    test('las URLs de sprite y artwork no cuentan', () {
+      final other = syntheticPokemon(1)
+        ..['pokemonsprites'] = [
+          {
+            'front': 'https://otro.test/1.png',
+            'artwork': 'https://otro.test/a.png',
+          },
+        ];
+
+      final a = mapPokemonPage({
+        'pokemon': [syntheticPokemon(1)],
+      }, DateTime(2026, 11, 26)).single;
+      final b = mapPokemonPage({
+        'pokemon': [other],
+      }, DateTime(2026, 11, 26)).single;
+
+      expect(b.pokemon.contentHash.value, a.pokemon.contentHash.value);
+    });
   });
 }

@@ -24,6 +24,18 @@ class TriviaNotEnough extends TriviaState {
   final int found;
 }
 
+/// Las preguntas están listas y se espera a que el jugador pulse «Iniciar».
+class TriviaReady extends TriviaState {
+  const TriviaReady();
+}
+
+/// Cuenta atrás antes de la primera pregunta: [step] vale 3, 2 y 1, y 0 es
+/// «¡Listo!».
+class TriviaCountdown extends TriviaState {
+  const TriviaCountdown(this.step);
+  final int step;
+}
+
 class TriviaPlaying extends TriviaState {
   const TriviaPlaying({
     required this.question,
@@ -62,8 +74,19 @@ final triviaProvider =
     );
 
 /// Una partida. `restart` vuelve a ejecutar [build] sobre la misma instancia.
+/// Flujo: carga, [TriviaReady] («Iniciar»), [TriviaCountdown] (3, 2, 1 y
+/// «¡Listo!»), las preguntas y [TriviaFinished].
 class TriviaController extends Notifier<TriviaState> {
   static const revealTime = Duration(milliseconds: 1500);
+
+  /// Cuánto dura cada número de la cuenta atrás.
+  static const countdownStep = Duration(seconds: 1);
+
+  /// Cuánto se ve «¡Listo!» antes de la primera pregunta.
+  static const goTime = Duration(milliseconds: 700);
+
+  /// Número desde el que cuenta la cuenta atrás.
+  static const countdownFrom = 3;
 
   final _answers = <TriviaAnswer>[];
   late List<TriviaQuestion> _questions;
@@ -71,6 +94,9 @@ class TriviaController extends Notifier<TriviaState> {
   var _score = 0;
   late DateTime _shownAt;
   Timer? _timer;
+
+  /// «Jugar otra vez» ya expresa que se quiere jugar: salta el «Iniciar».
+  var _autoStart = false;
 
   @override
   TriviaState build() {
@@ -114,7 +140,17 @@ class TriviaController extends Notifier<TriviaState> {
     _timer = Timer(revealTime, _next);
   }
 
-  void restart() => ref.invalidateSelf();
+  /// Empieza la cuenta atrás de «Iniciar»; no hace nada si no se está esperando.
+  void begin() {
+    if (state is! TriviaReady) return;
+    _countdown(countdownFrom);
+  }
+
+  /// Vuelve a empezar y va directo a la cuenta atrás.
+  void restart() {
+    _autoStart = true;
+    ref.invalidateSelf();
+  }
 
   Future<void> _start() async {
     final all = await ref.read(watchPokemonProvider)().first;
@@ -136,7 +172,21 @@ class TriviaController extends Notifier<TriviaState> {
       return;
     }
     _questions = buildQuestions(pool, Random());
-    _show();
+    if (_autoStart) {
+      _autoStart = false;
+      _countdown(countdownFrom);
+    } else {
+      state = const TriviaReady();
+    }
+  }
+
+  /// Muestra [step] (3, 2, 1 y 0 para «¡Listo!») y pasa al siguiente.
+  void _countdown(int step) {
+    state = TriviaCountdown(step);
+    _timer = Timer(
+      step == 0 ? goTime : countdownStep,
+      step == 0 ? _show : () => _countdown(step - 1),
+    );
   }
 
   void _show() {

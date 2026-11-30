@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../tokens/regi_colors.dart';
-import 'move_tile.dart' show TypeIcon;
+import 'type_icon.dart';
 import '../../l10n/l10n.dart';
 
 /// Tarjeta compacta de un movimiento: el icono de su tipo a toda la altura, el

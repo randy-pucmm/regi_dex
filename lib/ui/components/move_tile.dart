@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../tokens/contrast.dart';
 import '../tokens/regi_colors.dart';
-import '../tokens/regi_type_icons.dart';
 import 'hexagon_border.dart';
+import 'type_icon.dart';
 import '../../l10n/l10n.dart';
 
 /// Fila de un movimiento al estilo de Pokémon Champions, adaptada a pantalla
@@ -139,52 +138,6 @@ class MoveTile extends StatelessWidget {
             Expanded(child: info),
             ?trailing,
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Icono de un tipo Pokémon. Si el tipo no tiene icono (o no se conoce), una
-/// placa hexagonal gris con un signo de interrogación.
-class TypeIcon extends StatelessWidget {
-  const TypeIcon({super.key, required this.typeKey, this.size = 46});
-
-  /// Clave del tipo en PokéAPI (`fire`); null si no se conoce.
-  final String? typeKey;
-
-  /// Lado del icono en puntos lógicos.
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final asset = RegiTypeIcons.assetOf(typeKey);
-    if (asset != null) {
-      return ExcludeSemantics(
-        child: Image.asset(
-          asset,
-          width: size,
-          height: size,
-          // Son pixel art de 38 px: se amplían sin borrarlos del todo.
-          filterQuality: FilterQuality.medium,
-        ),
-      );
-    }
-    final color = RegiTypeColors.of(typeKey ?? '');
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: color,
-        shape: const HexagonBorder(
-          side: BorderSide(color: RegiInk.onShell, width: 1.5),
-        ),
-      ),
-      child: SizedBox(
-        width: size * .96,
-        height: size,
-        child: Icon(
-          Icons.help_outline,
-          size: size * .56,
-          color: readableOn(color),
         ),
       ),
     );

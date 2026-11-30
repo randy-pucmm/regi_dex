@@ -2,6 +2,7 @@ import '../../../core/database/app_database.dart';
 import '../../pokemon/domain/pokemon_move.dart' show MoveCategory;
 import '../domain/champions_info.dart';
 import '../domain/champions_pokemon.dart';
+import '../../pokemon/domain/move_info.dart';
 import '../domain/move_info.dart';
 import '../domain/team_format.dart';
 import '../domain/usage_suggestions.dart';
@@ -124,14 +125,8 @@ class ChampionsLocalSource {
   /// quedaron relacionados.
   Future<int> resolvePokeApiIds() async {
     final dao = _db.championsDao;
-    final pendingPokemon = [
-      for (final row in await dao.getPokemon())
-        if (row.pokeapiPokemonId == null) row,
-    ];
-    final pendingMoves = {
-      for (final row in await dao.getLearnableMoves())
-        if (row.pokeapiMoveId == null) row.moveName,
-    };
+    final pendingPokemon = await dao.pokemonWithoutPokeapiId();
+    final pendingMoves = await dao.moveNamesWithoutPokeapiId();
     if (pendingPokemon.isEmpty && pendingMoves.isEmpty) return 0;
 
     final pokemonIds = <String, int>{};

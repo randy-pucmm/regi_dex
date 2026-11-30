@@ -8,6 +8,7 @@ import 'favorite_pins.dart';
 import 'image_auto_sync.dart';
 import 'integrity_auto_sync.dart';
 import 'providers.dart';
+import 'resume_recheck.dart';
 import 'router.dart';
 import 'static_image_auto_sync.dart';
 import 'sync_retry.dart';
@@ -17,7 +18,8 @@ import '../l10n/l10n.dart';
 /// tema Regi, el modo y el idioma que el usuario eligió en Ajustes.
 /// Mantiene vivos el monitor de conectividad, la sincronización automática
 /// del catálogo, la descarga de imágenes, la verificación de integridad y los
-/// reintentos de lo que falló mientras la app esté abierta.
+/// reintentos de lo que falló mientras la app esté abierta; y vuelve a
+/// verificar el servicio al volver a primer plano si estaba caído.
 class RegiDexApp extends ConsumerWidget {
   const RegiDexApp({super.key});
 
@@ -29,6 +31,7 @@ class RegiDexApp extends ConsumerWidget {
     ref.watch(staticImageAutoSyncProvider);
     ref.watch(integrityAutoSyncProvider);
     ref.watch(syncRetryProvider);
+    ref.watch(resumeRecheckProvider);
     ref.watch(favoritePinsProvider);
     final appearance = ref.watch(appearanceProvider);
     return MaterialApp.router(

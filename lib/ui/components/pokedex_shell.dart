@@ -397,18 +397,23 @@ class ShellHomeButton extends StatelessWidget {
 
 /// Botón de acción de la barra inferior (a los lados de «Inicio»): icono dentro
 /// de un hexágono y su nombre debajo. Sin [onPressed] queda deshabilitado, y al
-/// tocarlo vibra levemente.
+/// tocarlo vibra levemente. Con [badge] mayor que 0 dibuja ese número sobre el
+/// icono; [semanticsLabel] reemplaza a [label] para el lector de pantalla.
 class ShellBarButton extends StatelessWidget {
   const ShellBarButton({
     super.key,
     required this.icon,
     required this.label,
     required this.onPressed,
+    this.badge,
+    this.semanticsLabel,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onPressed;
+  final int? badge;
+  final String? semanticsLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -425,7 +430,7 @@ class ShellBarButton extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: enabled,
-      label: label,
+      label: semanticsLabel ?? label,
       excludeSemantics: true,
       onTap: onTap,
       child: InkResponse(
@@ -441,7 +446,13 @@ class ShellBarButton extends StatelessWidget {
                 child: SizedBox(
                   width: 56,
                   height: 40,
-                  child: Icon(icon, color: tone),
+                  child: Badge(
+                    isLabelVisible: (badge ?? 0) > 0,
+                    label: Text('${badge ?? 0}'),
+                    alignment: AlignmentDirectional.topEnd,
+                    offset: const Offset(-4, 2),
+                    child: Center(child: Icon(icon, color: tone)),
+                  ),
                 ),
               ),
               const SizedBox(height: 2),
