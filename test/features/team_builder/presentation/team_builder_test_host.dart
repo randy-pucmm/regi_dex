@@ -6,6 +6,7 @@ import 'package:regi_dex/app/image_providers.dart';
 import 'package:regi_dex/app/providers.dart';
 import 'package:regi_dex/app/routes.dart';
 import 'package:regi_dex/core/database/app_database.dart';
+import 'package:regi_dex/features/team_builder/data/gender_rates_source.dart';
 import 'package:regi_dex/features/team_builder/domain/champions_info.dart';
 import 'package:regi_dex/features/team_builder/domain/champions_pokemon.dart';
 import 'package:regi_dex/features/team_builder/domain/regulation.dart';
@@ -109,11 +110,13 @@ class TeamBuilderHost {
 }
 
 /// Monta el Team Builder con sus rutas reales sobre una base en memoria y un
-/// repositorio de Champions falso, sin red.
+/// repositorio de Champions falso, sin red. [genderRates] son las tasas de
+/// género; sin ellas, todos los Pokémon son mitad y mitad.
 Future<TeamBuilderHost> pumpTeamBuilder(
   WidgetTester tester, {
   String location = AppRoutes.teamBuilder,
   FakeChampionsRepository? champions,
+  GenderRates genderRates = GenderRates.empty,
   Size size = const Size(390, 1000),
   double textScale = 1,
 }) async {
@@ -148,6 +151,7 @@ Future<TeamBuilderHost> pumpTeamBuilder(
       appDatabaseProvider.overrideWithValue(db),
       championsRepositoryProvider.overrideWithValue(repository),
       regulationProvider.overrideWith((ref) => Regulation.standard),
+      genderRatesProvider.overrideWith((ref) => genderRates),
       imageCacheManagerProvider.overrideWithValue(FakeImageCache()),
       shareTextProvider.overrideWithValue(
         (text) async => sharedTexts.add(text),

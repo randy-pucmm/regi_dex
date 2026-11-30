@@ -48,11 +48,13 @@ import '../features/team_builder/data/champions_remote_source.dart';
 import '../features/team_builder/data/champions_repository_impl.dart';
 import '../features/team_builder/data/champions_sync.dart';
 import '../features/team_builder/data/champions_usage_sync.dart';
+import '../features/team_builder/data/gender_rates_source.dart';
 import '../features/team_builder/data/regulation_source.dart';
 import '../features/team_builder/data/team_repository_impl.dart';
 import '../features/team_builder/domain/champions_info.dart';
 import '../features/team_builder/domain/champions_pokemon.dart';
 import '../features/team_builder/domain/champions_repository.dart';
+import '../features/team_builder/domain/gender_rule.dart';
 import '../features/team_builder/domain/move_info.dart';
 import '../features/team_builder/domain/regulation.dart';
 import '../features/team_builder/domain/team.dart';
@@ -466,6 +468,24 @@ final regulationProvider = FutureProvider<Regulation>((ref) async {
     return Regulation.standard;
   }
 });
+
+/// Tasas de género de cada especie (`assets/champions/gender_rates.json`); si
+/// el archivo no se puede leer, todas quedan como mitad y mitad.
+final genderRatesProvider = FutureProvider<GenderRates>((ref) async {
+  try {
+    return await GenderRatesSource().load();
+  } on Failure {
+    return GenderRates.empty;
+  }
+});
+
+/// Qué géneros puede tener el Pokémon [showdownId] y cuál es el de por defecto.
+/// Mientras se leen las tasas, mitad y mitad.
+final genderRuleProvider = Provider.family<GenderRule, String>(
+  (ref, showdownId) =>
+      ref.watch(genderRatesProvider).value?.ruleFor(showdownId) ??
+      GenderRule.unknown,
+);
 
 /// Pokémon de la regulación, desde la caché de Champions.
 final championsPoolProvider = StreamProvider<List<ChampionsPokemon>>(

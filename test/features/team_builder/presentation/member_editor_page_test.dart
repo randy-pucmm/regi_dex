@@ -5,6 +5,7 @@ import 'package:regi_dex/app/providers.dart';
 import 'package:regi_dex/app/routes.dart';
 import 'package:regi_dex/core/database/app_database.dart';
 import 'package:regi_dex/core/error/failure.dart';
+import 'package:regi_dex/features/team_builder/data/gender_rates_source.dart';
 import 'package:regi_dex/features/team_builder/domain/battle_stat.dart';
 import 'package:regi_dex/features/team_builder/domain/nature.dart';
 import 'package:regi_dex/features/team_builder/domain/stat_points.dart';
@@ -77,6 +78,7 @@ Future<(TeamBuilderHost, int)> _open(
   WidgetTester tester, {
   List<TeamMember> members = const [_garchomp],
   FakeChampionsRepository? champions,
+  GenderRates genderRates = GenderRates.empty,
   Size size = const Size(390, 844),
   double textScale = 1,
   String? part,
@@ -86,6 +88,7 @@ Future<(TeamBuilderHost, int)> _open(
   final host = await pumpTeamBuilder(
     tester,
     champions: champions,
+    genderRates: genderRates,
     size: size,
     textScale: textScale,
   );
@@ -487,21 +490,141 @@ void main() {
       await disposeTeamBuilder(tester);
     });
 
-    testWidgets('el género se elige y se puede dejar sin definir', (
-      tester,
-    ) async {
-      final (host, id) = await _open(tester, pokemonView: true);
+    group('género', () {
+      // Tasas por clave normalizada de PokéAPI: octavos de hembra o -1.
+      GenderRates rates(int garchomp) => GenderRates({'garchomp': garchomp});
 
-      await tester.tap(find.text('Hembra'));
-      await tester.pumpAndSettle();
-      expect(_member(host, id).gender, MemberGender.female);
-      expect(find.byIcon(Icons.female), findsOneWidget);
+      final selector = find.byType(SegmentedButton<MemberGender?>);
 
-      await tester.tap(find.text('Sin definir'));
-      await tester.pumpAndSettle();
-      expect(_member(host, id).gender, isNull);
-      expect(find.byIcon(Icons.female), findsNothing);
-      await disposeTeamBuilder(tester);
+      Set<MemberGender?> selected(WidgetTester tester) =>
+          tester.widget<SegmentedButton<MemberGender?>>(selector).selected;
+
+      Finder inSelector(Finder finder) =>
+          find.descendant(of: selector, matching: finder);
+
+      Finder inHeader(Finder finder) =>
+          find.descendant(of: find.byType(MemberHeader), matching: finder);
+
+      testWidgets('con los dos géneros ofrece solo macho y hembra, con su '
+          'icono, y parte del macho si es mitad y mitad', (tester) async {
+        await _open(tester, pokemonView: true, genderRates: rates(4));
+
+        expect(inSelector(find.text('Macho')), findsOneWidget);
+        expect(inSelector(find.text('Hembra')), findsOneWidget);
+        expect(inSelector(find.byIcon(Icons.male)), findsOneWidget);
+        expect(inSelector(find.byIcon(Icons.female)), findsOneWidget);
+        expect(find.text('Sin definir'), findsNothing);
+        expect(selected(tester), {MemberGender.male});
+        // El encabezado ya muestra el género con el que parte.
+        expect(inHeader(find.byIcon(Icons.male)), findsOneWidget);
+        await disposeTeamBuilder(tester);
+      });
+
+      testWidgets('parte del género con mayor porcentaje', (tester) async {
+        // 1 octavo de hembra: casi siempre macho.
+        await _open(tester, pokemonView: true, genderRates: rates(1));
+        expect(selected(tester), {MemberGender.male});
+
+        await disposeTeamBuilder(tester);
+        // 6 octavos de hembra (75 %): parte de hembra.
+        await _open(tester, pokemonView: true, genderRates: rates(6));
+        expect(selected(tester), {MemberGender.female});
+        expect(inHeader(find.byIcon(Icons.female)), findsOneWidget);
+        await disposeTeamBuilder(tester);
+      });
+
+      testWidgets('elegir hembra se guarda y el encabezado la muestra', (
+        tester,
+      ) async {
+        final (host, id) = await _open(
+          tester,
+          pokemonView: true,
+          genderRates: rates(4),
+        );
+
+        await tester.tap(find.text('Hembra'));
+        await tester.pumpAndSettle();
+
+        expect(_member(host, id).gender, MemberGender.female);
+        expect(selected(tester), {MemberGender.female});
+        expect(inHeader(find.byIcon(Icons.female)), findsOneWidget);
+        expect(inHeader(find.byIcon(Icons.male)), findsNothing);
+
+        await tester.tap(find.text('Macho'));
+        await tester.pumpAndSettle();
+        expect(_member(host, id).gender, MemberGender.male);
+        await disposeTeamBuilder(tester);
+      });
+
+      testWidgets('si solo puede ser macho, solo sale macho', (tester) async {
+        await _open(tester, pokemonView: true, genderRates: rates(0));
+
+        expect(inSelector(find.text('Macho')), findsOneWidget);
+        expect(find.text('Hembra'), findsNothing);
+        expect(find.text('Sin definir'), findsNothing);
+        expect(selected(tester), {MemberGender.male});
+        await disposeTeamBuilder(tester);
+      });
+
+      testWidgets('si solo puede ser hembra, solo sale hembra', (tester) async {
+        await _open(tester, pokemonView: true, genderRates: rates(8));
+
+        expect(inSelector(find.text('Hembra')), findsOneWidget);
+        expect(find.text('Macho'), findsNothing);
+        expect(find.text('Sin definir'), findsNothing);
+        expect(selected(tester), {MemberGender.female});
+        await disposeTeamBuilder(tester);
+      });
+
+      testWidgets('«Sin definir» sale solo si la especie no tiene género, y es '
+          'la única', (tester) async {
+        await _open(tester, pokemonView: true, genderRates: rates(-1));
+
+        expect(inSelector(find.text('Sin definir')), findsOneWidget);
+        expect(find.text('Macho'), findsNothing);
+        expect(find.text('Hembra'), findsNothing);
+        expect(inSelector(find.byIcon(Icons.male)), findsNothing);
+        expect(inSelector(find.byIcon(Icons.female)), findsNothing);
+        expect(selected(tester), {null});
+        expect(inHeader(find.byIcon(Icons.male)), findsNothing);
+        expect(inHeader(find.byIcon(Icons.female)), findsNothing);
+        await disposeTeamBuilder(tester);
+      });
+
+      testWidgets('un género guardado que la especie no puede tener se '
+          'sustituye por el posible', (tester) async {
+        await _open(
+          tester,
+          pokemonView: true,
+          genderRates: rates(0),
+          members: const [
+            TeamMember(
+              showdownId: 'garchomp',
+              ability: 'Sand Veil',
+              gender: MemberGender.female,
+            ),
+          ],
+        );
+
+        expect(selected(tester), {MemberGender.male});
+        expect(inHeader(find.byIcon(Icons.male)), findsOneWidget);
+        await disposeTeamBuilder(tester);
+      });
+
+      testWidgets('el segmento con icono cabe a 320 de ancho con el texto al '
+          '200 %', (tester) async {
+        await _open(
+          tester,
+          pokemonView: true,
+          genderRates: rates(4),
+          size: const Size(320, 568),
+          textScale: 2,
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(inSelector(find.byIcon(Icons.male)), findsOneWidget);
+        await disposeTeamBuilder(tester);
+      });
     });
 
     testWidgets('el interruptor marca shiny y el encabezado lo señala', (

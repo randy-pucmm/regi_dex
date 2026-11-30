@@ -3,12 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/image_providers.dart';
 import '../../../ui/components/pokemon_image.dart';
+import '../../../app/providers.dart';
 import '../domain/team.dart';
 import 'member_scaffold.dart';
+import 'team_texts.dart';
 import '../../../l10n/l10n.dart';
 
 /// Vista «Pokémon» de un miembro: su imagen y especie, y lo cosmético que se
-/// edita aquí: apodo (hasta 12 caracteres), género y shiny. Las imágenes de
+/// edita aquí: apodo (hasta 12 caracteres), género y shiny. El género ofrece
+/// solo ♂ y ♀ (o solo el que la especie puede tener) y parte del más probable;
+/// «Sin definir» solo sale si la especie no tiene género. Las imágenes de
 /// Champions son una sola por especie, así que el shiny se marca con un ✨ en
 /// vez de cambiar el color.
 class MemberPokemonPage extends StatelessWidget {
@@ -52,6 +56,7 @@ class _PokemonBodyState extends ConsumerState<_PokemonBody> {
     final data = widget.member.member;
     final pokemon = widget.member.pokemon;
     final species = pokemon?.name ?? data.showdownId;
+    final rule = ref.watch(genderRuleProvider(data.showdownId));
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       children: [
@@ -110,18 +115,24 @@ class _PokemonBodyState extends ConsumerState<_PokemonBody> {
         const SizedBox(height: 8),
         SegmentedButton<MemberGender?>(
           emptySelectionAllowed: false,
-          segments: [
-            ButtonSegment(
-              value: MemberGender.male,
-              label: Text(context.l10n.genderMale),
-            ),
-            ButtonSegment(
-              value: MemberGender.female,
-              label: Text(context.l10n.genderFemale),
-            ),
-            ButtonSegment(value: null, label: Text(context.l10n.genderNone)),
-          ],
-          selected: {data.gender},
+          // Sin la marca de selección: así se ve siempre el ♂ o el ♀.
+          showSelectedIcon: false,
+          segments: rule.hasGender
+              ? [
+                  for (final gender in rule.options)
+                    ButtonSegment(
+                      value: gender,
+                      icon: Icon(genderIcon(gender)),
+                      label: Text(genderLabel(gender, context.l10n)),
+                    ),
+                ]
+              : [
+                  ButtonSegment(
+                    value: null,
+                    label: Text(context.l10n.genderNone),
+                  ),
+                ],
+          selected: {rule.resolve(data.gender)},
           onSelectionChanged: (selection) => _update(
             (m) => selection.first == null
                 ? m.copyWith(clearGender: true)

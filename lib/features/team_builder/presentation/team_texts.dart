@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 import '../../../l10n/l10n.dart';
 import '../domain/battle_stat.dart';
 import '../domain/showdown_codec.dart';
@@ -20,6 +22,12 @@ String teamFormatLabel(TeamFormat format, AppLocalizations l10n) =>
       TeamFormat.singles => l10n.formatSingles,
       TeamFormat.doubles => l10n.formatDoubles,
     };
+
+/// El símbolo ♂ o ♀ de [gender].
+IconData genderIcon(MemberGender gender) => switch (gender) {
+  MemberGender.male => Icons.male,
+  MemberGender.female => Icons.female,
+};
 
 String genderLabel(MemberGender gender, AppLocalizations l10n) =>
     switch (gender) {
