@@ -27,7 +27,9 @@ enum MoveCategory {
   };
 }
 
-const movesPageSize = 10;
+/// Movimientos por página: caben sin desplazar la pantalla (cinco tarjetas
+/// densas, el botón de filtros y el paginador).
+const movesPageSize = 5;
 
 class PokemonMove {
   const PokemonMove({

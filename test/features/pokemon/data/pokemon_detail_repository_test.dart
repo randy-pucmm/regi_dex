@@ -89,21 +89,26 @@ void main() {
     for (final m in (await moves(method, game: game)).moves) m.name,
   ];
 
-  test('entrega 10 movimientos por página, en orden de nivel', () async {
+  // Bulbasaur guarda 30 movimientos por nivel; la pantalla muestra 5 por página.
+  const savedMoves = 30;
+  const pageCount = savedMoves ~/ movesPageSize;
+
+  test('entrega 5 movimientos por página, en orden de nivel', () async {
     await saveBulbasaurMoves();
 
+    expect(movesPageSize, 5);
     final first = await moves(MoveMethod.levelUp);
     expect(
       [for (final m in first.moves) m.level],
-      [for (var i = 1; i <= 10; i++) i],
+      [for (var i = 1; i <= movesPageSize; i++) i],
     );
-    expect((first.page, first.totalPages), (0, 3));
+    expect((first.page, first.totalPages), (0, pageCount));
     expect((first.hasPrevious, first.hasNext), (false, true));
 
-    final last = await moves(MoveMethod.levelUp, page: 2);
+    final last = await moves(MoveMethod.levelUp, page: pageCount - 1);
     expect(
       [for (final m in last.moves) m.level],
-      [for (var i = 21; i <= 30; i++) i],
+      [for (var i = savedMoves - movesPageSize + 1; i <= savedMoves; i++) i],
     );
     expect((last.hasPrevious, last.hasNext), (true, false));
   });
@@ -114,14 +119,14 @@ void main() {
       await saveBulbasaurMoves();
 
       final pages = [
-        for (var page = 0; page < 3; page++)
+        for (var page = 0; page < pageCount; page++)
           await moves(MoveMethod.all, page: page),
       ];
 
       final all = [for (final p in pages) ...p.moves.map((m) => m.name)];
-      expect(all, hasLength(30));
-      expect(all.toSet(), hasLength(30));
-      expect(pages.first.totalPages, 3);
+      expect(all, hasLength(savedMoves));
+      expect(all.toSet(), hasLength(savedMoves));
+      expect(pages.first.totalPages, pageCount);
     },
   );
 

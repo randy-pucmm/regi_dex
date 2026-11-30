@@ -653,6 +653,73 @@ void main() {
       await disposeTeamBuilder(tester);
     });
 
+    testWidgets('la flecha de volver con cambios también pregunta', (
+      tester,
+    ) async {
+      final host = await _openNew(tester);
+      await _addFromPicker(tester, 'Garchomp');
+
+      // «Seguir editando» se queda en el equipo, con sus cambios.
+      await tester.tap(find.byTooltip('Volver'));
+      await tester.pumpAndSettle();
+      expect(find.text('CAMBIOS SIN GUARDAR'), findsOneWidget);
+      await tester.tap(find.text('SEGUIR EDITANDO'));
+      await tester.pumpAndSettle();
+      expect(find.text('CAMBIOS SIN GUARDAR'), findsNothing);
+      expect(find.text('Miembros (1 de 6)'), findsOneWidget);
+      expect(host.router.state.uri.path, '/team-builder/new');
+
+      // «Descartar cambios» vuelve a la lista sin guardar.
+      await tester.tap(find.byTooltip('Volver'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('DESCARTAR CAMBIOS'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TeamBuilderPage), findsOneWidget);
+      expect(host.router.state.uri.path, AppRoutes.teamBuilder);
+      expect(
+        await host.container.read(teamRepositoryProvider).watchTeams().first,
+        isEmpty,
+      );
+      await disposeTeamBuilder(tester);
+    });
+
+    testWidgets('la flecha de volver pregunta también en un equipo guardado', (
+      tester,
+    ) async {
+      final host = await pumpTeamBuilder(tester);
+      final id = await _save(host, _team('Quieto'));
+      await _openSaved(tester, host, id);
+      await _addFromPicker(tester, 'Garchomp');
+
+      await tester.tap(find.byTooltip('Volver'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('CAMBIOS SIN GUARDAR'), findsOneWidget);
+      expect(host.router.state.uri.path, AppRoutes.teamEditor(id));
+      await tester.tap(find.text('SEGUIR EDITANDO'));
+      await tester.pumpAndSettle();
+      await disposeTeamBuilder(tester);
+    });
+
+    testWidgets('con todo guardado, la flecha de volver ya no pregunta', (
+      tester,
+    ) async {
+      final host = await _openNew(tester);
+      await _rename(tester, 'Mi equipo');
+      await _addFromPicker(tester, 'Garchomp');
+      await _addFromPicker(tester, 'Mimikyu');
+      await tester.tap(_bar('Guardar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Guardado'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Volver'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('CAMBIOS SIN GUARDAR'), findsNothing);
+      expect(host.router.state.uri.path, AppRoutes.teamBuilder);
+      await disposeTeamBuilder(tester);
+    });
+
     testWidgets('«Inicio» con cambios también pregunta antes de salir', (
       tester,
     ) async {

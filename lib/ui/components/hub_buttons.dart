@@ -78,7 +78,8 @@ class HexButton extends StatelessWidget {
 }
 
 /// Hexágono con icono y nombre debajo; [labelColor] debe contrastar con el
-/// fondo.
+/// fondo. Sin [onPressed] queda deshabilitado y en gris. [note] es un texto
+/// breve bajo el nombre (por ejemplo, por qué está deshabilitado).
 class HexIconButton extends StatelessWidget {
   const HexIconButton({
     super.key,
@@ -86,25 +87,30 @@ class HexIconButton extends StatelessWidget {
     required this.label,
     required this.labelColor,
     required this.onPressed,
+    this.note,
   });
 
   final IconData icon;
   final String label;
   final Color labelColor;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final enabled = onPressed != null;
     final onTap = hapticTap(onPressed);
+    final tone = enabled ? RegiInk.onShell : RegiInk.onShellMuted;
     final shape = HexagonBorder(
       pointAxis: Axis.horizontal,
       depth: 15,
-      side: const BorderSide(color: RegiInk.onShell, width: 2),
+      side: BorderSide(color: tone, width: 2),
     );
     return Semantics(
       button: true,
-      label: label,
+      enabled: enabled,
+      label: note == null ? label : '$label, $note',
       excludeSemantics: true,
       onTap: onTap,
       // Material propio: el `Ink` pinta en el más cercano, que el fondo de
@@ -126,19 +132,32 @@ class HexIconButton extends StatelessWidget {
                   ),
                   width: 68,
                   height: 58,
-                  child: Icon(icon, color: RegiInk.onShell),
+                  child: Icon(icon, color: tone),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  label.toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.labelSmall?.copyWith(
-                    color: labelColor,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: .8,
+                // Con el texto muy grande el nombre se reduce para caber en el
+                // ancho que le toca, sin cortarse.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label.toUpperCase(),
+                    maxLines: 1,
+                    style: text.labelSmall?.copyWith(
+                      color: labelColor,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: .8,
+                    ),
                   ),
                 ),
+                if (note != null)
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      note!,
+                      maxLines: 1,
+                      style: text.labelSmall?.copyWith(color: labelColor),
+                    ),
+                  ),
               ],
             ),
           ),

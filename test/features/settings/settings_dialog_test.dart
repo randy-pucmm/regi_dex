@@ -5,13 +5,18 @@ import 'package:regi_dex/app/image_providers.dart';
 import 'package:regi_dex/app/providers.dart';
 import 'package:regi_dex/features/settings/debug/api_outage.dart';
 import 'package:regi_dex/features/settings/presentation/settings_dialog.dart';
+import 'package:regi_dex/ui/components/hex_choice.dart';
 
 import '../../core/database/database_test_helpers.dart';
 import '../../helpers/fake_image_cache.dart';
 import '../../helpers/ui_test_helpers.dart';
 
-Future<FakeImageCache> _pump(WidgetTester tester, {int bytes = 0}) async {
-  useScreen(tester, const Size(400, 1400));
+Future<FakeImageCache> _pump(
+  WidgetTester tester, {
+  int bytes = 0,
+  Size size = const Size(400, 1400),
+}) async {
+  useScreen(tester, size);
   final db = createTestDatabase();
   addTearDown(db.close);
   final cache = FakeImageCache()..bytes = bytes;
@@ -29,6 +34,78 @@ Future<FakeImageCache> _pump(WidgetTester tester, {int bytes = 0}) async {
 }
 
 void main() {
+  group('botón Listo', () {
+    testWidgets('queda fijo abajo, centrado y a todo el ancho al desplazar', (
+      tester,
+    ) async {
+      await _pump(tester, size: const Size(400, 560));
+      final listo = find.widgetWithText(HexChoice, 'LISTO');
+      final scroll = tester.state<ScrollableState>(
+        find
+            .descendant(
+              of: find.byType(SettingsDialog),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      // Los ajustes no caben en esta pantalla, pero «Listo» se ve sin tocar nada.
+      expect(scroll.position.maxScrollExtent, greaterThan(0));
+      final dialog = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(Dialog),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      final button = tester.getRect(listo);
+      expect(button.bottom, lessThanOrEqualTo(560));
+      expect(button.center.dx, closeTo(dialog.center.dx, 0.5));
+      expect(button.width, closeTo(dialog.width - 40, 0.5));
+
+      await tester.drag(
+        find.descendant(
+          of: find.byType(SettingsDialog),
+          matching: find.byType(SingleChildScrollView),
+        ),
+        const Offset(0, -400),
+      );
+      await tester.pumpAndSettle();
+
+      expect(scroll.position.pixels, greaterThan(0));
+      expect(tester.getRect(listo), button);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('con el texto al 200 % sigue visible y no desborda', (
+      tester,
+    ) async {
+      useScreen(tester, const Size(320, 568), textScale: 2);
+      final db = createTestDatabase();
+      addTearDown(db.close);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            imageCacheManagerProvider.overrideWithValue(FakeImageCache()),
+          ],
+          child: regiHost(const SettingsDialog(), textScale: 2),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final button = tester.getRect(find.widgetWithText(HexChoice, 'LISTO'));
+      expect(button.bottom, lessThanOrEqualTo(568));
+      expect(button.height, greaterThanOrEqualTo(48));
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    });
+  });
+
   testWidgets('Simular API caída enciende y apaga el interruptor', (
     tester,
   ) async {

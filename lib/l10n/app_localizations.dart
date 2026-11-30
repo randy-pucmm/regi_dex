@@ -1124,6 +1124,48 @@ abstract class AppLocalizations {
   /// **'Combate'**
   String get detailTabBattle;
 
+  /// No description provided for @detailForms.
+  ///
+  /// In es, this message translates to:
+  /// **'Formas'**
+  String get detailForms;
+
+  /// No description provided for @detailData.
+  ///
+  /// In es, this message translates to:
+  /// **'Datos'**
+  String get detailData;
+
+  /// No description provided for @formsMega.
+  ///
+  /// In es, this message translates to:
+  /// **'Megaevoluciones'**
+  String get formsMega;
+
+  /// No description provided for @formsGigantamax.
+  ///
+  /// In es, this message translates to:
+  /// **'Gigamax'**
+  String get formsGigantamax;
+
+  /// No description provided for @formsOther.
+  ///
+  /// In es, this message translates to:
+  /// **'Otras formas'**
+  String get formsOther;
+
+  /// No description provided for @movesMethod.
+  ///
+  /// In es, this message translates to:
+  /// **'Método'**
+  String get movesMethod;
+
+  /// No description provided for @movesFiltersActive.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =0{Filtros de movimientos} =1{Filtros de movimientos, 1 activo} other{Filtros de movimientos, {count} activos}}'**
+  String movesFiltersActive(int count);
+
   /// No description provided for @detailBattleStats.
   ///
   /// In es, this message translates to:

@@ -2,15 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../ui/components/hex_choice.dart';
 import '../../../ui/components/move_tile.dart';
+import '../../../ui/components/regi_sheet.dart';
 import '../../../ui/themes/regi_theme.dart';
-import '../../../ui/tokens/contrast.dart';
 import '../../../ui/tokens/regi_colors.dart';
 import '../domain/move_info.dart';
 import '../domain/pokemon_move.dart';
 import '../../../l10n/l10n.dart';
 import 'move_info_dialog.dart';
 
+/// Los movimientos de un Pokémon, de [movesPageSize] en [movesPageSize]. El
+/// título con el botón de filtros (el juego y el método se eligen en una hoja)
+/// queda fijo arriba y el paginador fijo abajo; en medio van las tarjetas, que
+/// caben sin desplazarse y solo ellas se desplazan si la pantalla es baja o el
+/// texto muy grande.
 class PokemonMovesSection extends ConsumerStatefulWidget {
   const PokemonMovesSection({super.key, required this.pokemonId});
 
@@ -35,6 +41,38 @@ class _PokemonMovesSectionState extends ConsumerState<PokemonMovesSection> {
     _versionGroup = versionGroup;
     _page = 0;
   });
+
+  /// Cuántos filtros se apartan del predeterminado (todos los métodos y el juego
+  /// por defecto).
+  int _activeFilters(MoveGames games) =>
+      (_method == MoveMethod.all ? 0 : 1) +
+      (_versionGroup == null || _versionGroup == games.defaultId ? 0 : 1);
+
+  /// Abre la hoja con el juego y el método. Los cambios se aplican al instante y
+  /// se ven en la lista de detrás.
+  void _openFilters(MoveGames games) => showRegiSheet<void>(
+    context,
+    title: context.l10n.filtersAction,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setSheet) => _MoveFilterPanel(
+        games: games.games,
+        game: _versionGroup ?? games.defaultId,
+        method: _method,
+        onGame: (id) {
+          _selectGame(id);
+          setSheet(() {});
+        },
+        onMethod: (method) {
+          _selectMethod(method);
+          setSheet(() {});
+        },
+      ),
+    ),
+    footerBuilder: (context) => HexChoice(
+      label: context.l10n.done,
+      onPressed: () => Navigator.of(context).pop(),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -62,75 +100,148 @@ class _PokemonMovesSectionState extends ConsumerState<PokemonMovesSection> {
     // descargada; si no, lo que ya trae el movimiento.
     final index = ref.watch(championsMoveInfoProvider).value;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 8,
-      children: [
-        Text(
-          context.l10n.moves,
-          style: text.titleSmall?.copyWith(color: regi.onShell),
+    final cards = switch ((games, page)) {
+      (null, _) => const Center(child: CircularProgressIndicator()),
+      (final games?, _) when games.games.isEmpty => Text(
+        downloaded == false
+            ? context.l10n.movesNeedConnection
+            : context.l10n.noMoves,
+        style: muted,
+      ),
+      (_, null) => const Center(child: CircularProgressIndicator()),
+      (_, final page?) when page.moves.isEmpty => Text(
+        context.l10n.noMovesOfKind,
+        style: muted,
+      ),
+      (_, final page?) => ListView.separated(
+        padding: EdgeInsets.zero,
+        itemCount: page.moves.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 4),
+        itemBuilder: (context, i) => _MoveRow(
+          move: page.moves[i],
+          showLevel: _method == MoveMethod.levelUp,
+          info: index?.of(page.moves[i].name),
         ),
-        if (games == null)
-          const Center(child: CircularProgressIndicator())
-        else if (games.games.isEmpty)
-          Text(
-            downloaded == false
-                ? context.l10n.movesNeedConnection
-                : context.l10n.noMoves,
-            style: muted,
-          )
-        else ...[
-          _GamePicker(
-            games: games.games,
-            selected: versionGroup,
-            onChanged: _selectGame,
-          ),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final method in MoveMethod.values)
-                ChoiceChip(
-                  label: Text(switch (method) {
-                    MoveMethod.all => context.l10n.methodAll,
-                    MoveMethod.levelUp => context.l10n.methodLevel,
-                    MoveMethod.machine => context.l10n.methodMachine,
-                    MoveMethod.tutor => context.l10n.methodTutor,
-                    MoveMethod.egg => context.l10n.methodEgg,
-                  }),
-                  selected: method == _method,
-                  onSelected: (_) => _selectMethod(method),
-                  showCheckmark: false,
-                  color: WidgetStatePropertyAll(
-                    method == _method ? regi.accent : RegiInk.shell,
-                  ),
-                  side: BorderSide(color: regi.onShellMuted),
-                  labelStyle: TextStyle(
-                    color: method == _method
-                        ? readableOn(regi.accent)
-                        : regi.onShell,
-                  ),
-                ),
-            ],
-          ),
-          if (page == null)
-            const Center(child: CircularProgressIndicator())
-          else if (page.moves.isEmpty)
-            Text(context.l10n.noMovesOfKind, style: muted)
-          else ...[
-            for (final move in page.moves)
-              _MoveRow(
-                move: move,
-                showLevel: _method == MoveMethod.levelUp,
-                info: index?.of(move.name),
+      ),
+    };
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 4,
+      children: [
+        // Fijo arriba.
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                context.l10n.moves,
+                style: text.titleSmall?.copyWith(color: regi.onShell),
               ),
-            if (page.totalPages > 1)
-              _Pager(
-                page: page,
-                onPrevious: () => setState(() => _page--),
-                onNext: () => setState(() => _page++),
+            ),
+            if (games != null && games.games.isNotEmpty)
+              _FiltersButton(
+                active: _activeFilters(games),
+                onPressed: () => _openFilters(games),
               ),
           ],
-        ],
+        ),
+        // Lo único que se desplaza, y solo si no caben las tarjetas.
+        Expanded(child: cards),
+        // Fijo abajo, aunque la última página sea corta.
+        if (page != null && page.totalPages > 1)
+          _Pager(
+            page: page,
+            onPrevious: () => setState(() => _page--),
+            onNext: () => setState(() => _page++),
+          ),
+      ],
+    );
+  }
+}
+
+/// Botón de la esquina de Movimientos: abre la hoja con el juego y el método.
+/// Con filtros distintos del predeterminado lleva una insignia con cuántos son.
+class _FiltersButton extends StatelessWidget {
+  const _FiltersButton({required this.active, required this.onPressed});
+
+  final int active;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final regi = RegiTheme.of(context);
+    return IconButton(
+      tooltip: context.l10n.movesFiltersActive(active),
+      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+      color: regi.onShell,
+      onPressed: onPressed,
+      icon: Badge(
+        isLabelVisible: active > 0,
+        label: Text('$active'),
+        child: const Icon(Icons.tune),
+      ),
+    );
+  }
+}
+
+/// Contenido de la hoja de filtros: el juego (la lista se pide por juego) y el
+/// método con que el Pokémon aprende el movimiento.
+class _MoveFilterPanel extends StatelessWidget {
+  const _MoveFilterPanel({
+    required this.games,
+    required this.game,
+    required this.method,
+    required this.onGame,
+    required this.onMethod,
+  });
+
+  final List<MoveGame> games;
+  final int? game;
+  final MoveMethod method;
+  final ValueChanged<int> onGame;
+  final ValueChanged<MoveMethod> onMethod;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    Widget label(String text) => Semantics(
+      header: true,
+      child: Text(
+        text.toUpperCase(),
+        style: Theme.of(context).textTheme.labelLarge
+            ?.copyWith(color: RegiInk.onShellMuted, letterSpacing: 2),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        label(l10n.game),
+        const SizedBox(height: 10),
+        _GamePicker(games: games, selected: game, onChanged: onGame),
+        const SizedBox(height: 20),
+        label(l10n.movesMethod),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final option in MoveMethod.values)
+              SizedBox(
+                width: 150,
+                child: HexChoice(
+                  label: switch (option) {
+                    MoveMethod.all => l10n.methodAll,
+                    MoveMethod.levelUp => l10n.methodLevel,
+                    MoveMethod.machine => l10n.methodMachine,
+                    MoveMethod.tutor => l10n.methodTutor,
+                    MoveMethod.egg => l10n.methodEgg,
+                  },
+                  selected: option == method,
+                  onPressed: () => onMethod(option),
+                ),
+              ),
+          ],
+        ),
       ],
     );
   }
@@ -154,7 +265,7 @@ class _GamePicker extends StatelessWidget {
       label: context.l10n.game,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          border: Border.all(color: regi.onShellMuted),
+          border: Border.all(color: RegiInk.onShellMuted),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Padding(
@@ -206,10 +317,17 @@ class _Pager extends StatelessWidget {
           onPressed: page.hasPrevious ? onPrevious : null,
           icon: const Icon(Icons.chevron_left),
         ),
-        Text(
-          context.l10n.pageOf(page.page + 1, page.totalPages),
-          style: Theme.of(context).textTheme.labelMedium
-              ?.copyWith(color: regi.onShell),
+        // Con el texto muy grande el número de página se reduce en vez de
+        // desbordar la fila.
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              context.l10n.pageOf(page.page + 1, page.totalPages),
+              style: Theme.of(context).textTheme.labelMedium
+                  ?.copyWith(color: regi.onShell),
+            ),
+          ),
         ),
         IconButton(
           tooltip: context.l10n.nextPage,
@@ -223,7 +341,7 @@ class _Pager extends StatelessWidget {
 }
 
 /// Un movimiento como en el Team Builder: icono de su tipo, nombre, resumen y
-/// PP. Mantenerlo pulsado muestra su información completa.
+/// PP, en su versión baja. Mantenerlo pulsado muestra su información completa.
 class _MoveRow extends StatelessWidget {
   const _MoveRow({
     required this.move,
@@ -248,6 +366,7 @@ class _MoveRow extends StatelessWidget {
       if (summary.isNotEmpty) summary,
     ].join(' · ');
     return MoveTile(
+      dense: true,
       name: name,
       typeKey: move.typeName,
       typeLabel: moveTypeLabel(data, l10n),
