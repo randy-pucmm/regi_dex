@@ -8,6 +8,7 @@ import 'package:regi_dex/features/pokemon/domain/pokemon_detail.dart';
 import 'package:regi_dex/features/pokemon/domain/pokemon_move.dart';
 import 'package:regi_dex/features/pokemon/domain/type_chart.dart';
 import 'package:regi_dex/features/pokemon/presentation/pokemon_detail_page.dart';
+import 'package:regi_dex/ui/components/pokemon_image.dart';
 import 'package:regi_dex/ui/components/pokedex_shell.dart';
 import 'package:regi_dex/ui/themes/regi_themes.dart';
 import 'package:regi_dex/ui/tokens/regi_palette.dart';
@@ -23,12 +24,14 @@ PokemonDetail _detail({
   Map<int, int> stats = const {},
   List<PokemonFormRef> forms = const [],
   GenderArt? genderArt,
+  String? artworkUrl,
 }) => PokemonDetail(
-  pokemon: const Pokemon(
+  pokemon: Pokemon(
     id: 1,
     name: 'bulbasaur',
     baseStatTotal: 318,
-    types: [PokemonTypeRef(id: 12, name: 'grass', nameEs: 'planta')],
+    artworkUrl: artworkUrl,
+    types: const [PokemonTypeRef(id: 12, name: 'grass', nameEs: 'planta')],
   ),
   height: 7,
   weight: 69,
@@ -311,12 +314,7 @@ void main() {
       tester,
       Stream.value(
         _detail(
-          genderArt: (
-            male: 'https://example.test/m.png',
-            maleShiny: null,
-            female: 'https://example.test/f.png',
-            femaleShiny: null,
-          ),
+          genderArt: (female: 'https://example.test/f.png', femaleShiny: null),
         ),
       ),
     );
@@ -325,6 +323,55 @@ void main() {
     await tester.pump();
 
     expect(find.byTooltip('Ver macho'), findsOneWidget);
+  });
+
+  group('imagen de las especies con aspecto por género', () {
+    const artwork = 'https://example.test/artwork.png';
+    const gender = (
+      female: 'https://example.test/f.png',
+      femaleShiny: 'https://example.test/fs.png',
+    );
+
+    String? shown(WidgetTester tester) =>
+        tester.widget<PokemonImage>(find.byType(PokemonImage).first).url;
+
+    Future<void> open(WidgetTester tester) => _open(
+      tester,
+      Stream.value(_detail(artworkUrl: artwork, genderArt: gender)),
+    );
+
+    testWidgets('el macho muestra el artwork, no el modelo 3D de HOME', (
+      tester,
+    ) async {
+      await open(tester);
+
+      expect(shown(tester), artwork);
+    });
+
+    testWidgets('el macho shiny muestra el artwork shiny', (tester) async {
+      await open(tester);
+
+      await tester.tap(find.byIcon(Icons.auto_awesome_outlined));
+      await tester.pump();
+
+      expect(shown(tester), 'https://example.test/shiny.png');
+    });
+
+    testWidgets('la hembra usa su imagen, y la shiny la suya', (tester) async {
+      await open(tester);
+
+      await tester.tap(find.byTooltip('Ver hembra'));
+      await tester.pump();
+      expect(shown(tester), gender.female);
+
+      await tester.tap(find.byIcon(Icons.auto_awesome_outlined));
+      await tester.pump();
+      expect(shown(tester), gender.femaleShiny);
+
+      await tester.tap(find.byTooltip('Ver macho'));
+      await tester.pump();
+      expect(shown(tester), 'https://example.test/shiny.png');
+    });
   });
 
   testWidgets('compartir genera la Pokémon Card como PNG con su texto', (

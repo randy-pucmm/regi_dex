@@ -161,12 +161,13 @@ class _Detail extends ConsumerWidget {
 
   static const _padding = EdgeInsets.fromLTRB(16, 0, 16, 16);
 
-  /// La imagen que se ve: la de la forma, con el género y el shiny elegidos.
+  /// La imagen que se ve, o null para el artwork de siempre: el de la forma,
+  /// con el shiny elegido. Solo la hembra de las especies con aspecto por
+  /// género usa otra imagen, porque el artwork oficial no la distingue.
   String? get _image {
     final art = detail.genderArt;
-    if (art == null) return shiny ? detail.shinyUrl : null;
-    if (female) return shiny ? art.femaleShiny : art.female;
-    return shiny ? art.maleShiny : art.male;
+    if (art == null || !female) return shiny ? detail.shinyUrl : null;
+    return shiny ? art.femaleShiny : art.female;
   }
 
   @override
