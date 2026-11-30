@@ -587,24 +587,43 @@ class _Profile extends StatelessWidget {
   }
 }
 
+/// Las seis estadísticas base en dos columnas que se reparten el ancho, con un
+/// hueco entre ellas para que sus barras no se toquen.
 class _Stats extends StatelessWidget {
   const _Stats({required this.stats});
 
   final Map<int, int> stats;
+
+  static const _columns = 2;
+
+  /// Espacio entre las dos columnas y entre filas.
+  static const _columnGap = 24.0;
+  static const _rowGap = 12.0;
 
   @override
   Widget build(BuildContext context) {
     if (stats.isEmpty) {
       return _Notice(context.l10n.statsNeedConnection);
     }
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      runSpacing: 12,
+    const all = RegiStat.values;
+    return Column(
+      spacing: _rowGap,
       children: [
-        for (final stat in RegiStat.values)
-          SizedBox(
-            width: 96,
-            child: StatBar(stat: stat, value: stats[stat.index + 1] ?? 0),
+        for (var first = 0; first < all.length; first += _columns)
+          Row(
+            spacing: _columnGap,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = first; i < first + _columns; i++)
+                Expanded(
+                  child: i < all.length
+                      ? StatBar(
+                          stat: all[i],
+                          value: stats[all[i].index + 1] ?? 0,
+                        )
+                      : const SizedBox.shrink(),
+                ),
+            ],
           ),
       ],
     );

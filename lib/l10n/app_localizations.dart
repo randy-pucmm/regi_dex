@@ -1145,7 +1145,7 @@ abstract class AppLocalizations {
   /// No description provided for @detailMatchups.
   ///
   /// In es, this message translates to:
-  /// **'Eficacias y debilidades'**
+  /// **'Resistencias y debilidades'**
   String get detailMatchups;
 
   /// No description provided for @detailAbilities.

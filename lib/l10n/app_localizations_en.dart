@@ -622,7 +622,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailBattleStats => 'Battle stats';
 
   @override
-  String get detailMatchups => 'Type effectiveness and weaknesses';
+  String get detailMatchups => 'Resistances and weaknesses';
 
   @override
   String get detailAbilities => 'Abilities';

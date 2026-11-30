@@ -623,7 +623,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get detailBattleStats => 'Estadísticas de combate';
 
   @override
-  String get detailMatchups => 'Eficacias y debilidades';
+  String get detailMatchups => 'Resistencias y debilidades';
 
   @override
   String get detailAbilities => 'Habilidades';

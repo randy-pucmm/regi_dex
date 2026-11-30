@@ -10,6 +10,7 @@ import 'package:regi_dex/features/pokemon/domain/type_chart.dart';
 import 'package:regi_dex/features/pokemon/presentation/pokemon_detail_page.dart';
 import 'package:regi_dex/ui/components/pokemon_image.dart';
 import 'package:regi_dex/ui/components/pokedex_shell.dart';
+import 'package:regi_dex/ui/components/stat_bar.dart';
 import 'package:regi_dex/ui/themes/regi_themes.dart';
 import 'package:regi_dex/ui/tokens/regi_palette.dart';
 
@@ -199,26 +200,54 @@ void main() {
 
       expect(find.text('Chlorophyll · Oculta'), findsNothing);
       expect(find.text('Estadísticas de combate'), findsNothing);
-      expect(find.text('Eficacias y debilidades'), findsNothing);
+      expect(find.text('Resistencias y debilidades'), findsNothing);
       // «Movimientos» solo aparece en la barra.
       expect(find.text('Movimientos'), findsOneWidget);
     });
   });
 
   group('Combate', () {
-    testWidgets('muestra estadísticas, eficacias y habilidades en ese orden', (
-      tester,
-    ) async {
-      await _open(tester, Stream.value(_detail(stats: {1: 45})));
+    testWidgets(
+      'muestra estadísticas, resistencias y habilidades en ese orden',
+      (tester) async {
+        await _open(tester, Stream.value(_detail(stats: {1: 45})));
+        await _goTo(tester, 'Combate');
+
+        final stats = tester
+            .getTopLeft(find.text('Estadísticas de combate'))
+            .dy;
+        final matchups = tester
+            .getTopLeft(find.text('Resistencias y debilidades'))
+            .dy;
+        final abilities = tester.getTopLeft(find.text('Habilidades')).dy;
+        expect(stats, lessThan(matchups));
+        expect(matchups, lessThan(abilities));
+      },
+    );
+
+    testWidgets('las dos columnas de estadísticas no se tocan', (tester) async {
+      await _open(
+        tester,
+        Stream.value(
+          _detail(stats: {1: 45, 2: 49, 3: 49, 4: 65, 5: 65, 6: 45}),
+        ),
+      );
       await _goTo(tester, 'Combate');
 
-      final stats = tester.getTopLeft(find.text('Estadísticas de combate')).dy;
-      final matchups = tester
-          .getTopLeft(find.text('Eficacias y debilidades'))
-          .dy;
-      final abilities = tester.getTopLeft(find.text('Habilidades')).dy;
-      expect(stats, lessThan(matchups));
-      expect(matchups, lessThan(abilities));
+      final bars = find.byType(StatBar);
+      expect(bars, findsNWidgets(6));
+      // PS | Ataque, Defensa | At. esp., Def. esp. | Velocidad.
+      for (final left in [0, 2, 4]) {
+        final a = tester.getRect(bars.at(left));
+        final b = tester.getRect(bars.at(left + 1));
+        expect(a.top, b.top, reason: 'van en la misma fila');
+        expect(b.left - a.right, greaterThanOrEqualTo(16));
+      }
+      // Las dos columnas miden lo mismo y llenan el ancho disponible.
+      expect(
+        tester.getSize(bars.at(0)).width,
+        tester.getSize(bars.at(1)).width,
+      );
     });
 
     testWidgets('marca la habilidad oculta y trae su efecto', (tester) async {

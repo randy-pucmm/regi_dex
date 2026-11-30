@@ -441,7 +441,7 @@
   "detailTabInfo": "Información",
   "detailTabBattle": "Combate",
   "detailBattleStats": "Estadísticas de combate",
-  "detailMatchups": "Eficacias y debilidades",
+  "detailMatchups": "Resistencias y debilidades",
   "detailAbilities": "Habilidades",
   "moves": "Movimientos",
   "movesNeedConnection": "Los movimientos se descargan con conexión.",
