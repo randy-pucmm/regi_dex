@@ -698,6 +698,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get triviaTitle => 'Who\'s that Pokémon?';
+
+  @override
+  String triviaIntro(int questions, int seconds) {
+    return '$questions questions. Guess the Pokémon from its silhouette: you get $seconds s for each one, and the faster you answer, the more points you earn.';
+  }
+
+  @override
+  String get triviaStart => 'Start';
+
+  @override
+  String get triviaGo => 'Go!';
+
+  @override
   String get triviaSilhouette => 'Pokémon silhouette';
 
   @override

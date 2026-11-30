@@ -510,6 +510,20 @@
       }
     }
   },
+  "triviaTitle": "¿Quién es ese Pokémon?",
+  "triviaIntro": "{questions} preguntas. Adivina el Pokémon por su silueta: tienes {seconds} s en cada una y ganas más puntos mientras más rápido respondas.",
+  "@triviaIntro": {
+    "placeholders": {
+      "questions": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "triviaStart": "Iniciar",
+  "triviaGo": "¡Listo!",
   "triviaSilhouette": "Silueta de un Pokémon",
   "triviaCorrect": "¡Correcto!",
   "triviaWas": "Era {name}",

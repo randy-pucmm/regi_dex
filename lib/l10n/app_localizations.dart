@@ -1274,6 +1274,30 @@ abstract class AppLocalizations {
   /// **'Pregunta {number} de {total} · {score} pts'**
   String triviaQuestion(int number, int total, int score);
 
+  /// No description provided for @triviaTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Quién es ese Pokémon?'**
+  String get triviaTitle;
+
+  /// No description provided for @triviaIntro.
+  ///
+  /// In es, this message translates to:
+  /// **'{questions} preguntas. Adivina el Pokémon por su silueta: tienes {seconds} s en cada una y ganas más puntos mientras más rápido respondas.'**
+  String triviaIntro(int questions, int seconds);
+
+  /// No description provided for @triviaStart.
+  ///
+  /// In es, this message translates to:
+  /// **'Iniciar'**
+  String get triviaStart;
+
+  /// No description provided for @triviaGo.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Listo!'**
+  String get triviaGo;
+
   /// No description provided for @triviaSilhouette.
   ///
   /// In es, this message translates to:
