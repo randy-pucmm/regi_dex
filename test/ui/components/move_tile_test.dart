@@ -216,4 +216,82 @@ void main() {
       }
     });
   });
+
+  group('dense', () {
+    testWidgets('junta el tipo y el resumen en una línea', (tester) async {
+      await tester.pumpWidget(
+        regiHost(
+          const MoveTile(
+            dense: true,
+            name: 'Flame Charge',
+            typeKey: 'fire',
+            typeLabel: 'Fuego',
+            detail: 'Físico · Pot. 50 · Prec. 100',
+            pp: 20,
+          ),
+        ),
+      );
+
+      expect(find.text('Flame Charge'), findsOneWidget);
+      expect(
+        find.textContaining('FUEGO · Físico · Pot. 50 · Prec. 100'),
+        findsOneWidget,
+      );
+      expect(find.text('FUEGO'), findsNothing);
+      expect(find.text('20'), findsOneWidget);
+    });
+
+    testWidgets('es más baja que la normal pero mide 48 dp o más', (
+      tester,
+    ) async {
+      const normal = MoveTile(
+        name: 'Flame Charge',
+        typeKey: 'fire',
+        typeLabel: 'Fuego',
+        detail: 'Físico · Pot. 50 · Prec. 100',
+        pp: 20,
+      );
+      const dense = MoveTile(
+        dense: true,
+        name: 'Flame Charge',
+        typeKey: 'fire',
+        typeLabel: 'Fuego',
+        detail: 'Físico · Pot. 50 · Prec. 100',
+        pp: 20,
+      );
+      // En una columna el alto no está acotado, como en las listas de la app.
+      await tester.pumpWidget(regiHost(const Column(children: [normal])));
+      final tall = tester.getSize(find.byType(MoveTile)).height;
+      await tester.pumpWidget(regiHost(const Column(children: [dense])));
+      final low = tester.getSize(find.byType(MoveTile)).height;
+
+      expect(low, lessThan(tall));
+      expect(low, greaterThanOrEqualTo(48));
+    });
+
+    testWidgets('con el texto al 200 % el resumen se parte, no se corta', (
+      tester,
+    ) async {
+      useScreen(tester, const Size(360, 700), textScale: 2);
+      await tester.pumpWidget(
+        regiHost(
+          const MoveTile(
+            dense: true,
+            name: 'Flame Charge',
+            typeKey: 'fire',
+            typeLabel: 'Fuego',
+            detail: 'Físico · Pot. 50 · Prec. 100',
+            pp: 20,
+          ),
+          textScale: 2,
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      final text = tester.widget<Text>(find.textContaining('FUEGO · '));
+      expect(text.maxLines, isNull);
+      // Los PP bajan al detalle.
+      expect(find.text('PP 20'), findsOneWidget);
+    });
+  });
 }

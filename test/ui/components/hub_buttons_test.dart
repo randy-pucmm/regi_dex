@@ -262,4 +262,85 @@ void main() {
       expect(haptics, isEmpty);
     });
   });
+
+  group('HexIconButton', () {
+    testWidgets('muestra el icono y el nombre en mayúsculas', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        regiHost(
+          HexIconButton(
+            icon: Icons.straighten,
+            label: 'Datos',
+            labelColor: RegiInk.onShell,
+            onPressed: () => taps++,
+          ),
+        ),
+      );
+
+      expect(find.text('DATOS'), findsOneWidget);
+      expect(find.byIcon(Icons.straighten), findsOneWidget);
+      await tester.tap(find.byType(HexIconButton));
+      expect(taps, 1);
+    });
+
+    testWidgets('sin onPressed queda deshabilitado y muestra su nota', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        regiHost(
+          const HexIconButton(
+            icon: Icons.account_tree_outlined,
+            label: 'Evoluciones',
+            labelColor: RegiInk.onShell,
+            note: 'No evoluciona.',
+            onPressed: null,
+          ),
+        ),
+      );
+
+      expect(find.text('No evoluciona.'), findsOneWidget);
+      final icon = tester.widget<Icon>(
+        find.byIcon(Icons.account_tree_outlined),
+      );
+      expect(icon.color, RegiInk.onShellMuted);
+      expect(
+        tester.getSemantics(find.byType(HexIconButton)),
+        isSemantics(
+          label: 'Evoluciones, No evoluciona.',
+          isButton: true,
+          isEnabled: false,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('con el texto al 200 % el nombre se reduce y no desborda', (
+      tester,
+    ) async {
+      useScreen(tester, const Size(320, 600), textScale: 2);
+      await tester.pumpWidget(
+        regiHost(
+          Row(
+            children: [
+              for (final label in ['Formas', 'Datos', 'Evoluciones'])
+                Expanded(
+                  child: HexIconButton(
+                    icon: Icons.straighten,
+                    label: label,
+                    labelColor: RegiInk.onShell,
+                    note: 'Normal',
+                    onPressed: () {},
+                  ),
+                ),
+            ],
+          ),
+          textScale: 2,
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('EVOLUCIONES'), findsOneWidget);
+    });
+  });
 }

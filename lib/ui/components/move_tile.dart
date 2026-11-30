@@ -19,6 +19,7 @@ class MoveTile extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.onLongPress,
+    this.dense = false,
   });
 
   final String name;
@@ -38,6 +39,10 @@ class MoveTile extends StatelessWidget {
   /// Al mantenerla pulsada; en las listas muestra la información del movimiento.
   final VoidCallback? onLongPress;
 
+  /// Versión baja para las pantallas sin desplazamiento: el tipo y el resumen
+  /// comparten una línea y el icono es menor. Sigue midiendo 48 dp o más.
+  final bool dense;
+
   static const _depth = 14.0;
 
   @override
@@ -54,14 +59,21 @@ class MoveTile extends StatelessWidget {
     // Con el texto muy grande, los PP bajan al detalle para dejarle ancho al
     // nombre.
     final compact = MediaQuery.textScalerOf(context).scale(16) > 24;
+    final hasDetail = detail != null && detail!.isNotEmpty;
+    final typeStyle = text.labelSmall?.copyWith(
+      color: color,
+      fontWeight: FontWeight.w700,
+      letterSpacing: .8,
+    );
+    final detailStyle = text.labelSmall?.copyWith(color: RegiInk.onShellMuted);
     final body = Row(
-      spacing: 12,
+      spacing: dense ? 8 : 12,
       children: [
-        TypeIcon(typeKey: typeKey),
+        TypeIcon(typeKey: typeKey, size: dense ? 34 : 46),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 2,
+            spacing: dense ? 0 : 2,
             children: [
               Text(
                 name,
@@ -70,20 +82,30 @@ class MoveTile extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              if (typeLabel != null)
-                Text(
-                  typeLabel!.toUpperCase(),
-                  style: text.labelSmall?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: .8,
+              if (dense && (typeLabel != null || hasDetail))
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      if (typeLabel != null)
+                        TextSpan(
+                          text: typeLabel!.toUpperCase(),
+                          style: typeStyle,
+                        ),
+                      if (typeLabel != null && hasDetail)
+                        const TextSpan(text: ' · '),
+                      if (hasDetail) TextSpan(text: detail),
+                    ],
                   ),
-                ),
-              if (detail != null && detail!.isNotEmpty)
-                Text(
-                  detail!,
-                  style: text.labelSmall?.copyWith(color: RegiInk.onShellMuted),
-                ),
+                  style: detailStyle,
+                  // Con el texto muy grande se parte en líneas en vez de cortarse.
+                  maxLines: compact ? null : 1,
+                  overflow: compact ? null : TextOverflow.ellipsis,
+                )
+              else ...[
+                if (typeLabel != null)
+                  Text(typeLabel!.toUpperCase(), style: typeStyle),
+                if (hasDetail) Text(detail!, style: detailStyle),
+              ],
               if (compact && pp != null)
                 Text(
                   'PP $pp',
@@ -95,7 +117,7 @@ class MoveTile extends StatelessWidget {
             ],
           ),
         ),
-        if (!compact && pp != null) _PpCapsule(pp: pp!),
+        if (!compact && pp != null) _PpCapsule(pp: pp!, dense: dense),
       ],
     );
 
@@ -129,9 +151,9 @@ class MoveTile extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           _depth + 2,
-          6,
+          dense ? 2 : 6,
           trailing == null ? _depth + 8 : 2,
-          6,
+          dense ? 2 : 6,
         ),
         child: Row(
           children: [
@@ -146,36 +168,48 @@ class MoveTile extends StatelessWidget {
 
 /// Los PP del movimiento, en una cápsula como en Champions.
 class _PpCapsule extends StatelessWidget {
-  const _PpCapsule({required this.pp});
+  const _PpCapsule({required this.pp, required this.dense});
 
   final int pp;
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final label = text.labelSmall?.copyWith(color: RegiInk.onShellMuted);
+    final value = text.titleMedium?.copyWith(
+      color: RegiInk.onShell,
+      fontWeight: FontWeight.w700,
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
         border: Border.all(color: RegiInk.onShellMuted, width: 1.5),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'PP',
-              style: text.labelSmall?.copyWith(color: RegiInk.onShellMuted),
-            ),
-            Text(
-              '$pp',
-              style: text.titleMedium?.copyWith(
-                color: RegiInk.onShell,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
+        padding: EdgeInsets.symmetric(
+          horizontal: dense ? 8 : 10,
+          vertical: dense ? 3 : 4,
         ),
+        // En la versión baja, «PP» y el número comparten línea.
+        child: dense
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 4,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text('PP', style: label),
+                  Text('$pp', style: value),
+                ],
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('PP', style: label),
+                  Text('$pp', style: value),
+                ],
+              ),
       ),
     );
   }
