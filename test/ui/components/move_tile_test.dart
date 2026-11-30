@@ -194,7 +194,7 @@ void main() {
       expect(RegiTypeIcons.assetOf(null), isNull);
     });
 
-    testWidgets('los 36 archivos existen y miden 38 × 38', (tester) async {
+    testWidgets('los 36 archivos existen y miden 144 × 144', (tester) async {
       for (final dark in [false, true]) {
         for (final key in RegiTypeIcons.keys) {
           final path = RegiTypeIcons.assetOf(key, dark: dark)!;

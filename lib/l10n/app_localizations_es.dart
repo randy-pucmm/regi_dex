@@ -28,12 +28,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get homeButton => 'Inicio';
 
   @override
-  String get wordmarkSemantics => 'RegiDex, Pokédex Nacional, 1025';
-
-  @override
-  String get wordmarkSubtitle => 'POKÉDEX NACIONAL · 1 025';
-
-  @override
   String get hubFavorites => 'Favoritos';
 
   @override
@@ -815,7 +809,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get aboutTypeIcons =>
-      'Iconos de los tipos: «Pokémon type icons», de audreyeyeyeye (uso libre).';
+      'Iconos de los tipos: «Pokémon Type SVG Icons», de duiker101 (GitHub).';
 
   @override
   String get aboutFonts =>

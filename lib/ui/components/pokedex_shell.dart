@@ -38,12 +38,18 @@ class PokedexShell extends StatelessWidget {
     this.updatedLabel,
     this.indicators = const [],
     this.bottomBar,
+    this.statusLabel,
+    this.statusColor,
   });
 
   final Widget child;
 
   /// El LED de conectividad.
   final Widget lens;
+
+  /// El estado del LED en texto, bajo el título.
+  final String? statusLabel;
+  final Color? statusColor;
 
   /// Banda fija bajo el título; opcional.
   final Widget? statusBand;
@@ -90,6 +96,8 @@ class PokedexShell extends StatelessWidget {
                           maxScaleFactor: 1.3,
                           child: _Header(
                             lens: lens,
+                            statusLabel: statusLabel,
+                            statusColor: statusColor,
                             statusBand: statusBand,
                             updatedLabel: updatedLabel,
                             indicators: indicators,
@@ -119,12 +127,16 @@ class PokedexShell extends StatelessWidget {
 class _Header extends StatelessWidget {
   const _Header({
     required this.lens,
+    required this.statusLabel,
+    required this.statusColor,
     required this.statusBand,
     required this.updatedLabel,
     required this.indicators,
   });
 
   final Widget lens;
+  final String? statusLabel;
+  final Color? statusColor;
   final Widget? statusBand;
   final String? updatedLabel;
   final List<ShellIndicator> indicators;
@@ -177,7 +189,12 @@ class _Header extends StatelessWidget {
               children: [
                 SizedBox(width: 68, height: 68, child: lens),
                 const SizedBox(width: 12),
-                const Expanded(child: _Wordmark()),
+                Expanded(
+                  child: _Wordmark(
+                    statusLabel: statusLabel,
+                    statusColor: statusColor,
+                  ),
+                ),
               ],
             ),
           ),
@@ -223,9 +240,13 @@ class _IndicatorDot extends StatelessWidget {
   }
 }
 
-/// «R E G I D E X» con cada letra en un hexágono, y el subtítulo debajo.
+/// «R E G I D E X» con cada letra en un hexágono, y el estado debajo. El estado
+/// no se anuncia aquí: ya lo dice el LED.
 class _Wordmark extends StatelessWidget {
-  const _Wordmark();
+  const _Wordmark({required this.statusLabel, required this.statusColor});
+
+  final String? statusLabel;
+  final Color? statusColor;
 
   static const _letters = ['R', 'E', 'G', 'I', 'D', 'E', 'X'];
 
@@ -235,7 +256,7 @@ class _Wordmark extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Semantics(
       header: true,
-      label: context.l10n.wordmarkSemantics,
+      label: 'RegiDex',
       excludeSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -274,14 +295,17 @@ class _Wordmark extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            context.l10n.wordmarkSubtitle,
-            style: text.labelSmall?.copyWith(
-              color: regi.onShellMuted,
-              letterSpacing: 1.2,
+          if (statusLabel case final status?) ...[
+            const SizedBox(height: 4),
+            Text(
+              status.toUpperCase(),
+              style: text.labelSmall?.copyWith(
+                color: statusColor ?? regi.onShellMuted,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.2,
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

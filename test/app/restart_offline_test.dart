@@ -228,7 +228,8 @@ void main() {
       await tester.tap(find.byType(StatusLed));
       await tester.pumpAndSettle();
 
-      expect(find.text('SIN CONEXIÓN'), findsOneWidget);
+      // En la cabecera y en la banda del desplegable.
+      expect(find.text('SIN CONEXIÓN'), findsNWidgets(2));
       expect(find.text('Datos locales · última sync 09:15'), findsWidgets);
       expect(find.text('Locales · última sync 09:15'), findsOneWidget);
 

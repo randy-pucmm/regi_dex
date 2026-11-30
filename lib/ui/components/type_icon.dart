@@ -7,7 +7,7 @@ import 'hexagon_border.dart';
 
 /// Icono de un tipo Pokémon. Si el tipo no tiene icono (o no se conoce), una
 /// placa hexagonal gris con un signo de interrogación. Con [dark] usa la versión
-/// de contorno oscuro, que destaca sobre fondos de color o claros.
+/// de aro oscuro, que destaca sobre fondos de color o claros.
 class TypeIcon extends StatelessWidget {
   const TypeIcon({
     super.key,
@@ -22,7 +22,7 @@ class TypeIcon extends StatelessWidget {
   /// Lado del icono en puntos lógicos.
   final double size;
 
-  /// Versión de contorno oscuro en lugar del borde claro.
+  /// Versión de aro oscuro en lugar del claro.
   final bool dark;
 
   @override
@@ -34,7 +34,6 @@ class TypeIcon extends StatelessWidget {
           asset,
           width: size,
           height: size,
-          // Son pixel art de 38 px: se amplían sin borrarlos del todo.
           filterQuality: FilterQuality.medium,
         ),
       );

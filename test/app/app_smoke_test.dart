@@ -505,22 +505,23 @@ void main() {
     expect(find.byType(SettingsDialog), findsOneWidget);
   });
 
-  testWidgets('la cabecera no lleva el texto del estado fijo: está en el '
+  testWidgets('la cabecera dice el estado en texto y el detalle queda en el '
       'desplegable del LED', (tester) async {
     await _pumpApp(tester, lastSync: DateTime(2026, 11, 6, 10, 42));
 
-    // Fijo en la cabecera: la hora, los indicadores y el LED.
+    // Fijo en la cabecera: la hora, los indicadores, el LED y su estado.
     expect(find.text('ACT. 10:42'), findsOneWidget);
     expect(find.text('RED'), findsOneWidget);
     expect(find.byType(StatusLed), findsOneWidget);
     // Lo demás queda recogido hasta tocar el LED.
     expect(find.byType(ShellStatusBand), findsNothing);
-    expect(find.text('EN LÍNEA'), findsNothing);
+    expect(find.text('EN LÍNEA'), findsOneWidget);
 
     await tester.tap(find.byType(StatusLed));
     await tester.pumpAndSettle();
 
-    expect(find.text('EN LÍNEA'), findsOneWidget);
+    // En la cabecera y en la banda del desplegable.
+    expect(find.text('EN LÍNEA'), findsNWidgets(2));
     expect(find.text('Datos remotos · actualizado 10:42'), findsWidgets);
   });
 
@@ -536,12 +537,13 @@ void main() {
 
       await tester.tap(find.byType(StatusLed));
       await tester.pumpAndSettle();
-      expect(find.text('EN LÍNEA'), findsOneWidget, reason: label);
+      expect(find.byType(ShellStatusBand), findsOneWidget, reason: label);
 
       // Recogerlo con «atrás» no cambia de pantalla.
       await tester.tapAt(const Offset(4, 840));
       await tester.pumpAndSettle();
-      expect(find.text('EN LÍNEA'), findsNothing, reason: label);
+      expect(find.byType(ShellStatusBand), findsNothing, reason: label);
+      expect(find.text('EN LÍNEA'), findsOneWidget, reason: label);
       expect(find.byType(_screenPages[label]!), findsOneWidget, reason: label);
 
       await tester.tap(find.text('Inicio'));
@@ -597,7 +599,7 @@ void main() {
         await tester.tap(find.byType(StatusLed));
         await tester.pumpAndSettle();
 
-        expect(find.text(title), findsOneWidget);
+        expect(find.text(title), findsNWidgets(2));
         expect(find.text(subtitle), findsOneWidget);
         expect(
           tester.widget<ShellStatusBand>(find.byType(ShellStatusBand)).progress,
