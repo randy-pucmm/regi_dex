@@ -125,14 +125,8 @@ class ChampionsLocalSource {
   /// quedaron relacionados.
   Future<int> resolvePokeApiIds() async {
     final dao = _db.championsDao;
-    final pendingPokemon = [
-      for (final row in await dao.getPokemon())
-        if (row.pokeapiPokemonId == null) row,
-    ];
-    final pendingMoves = {
-      for (final row in await dao.getLearnableMoves())
-        if (row.pokeapiMoveId == null) row.moveName,
-    };
+    final pendingPokemon = await dao.pokemonWithoutPokeapiId();
+    final pendingMoves = await dao.moveNamesWithoutPokeapiId();
     if (pendingPokemon.isEmpty && pendingMoves.isEmpty) return 0;
 
     final pokemonIds = <String, int>{};

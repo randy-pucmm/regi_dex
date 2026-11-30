@@ -76,6 +76,24 @@ class ChampionsDao extends DatabaseAccessor<AppDatabase>
   Future<List<ChampionsLearnableMoveRow>> getLearnableMoves() =>
       select(championsLearnableMoves).get();
 
+  /// Pokémon que todavía no tienen id de PokéAPI. Evita leer toda la tabla
+  /// cuando ya están relacionados todos, que es lo normal.
+  Future<List<ChampionsPokemonRow>> pokemonWithoutPokeapiId() => (select(
+    championsPokemons,
+  )..where((p) => p.pokeapiPokemonId.isNull())).get();
+
+  /// Nombres, sin repetir, de los movimientos que todavía no tienen id de
+  /// PokéAPI. Son decenas de miles de filas: solo se leen las pendientes.
+  Future<Set<String>> moveNamesWithoutPokeapiId() async {
+    final name = championsLearnableMoves.moveName;
+    final rows =
+        await (selectOnly(championsLearnableMoves, distinct: true)
+              ..addColumns([name])
+              ..where(championsLearnableMoves.pokeapiMoveId.isNull()))
+            .get();
+    return {for (final row in rows) row.read(name)!};
+  }
+
   /// Guarda el id de PokéAPI de cada Pokémon ([ids]: showdownId → id).
   Future<void> setPokeapiPokemonIds(Map<String, int> ids) => batch((b) {
     for (final entry in ids.entries) {
