@@ -330,6 +330,30 @@ class CatalogDao extends DatabaseAccessor<AppDatabase> with _$CatalogDaoMixin {
     return rows.toSet().toList();
   }
 
+  /// Ids de los Pokémon por defecto cuyo detalle falta o se descargó antes de
+  /// [staleBefore], por número nacional.
+  Future<List<int>> idsNeedingDetail(DateTime staleBefore) {
+    final query = selectOnly(pokemons)
+      ..addColumns([pokemons.id])
+      ..where(
+        pokemons.isDefault.equals(true) &
+            (pokemons.detailSyncedAt.isNull() |
+                pokemons.detailSyncedAt.isSmallerThanValue(staleBefore)),
+      )
+      ..orderBy([OrderingTerm.asc(pokemons.id)]);
+    return query.map((r) => r.read(pokemons.id)!).get();
+  }
+
+  /// URL de los artworks de la lista, por número nacional y sin repetir.
+  Future<List<String>> artworkUrls() async {
+    final query = selectOnly(pokemons)
+      ..addColumns([pokemons.artworkUrl])
+      ..where(pokemons.artworkUrl.isNotNull())
+      ..orderBy([OrderingTerm.asc(pokemons.id)]);
+    final rows = await query.map((r) => r.read(pokemons.artworkUrl)!).get();
+    return rows.toSet().toList();
+  }
+
   /// Pokémon por id, o null si no está en el catálogo.
   Future<PokemonRow?> getPokemon(int id) =>
       (select(pokemons)..where((p) => p.id.equals(id))).getSingleOrNull();

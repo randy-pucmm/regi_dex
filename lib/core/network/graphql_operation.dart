@@ -5,6 +5,7 @@ enum GraphqlOperation {
   getReferenceData('GetReferenceData'),
   getPokemonPage('GetPokemonPage', usesPokemonLight: true),
   getPokemonDetail('GetPokemonDetail'),
+  getPokemonDetailsBatch('GetPokemonDetailsBatch'),
   getPokemonsByIds('GetPokemonsByIds', usesPokemonLight: true),
   searchPokemonRemote('SearchPokemonRemote', usesPokemonLight: true);
 

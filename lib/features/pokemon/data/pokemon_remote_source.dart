@@ -61,6 +61,15 @@ class PokemonRemoteSource {
   Future<Map<String, dynamic>> fetchDetail(int id) =>
       _call(GraphqlOperation.getPokemonDetail, {'id': id, 'langs': languages});
 
+  /// GetPokemonDetailsBatch: el detalle completo de varios [ids] en una sola
+  /// llamada de segundo plano. Entrega la lista `pokemon` con un elemento por
+  /// Pokémon encontrado.
+  Future<Map<String, dynamic>> fetchDetailBatch(List<int> ids) => _call(
+    GraphqlOperation.getPokemonDetailsBatch,
+    {'ids': ids, 'langs': languages},
+    lane: BudgetLane.background,
+  );
+
   /// GetPokemonsByIds: la versión remota de los Pokémon con esos [ids] (verifica
   /// la integridad del catálogo, OF-19/20). Una llamada por lote; entrega la
   /// lista `pokemon` dentro del `data`.
@@ -69,8 +78,9 @@ class PokemonRemoteSource {
 
   Future<Map<String, dynamic>> _call(
     GraphqlOperation operation,
-    Map<String, dynamic> variables,
-  ) => _budget.guard(operation.operationName, () async {
+    Map<String, dynamic> variables, {
+    BudgetLane lane = BudgetLane.foreground,
+  }) => _budget.guard(operation.operationName, () async {
     try {
       return await _client.execute(operation, variables: variables);
     } on PartialDataFailure catch (partial) {
@@ -80,7 +90,7 @@ class PokemonRemoteSource {
       );
       return partial.data;
     }
-  });
+  }, lane: lane);
 }
 
 /// Escapa `\`, `%` y `_` para que `_ilike` los trate como texto literal.

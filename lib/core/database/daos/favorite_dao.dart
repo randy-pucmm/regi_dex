@@ -20,6 +20,14 @@ class FavoriteDao extends DatabaseAccessor<AppDatabase>
   Stream<Set<int>> watchFavoriteIds() =>
       watchFavorites().map((rows) => {for (final row in rows) row.pokemonId});
 
+  /// Ids de los Pokémon favoritos ahora, el más reciente primero.
+  Future<List<int>> favoriteIds() async {
+    final rows = await (select(
+      favorites,
+    )..orderBy([(f) => OrderingTerm.desc(f.createdAt)])).get();
+    return [for (final row in rows) row.pokemonId];
+  }
+
   /// Indica si [pokemonId] es favorito.
   Future<bool> isFavorite(int pokemonId) async =>
       await (select(

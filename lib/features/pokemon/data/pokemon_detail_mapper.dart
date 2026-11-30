@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/error/failure.dart';
 import 'content_hash.dart';
 import 'dto/pokemon_detail_dto.dart';
 import 'dto/pokemon_light_dto.dart';
@@ -43,6 +44,25 @@ class PokemonDetailRecord {
 
   /// `content_hash` calculado con los datos remotos, para compararlo con el local.
   final String contentHash;
+}
+
+/// Valida y convierte el `data` de GetPokemonDetailsBatch: un registro por cada
+/// Pokémon de la lista `pokemon`. Lanza `ValidationFailure` si alguno no cumple
+/// el formato y no devuelve nada.
+List<PokemonDetailRecord> mapPokemonDetailBatch(
+  Map<String, dynamic> data,
+  DateTime syncedAt,
+) {
+  final items = data['pokemon'];
+  if (items is! List) {
+    throw const ValidationFailure('data.pokemon: se esperaba una lista');
+  }
+  return [
+    for (final item in items.cast<Map<String, dynamic>>())
+      mapPokemonDetail({
+        'pokemon': [item],
+      }, syncedAt),
+  ];
 }
 
 /// Valida y convierte el `data` de GetPokemonDetail. [syncedAt] se pasa de fuera

@@ -77,6 +77,33 @@ class FakePokemonRemote implements PokemonRemoteSource {
     return detail;
   }
 
+  /// Lotes pedidos con [fetchDetailBatch], en orden.
+  final detailBatches = <List<int>>[];
+
+  /// Fallo que lanza [fetchDetailBatch] mientras no sea null.
+  Failure? batchFailure;
+
+  /// Si es true, [batchFailure] solo se lanza en la primera llamada.
+  var batchFailureOnce = false;
+
+  /// Ids que [fetchDetailBatch] no devuelve (Pokémon inexistentes).
+  final omitFromBatch = <int>{};
+
+  @override
+  Future<Map<String, dynamic>> fetchDetailBatch(List<int> ids) async {
+    detailBatches.add([...ids]);
+    final failure = batchFailure;
+    if (batchFailureOnce) batchFailure = null;
+    if (failure != null) throw failure;
+    return {
+      'pokemon': [
+        for (final id in ids)
+          if (!omitFromBatch.contains(id))
+            (syntheticDetail(id)['pokemon'] as List).first,
+      ],
+    };
+  }
+
   @override
   Future<Map<String, dynamic>> fetchReference() async {
     referenceCalls++;
