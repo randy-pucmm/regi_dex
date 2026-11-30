@@ -239,6 +239,8 @@ void main() {
             nameEs: const Value('Roca'),
           ),
           TypesCompanion.insert(id: const Value(3), name: 'flying'),
+          // Astral no se ofrece como filtro.
+          TypesCompanion.insert(id: const Value(19), name: 'stellar'),
         ],
         eggGroups: [
           EggGroupsCompanion.insert(id: const Value(15), name: 'no-eggs'),

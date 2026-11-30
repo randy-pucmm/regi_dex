@@ -1,9 +1,9 @@
-/// Iconos de los 18 tipos Pokémon, recortados de la hoja de iconos de
-/// audreyeyeyeye (ver README) con `tools/crop_type_icons.py`.
+/// Iconos de los 18 tipos Pokémon: las siluetas de duiker101 (ver README) sobre
+/// un círculo del color del tipo, generados con `tools/render_type_icons.py`.
 ///
-/// Cada tipo tiene dos versiones del mismo icono: [light], con el borde claro
-/// original, que destaca sobre fondos oscuros como la carcasa Regi, y [dark],
-/// con contorno oscuro, para fondos claros.
+/// Cada tipo tiene dos versiones del mismo icono: light, con aro claro, que
+/// destaca sobre fondos oscuros como la carcasa Regi, y dark, con aro oscuro,
+/// para etiquetas de color y fondos claros.
 abstract final class RegiTypeIcons {
   /// Claves de PokéAPI de los tipos que tienen icono.
   static const keys = {
@@ -27,9 +27,8 @@ abstract final class RegiTypeIcons {
     'dragon',
   };
 
-  /// Lado en píxeles de cada icono: son pixel art y se ven nítidos a múltiplos
-  /// de este tamaño.
-  static const sourceSize = 38.0;
+  /// Lado en píxeles de cada icono.
+  static const sourceSize = 144.0;
 
   /// Ruta del icono del tipo [key] (`fire`), o null si ese tipo no tiene
   /// (sombra, desconocido). Con [dark] es la versión de contorno oscuro.

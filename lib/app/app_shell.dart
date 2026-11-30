@@ -28,6 +28,8 @@ class AppShell extends ConsumerWidget {
     final atHome = GoRouterState.of(context).uri.path == AppRoutes.home;
 
     return PokedexShell(
+      statusLabel: status.title,
+      statusColor: regi.ledColor(status.led),
       updatedLabel: status.updatedLabel,
       indicators: [
         for (final indicator in status.indicators)

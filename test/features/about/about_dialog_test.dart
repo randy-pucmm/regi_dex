@@ -49,7 +49,7 @@ void main() {
     expect(find.text('RegiDex'.toUpperCase()), findsOneWidget);
     expect(find.textContaining('Randy A. Germosén'), findsOneWidget);
     expect(find.textContaining('PokéAPI'), findsWidgets);
-    expect(find.textContaining('audreyeyeyeye'), findsOneWidget);
+    expect(find.textContaining('duiker101'), findsOneWidget);
     expect(find.textContaining('SIL OFL'), findsOneWidget);
     expect(find.textContaining('Nintendo'), findsOneWidget);
   });

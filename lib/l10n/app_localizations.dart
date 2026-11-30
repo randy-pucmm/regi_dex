@@ -134,18 +134,6 @@ abstract class AppLocalizations {
   /// **'Inicio'**
   String get homeButton;
 
-  /// No description provided for @wordmarkSemantics.
-  ///
-  /// In es, this message translates to:
-  /// **'RegiDex, Pokédex Nacional, 1025'**
-  String get wordmarkSemantics;
-
-  /// No description provided for @wordmarkSubtitle.
-  ///
-  /// In es, this message translates to:
-  /// **'POKÉDEX NACIONAL · 1 025'**
-  String get wordmarkSubtitle;
-
   /// No description provided for @hubFavorites.
   ///
   /// In es, this message translates to:
@@ -1475,7 +1463,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutTypeIcons.
   ///
   /// In es, this message translates to:
-  /// **'Iconos de los tipos: «Pokémon type icons», de audreyeyeyeye (uso libre).'**
+  /// **'Iconos de los tipos: «Pokémon Type SVG Icons», de duiker101 (GitHub).'**
   String get aboutTypeIcons;
 
   /// No description provided for @aboutFonts.

@@ -59,7 +59,8 @@ class PokemonRepositoryImpl implements PokemonRepository {
       .map(
         (ref) => FilterOptions(
           types: [
-            for (final t in ref.types)
+            // Astral solo es un teratipo: ningún Pokémon lo tiene.
+            for (final t in ref.types.where((t) => t.name != 'stellar'))
               FilterOption(
                 id: t.id,
                 key: t.name,

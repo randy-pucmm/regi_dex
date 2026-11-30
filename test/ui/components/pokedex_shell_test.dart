@@ -49,6 +49,8 @@ Widget _shell({
       child: app!,
     ),
     home: PokedexShell(
+      statusLabel: 'Sin conexión',
+      statusColor: RegiLedColors.offline,
       updatedLabel: 'ACT. 10:42',
       indicators: _indicators,
       lens: const ShellLens(ringColor: RegiLedColors.online, child: SizedBox()),
@@ -107,7 +109,7 @@ void main() {
       for (final letter in ['R', 'E', 'G', 'I', 'D', 'X']) {
         expect(find.text(letter), findsWidgets);
       }
-      expect(find.text('POKÉDEX NACIONAL · 1 025'), findsOneWidget);
+      expect(find.text('SIN CONEXIÓN'), findsOneWidget);
       expect(find.text('EN LÍNEA'), findsOneWidget);
       expect(find.text('Datos remotos · actualizado 10:42'), findsOneWidget);
       expect(find.text('contenido'), findsOneWidget);
@@ -180,10 +182,7 @@ void main() {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(_shell(onHome: () {}));
 
-      expect(
-        find.bySemanticsLabel('RegiDex, Pokédex Nacional, 1025'),
-        findsOneWidget,
-      );
+      expect(find.bySemanticsLabel('RegiDex'), findsOneWidget);
       expect(find.bySemanticsLabel('Red: conectada'), findsOneWidget);
       expect(find.bySemanticsLabel('API: disponible'), findsOneWidget);
       expect(find.bySemanticsLabel('Datos: remotos'), findsOneWidget);

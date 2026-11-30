@@ -281,7 +281,7 @@ Salvo el resumen de un miembro, las pantallas son desplazables (en el editor de 
 
 **Detalle del Pokémon.** Tiene tres vistas que se cambian desde la barra inferior: **Información** (la principal: imagen, favorito, shiny, género, compartir, nombre, tipos, formas, perfil y evoluciones), **Combate** (estadísticas de combate en dos columnas, resistencias y debilidades, y habilidades) y **Movimientos** (la lista con el icono de su tipo y los PP, con el juego y el método como filtros; mantener pulsado un movimiento muestra su tipo, categoría, potencia, precisión, PP y prioridad). En Información, «Combate» va a la izquierda de «Inicio» y «Movimientos» a la derecha; al pasar a una vista, su botón se reemplaza por «Información», que vuelve al resumen. Combate y Movimientos llevan un encabezado reducido con la imagen, el número, el nombre y los tipos. Los movimientos conservan el juego, el método y la página al cambiar de vista.
 
-**Etiquetas de tipo.** `TypeChip` es una cápsula del color del tipo con su icono pixel-art a la izquierda (versión de contorno oscuro de `assets/icons/types`) y el nombre en mayúsculas; los tipos sin icono van solo con el nombre. En los filtros, la elegida lleva «✓» y un aro blanco y mide lo mismo que las demás.
+**Etiquetas de tipo.** `TypeChip` es una cápsula del color del tipo con su icono a la izquierda (versión de aro oscuro de `assets/icons/types`) y el nombre en mayúsculas; los tipos sin icono van solo con el nombre. En los filtros, la elegida lleva «✓» y un aro blanco y mide lo mismo que las demás; no se ofrece Astral (`stellar`), un teratipo que ningún Pokémon tiene.
 
 **Búsqueda.** Se hace siempre sobre la base local, así que funciona sin conexión.
 
@@ -381,6 +381,7 @@ El estado del servicio se decide con un **health-check real contra PokéAPI**, n
 
 **Indicador global.** El LED está en la carcasa común (`AppShell`), así que se ve en Inicio, Catálogo, Favoritos, Equipos y Trivia, y también con Ajustes abierto. `shellStatusProvider` combina tres fuentes: el estado del servicio (`ConnectivityMonitor`), el de la sincronización (`SyncCoordinator`) y la última sync correcta del **recurso visible** en `sync_metadata` (hoy el catálogo, con `visibleResourceProvider`).
 
+- **Estado en texto.** Bajo el título de la carcasa va siempre el estado del LED, en su color: «EN LÍNEA», «SIN CONEXIÓN», «SERVICIO NO DISPONIBLE», «VERIFICANDO» o «SINCRONIZANDO».
 - **Origen y hora.** En línea dice «Datos remotos · actualizado HH:mm»; sin conexión o con la API caída, «Datos locales · última sync HH:mm». La cabecera muestra la misma hora como «ACT. HH:mm». Una sync más reciente de otro recurso, como la referencia, no cambia esa hora.
 - **Sincronizar ahora.** Está en el detalle del LED, activo en línea o con el servicio caído. Vuelve a comprobar PokéAPI y luego sincroniza el catálogo; si ya hay una pasada en curso la reutiliza. Puede gastar hasta 7 llamadas del presupuesto.
 - **Reinicio sin red.** La hora sale de `sync_metadata`, que persiste, así que el indicador muestra «Sin conexión · Datos locales · última sync HH:mm» sin llamar a PokéAPI y los datos descargados siguen disponibles (PA-03, PA-04).
@@ -561,5 +562,5 @@ Todo lo siguiente también se muestra dentro de la app, en **Acerca de** (Inicio
 
 - Datos de Pokémon: [PokéAPI](https://pokeapi.co).
 - Battle data provided by [Pokémon Champions Battle Data](https://championsbattledata.com).
-- Iconos de los tipos Pokémon: «Pokémon type icons», de **audreyeyeyeye** (DeviantArt), publicados como de uso libre. Se recortaron en `assets/icons/types/`.
+- Iconos de los tipos Pokémon: [Pokémon Type SVG Icons](https://github.com/duiker101/pokemon-type-svg-icons), de **duiker101**, ofrecidos «for any use». Los PNG de `assets/icons/types/` se generan desde los SVG de `assets/icons/source/` con `python tools/render_type_icons.py`.
 - Pokémon y sus nombres son marcas de Nintendo, Game Freak y Creatures Inc. RegiDex es un proyecto académico sin fines de lucro, no afiliado ni respaldado por ellos.
