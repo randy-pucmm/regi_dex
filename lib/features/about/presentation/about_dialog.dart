@@ -22,6 +22,11 @@ class AboutAppDialog extends ConsumerWidget {
         : l10n.aboutChampionsDate(formatDataDate(info.generatedAt));
     return RegiDialog(
       title: l10n.aboutButton,
+      // Fijo abajo: «Cerrar» se ve aunque haya que desplazar los créditos.
+      footer: HexChoice(
+        label: l10n.close,
+        onPressed: () => Navigator.of(context).pop(),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 16,
@@ -56,10 +61,6 @@ class AboutAppDialog extends ConsumerWidget {
             lines: [l10n.aboutSprites, l10n.aboutTypeIcons, l10n.aboutFonts],
           ),
           _Section(title: l10n.aboutNotice, lines: [l10n.aboutTrademarks]),
-          HexChoice(
-            label: l10n.close,
-            onPressed: () => Navigator.of(context).pop(),
-          ),
         ],
       ),
     );

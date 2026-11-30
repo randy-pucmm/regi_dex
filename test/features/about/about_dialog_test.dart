@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:regi_dex/app/providers.dart';
 import 'package:regi_dex/features/about/presentation/about_dialog.dart';
+import 'package:regi_dex/ui/components/hex_choice.dart';
 import 'package:regi_dex/ui/tokens/contrast.dart';
 import 'package:regi_dex/ui/tokens/regi_colors.dart';
 
@@ -119,6 +120,45 @@ void main() {
       findsOneWidget,
     );
     handle.dispose();
+  });
+
+  testWidgets('«Cerrar» queda fijo abajo, centrado y a todo el ancho', (
+    tester,
+  ) async {
+    await _open(tester, size: const Size(390, 500));
+    final cerrar = find.widgetWithText(HexChoice, 'CERRAR');
+    final scroll = tester.state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byType(AboutAppDialog),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+
+    // Los créditos no caben, pero «Cerrar» se ve sin desplazar.
+    expect(scroll.position.maxScrollExtent, greaterThan(0));
+    final dialog = tester.getRect(
+      find
+          .descendant(of: find.byType(Dialog), matching: find.byType(Material))
+          .first,
+    );
+    final button = tester.getRect(cerrar);
+    expect(button.bottom, lessThanOrEqualTo(500));
+    expect(button.center.dx, closeTo(dialog.center.dx, 0.5));
+    expect(button.width, closeTo(dialog.width - 40, 0.5));
+
+    await tester.drag(
+      find.descendant(
+        of: find.byType(AboutAppDialog),
+        matching: find.byType(SingleChildScrollView),
+      ),
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
+
+    expect(scroll.position.pixels, greaterThan(0));
+    expect(tester.getRect(cerrar), button);
   });
 
   testWidgets('«Cerrar» cierra la ventana', (tester) async {

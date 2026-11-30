@@ -33,6 +33,11 @@ class SettingsDialog extends ConsumerWidget {
       title: context.l10n.settings,
       alignment: Alignment.topCenter,
       insetPadding: EdgeInsets.fromLTRB(20, top, 20, 16),
+      // Fijo abajo y a todo el ancho: solo se desplazan los ajustes.
+      footer: HexChoice(
+        label: context.l10n.done,
+        onPressed: () => Navigator.of(context).pop(),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -146,17 +151,6 @@ class SettingsDialog extends ConsumerWidget {
               onPressed: ref.read(apiOutageProvider.notifier).toggle,
             ),
           ],
-          const SizedBox(height: 22),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: SizedBox(
-              width: 128,
-              child: HexChoice(
-                label: context.l10n.done,
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ),
-          ),
         ],
       ),
     );
