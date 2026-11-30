@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../ui/components/hex_choice.dart';
 import '../../../ui/components/move_tile.dart';
 import '../../../ui/components/regi_dialog.dart';
+import '../../../ui/components/type_icon.dart';
 import '../../../ui/tokens/regi_colors.dart';
 import '../domain/move_info.dart';
 import '../domain/name_key.dart';

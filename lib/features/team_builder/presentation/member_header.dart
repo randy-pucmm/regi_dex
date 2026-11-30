@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
-import '../../../ui/components/move_tile.dart' show TypeIcon;
+import '../../../ui/components/type_icon.dart';
 import '../../../ui/components/pokemon_image.dart';
 import '../domain/champions_pokemon.dart';
 import '../domain/team.dart';
