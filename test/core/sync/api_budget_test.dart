@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:regi_dex/core/database/app_database.dart';
 import 'package:regi_dex/core/error/failure.dart';
@@ -173,6 +175,126 @@ void main() {
         time.advance(const Duration(minutes: 20));
 
         expect(await budget.timeUntilAvailable(), const Duration(minutes: 40));
+      }),
+    );
+  });
+
+  group('carril de segundo plano', () {
+    Future<int> acquireBackground(int count) async {
+      var granted = 0;
+      for (var i = 0; i < count; i++) {
+        if (await budget.tryAcquire(
+              'GetPokemonDetailsBatch',
+              lane: BudgetLane.background,
+            ) !=
+            null) {
+          granted++;
+        }
+      }
+      return granted;
+    }
+
+    test(
+      'tiene su tope por ventana y se registra como bg:',
+      () => time.run(() async {
+        expect(await acquireBackground(40), 30);
+
+        expect(await budget.backgroundUsed(), 30);
+        final row = await (db.select(db.apiCallLogs)..limit(1)).getSingle();
+        expect(row.operation, 'bg:GetPokemonDetailsBatch');
+      }),
+    );
+
+    test(
+      'deja libres 30 llamadas al primer plano aunque el fondo no llegue a su tope',
+      () => time.run(() async {
+        await acquireMany(45); // el usuario ya gastó 45
+        // El fondo solo puede llegar a 60 en total (90 − 30): 15 más.
+        expect(await acquireBackground(30), 15);
+
+        // El primer plano sigue pudiendo usar el resto hasta 90.
+        expect(await acquireMany(40), 30);
+        expect(await budget.used(), 90);
+      }),
+    );
+
+    test(
+      'el primer plano no se ve frenado por el tope del fondo',
+      () => time.run(() async {
+        await acquireBackground(30);
+
+        expect(await acquireMany(60), 60);
+        expect(await budget.tryAcquire('A'), isNull);
+      }),
+    );
+
+    test(
+      'sin cupo de fondo avisa cuándo se libera la llamada más antigua',
+      () => time.run(() async {
+        await acquireBackground(30);
+        time.advance(const Duration(minutes: 20));
+
+        expect(
+          await budget.timeUntilAvailable(lane: BudgetLane.background),
+          const Duration(minutes: 40),
+        );
+        expect(await budget.timeUntilAvailable(), Duration.zero);
+
+        await expectLater(
+          budget.guard('X', () async => 1, lane: BudgetLane.background),
+          throwsA(
+            isA<BudgetExhaustedFailure>().having(
+              (f) => f.retryAfter,
+              'retryAfter',
+              const Duration(minutes: 40),
+            ),
+          ),
+        );
+      }),
+    );
+
+    test(
+      'la reserva se libera cuando el primer plano sale de la ventana',
+      () => time.run(() async {
+        await acquireMany(70);
+        expect(await acquireBackground(1), 0);
+        expect(
+          await budget.timeUntilAvailable(lane: BudgetLane.background),
+          const Duration(minutes: 60),
+        );
+
+        time.advance(const Duration(minutes: 60, seconds: 1));
+        expect(await acquireBackground(1), 1);
+      }),
+    );
+
+    test(
+      'cede el paso: espera a que termine la llamada de primer plano en curso',
+      () => time.run(() async {
+        final order = <String>[];
+        final release = Completer<void>();
+
+        final foreground = budget.guard('A', () async {
+          order.add('primer plano empieza');
+          await release.future;
+          order.add('primer plano termina');
+          return 1;
+        });
+        await pumpEventQueue();
+        final background = budget.guard('B', () async {
+          order.add('fondo');
+          return 2;
+        }, lane: BudgetLane.background);
+        await pumpEventQueue();
+        expect(order, ['primer plano empieza']);
+
+        release.complete();
+        await Future.wait([foreground, background]);
+        expect(order, [
+          'primer plano empieza',
+          'primer plano termina',
+          'fondo',
+        ]);
       }),
     );
   });
