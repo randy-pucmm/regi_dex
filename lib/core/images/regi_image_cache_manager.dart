@@ -61,11 +61,26 @@ class RegiImageCacheManager extends CacheManager with ImageCacheManager {
         });
   }
 
-  /// Expulsa los archivos menos usados hasta que la caché cabe en el límite.
-  Future<void> trimToSize() async {
+  /// Peso en bytes de lo que hay en la caché, es decir, lo que «Borrar caché
+  /// de imágenes» libera. Las imágenes fijadas de favoritos viven en otra
+  /// carpeta y no cuentan.
+  Future<int> sizeInBytes() async {
+    var total = 0;
+    for (final object in await _cachedObjects()) {
+      total += object.length ?? await _lengthOnDisk(object);
+    }
+    return total;
+  }
+
+  Future<List<CacheObject>> _cachedObjects() async {
     final repo = config.repo;
     await repo.open();
-    final objects = await repo.getAllObjects();
+    return repo.getAllObjects();
+  }
+
+  /// Expulsa los archivos menos usados hasta que la caché cabe en el límite.
+  Future<void> trimToSize() async {
+    final objects = await _cachedObjects();
 
     final entries = [
       for (final object in objects)

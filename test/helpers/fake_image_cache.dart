@@ -14,8 +14,17 @@ class FakeImageCache extends Fake implements RegiImageCacheManager {
   /// Veces que se vació la caché.
   var emptied = 0;
 
+  /// Peso que informa la caché; vaciarla lo deja en cero.
+  var bytes = 0;
+
   @override
-  Future<void> emptyCache() async => emptied++;
+  Future<void> emptyCache() async {
+    emptied++;
+    bytes = 0;
+  }
+
+  @override
+  Future<int> sizeInBytes() async => bytes;
 
   Stream<FileResponse> _download() =>
       _response?.call() ?? StreamController<FileResponse>().stream;

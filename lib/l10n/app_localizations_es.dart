@@ -76,6 +76,25 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsImagesCleared => 'Caché de imágenes borrada';
 
   @override
+  String settingsImagesSize(String size) {
+    return '$size en caché';
+  }
+
+  @override
+  String get settingsImagesSizeLoading => 'Calculando…';
+
+  @override
+  String get settingsClearImagesTitle => '¿Borrar la caché?';
+
+  @override
+  String settingsClearImagesConfirm(String size) {
+    return 'Se liberarán $size de imágenes descargadas. Las imágenes de tus favoritos se conservan y las demás se descargan de nuevo cuando las necesites.';
+  }
+
+  @override
+  String get settingsClearImagesAction => 'Borrar';
+
+  @override
   String get settingsDebug => 'Depuración';
 
   @override

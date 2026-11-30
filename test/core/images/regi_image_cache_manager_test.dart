@@ -115,6 +115,20 @@ void main() {
   });
 
   test(
+    'sizeInBytes suma lo guardado y baja a cero al vaciar la caché',
+    () async {
+      expect(await manager.sizeInBytes(), 0);
+
+      await put('a');
+      await put('b');
+      expect(await manager.sizeInBytes(), 200);
+
+      await manager.emptyCache();
+      expect(await manager.sizeInBytes(), 0);
+    },
+  );
+
+  test(
     'emptyCache vacía todo (la base de «Borrar caché de imágenes»)',
     () async {
       await put('a');

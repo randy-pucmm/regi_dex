@@ -230,6 +230,36 @@ abstract class AppLocalizations {
   /// **'Caché de imágenes borrada'**
   String get settingsImagesCleared;
 
+  /// No description provided for @settingsImagesSize.
+  ///
+  /// In es, this message translates to:
+  /// **'{size} en caché'**
+  String settingsImagesSize(String size);
+
+  /// No description provided for @settingsImagesSizeLoading.
+  ///
+  /// In es, this message translates to:
+  /// **'Calculando…'**
+  String get settingsImagesSizeLoading;
+
+  /// No description provided for @settingsClearImagesTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Borrar la caché?'**
+  String get settingsClearImagesTitle;
+
+  /// No description provided for @settingsClearImagesConfirm.
+  ///
+  /// In es, this message translates to:
+  /// **'Se liberarán {size} de imágenes descargadas. Las imágenes de tus favoritos se conservan y las demás se descargan de nuevo cuando las necesites.'**
+  String settingsClearImagesConfirm(String size);
+
+  /// No description provided for @settingsClearImagesAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Borrar'**
+  String get settingsClearImagesAction;
+
   /// No description provided for @settingsDebug.
   ///
   /// In es, this message translates to:

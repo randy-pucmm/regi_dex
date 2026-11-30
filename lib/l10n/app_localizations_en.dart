@@ -76,6 +76,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsImagesCleared => 'Image cache cleared';
 
   @override
+  String settingsImagesSize(String size) {
+    return '$size cached';
+  }
+
+  @override
+  String get settingsImagesSizeLoading => 'Calculating…';
+
+  @override
+  String get settingsClearImagesTitle => 'Clear the cache?';
+
+  @override
+  String settingsClearImagesConfirm(String size) {
+    return 'This frees $size of downloaded images. Your favorites\' images are kept and the rest are downloaded again when you need them.';
+  }
+
+  @override
+  String get settingsClearImagesAction => 'Clear';
+
+  @override
   String get settingsDebug => 'Debug';
 
   @override
