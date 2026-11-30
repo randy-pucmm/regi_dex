@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:regi_dex/app/champions_auto_sync.dart';
 import 'package:regi_dex/app/providers.dart';
+import 'package:regi_dex/core/connectivity/champions_health.dart';
 import 'package:regi_dex/core/connectivity/service_status.dart';
 import 'package:regi_dex/core/database/app_database.dart';
 import 'package:regi_dex/core/sync/sync_coordinator.dart';
@@ -76,8 +77,10 @@ void main() {
     late StreamController<ConnectivitySnapshot> connectivity;
     late ProviderContainer container;
     late List<String> paths;
+    late ChampionsHealth health;
 
     setUp(() {
+      health = ChampionsHealth();
       db = createTestDatabase();
       connectivity = StreamController<ConnectivitySnapshot>();
       paths = [];
@@ -110,12 +113,14 @@ void main() {
             200,
           );
         }),
+        health: health,
         log: (_) {},
       );
       container = ProviderContainer(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
           serviceStatusProvider.overrideWith((ref) => connectivity.stream),
+          championsHealthProvider.overrideWithValue(health),
           championsRemoteSourceProvider.overrideWithValue(remote),
         ],
       );
@@ -197,7 +202,28 @@ void main() {
       expect(paths, isNotEmpty);
     });
 
-    test('con todo al día no vuelve a llamar al reconectar', () async {
+    test(
+      'con todo en local no pide datos pero sí comprueba Champions',
+      () async {
+        await emit(ServiceStatus.online);
+        await settled();
+        expect(health.current, ApiHealth.ok);
+        paths.clear();
+
+        // Al volver la red el estado se reinicia y, sin nada que bajar, una
+        // petición de un solo Pokémon lo vuelve a confirmar.
+        await emit(ServiceStatus.offline);
+        await emit(ServiceStatus.online);
+        for (var i = 0; i < 40 && health.current != ApiHealth.ok; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+
+        expect(health.current, ApiHealth.ok);
+        expect(paths, ['/api/battle/Singles/alpha']);
+      },
+    );
+
+    test('con todo al día, al reconectar solo hace la comprobación', () async {
       await emit(ServiceStatus.online);
       await settled();
       final calls = paths.length;
@@ -205,8 +231,11 @@ void main() {
       await emit(ServiceStatus.offline);
       await emit(ServiceStatus.online);
       await pumpEventQueue(times: 80);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
 
-      expect(paths, hasLength(calls));
+      // Ni el índice ni el resto del uso: solo el Pokémon de la comprobación.
+      expect(paths.length - calls, lessThanOrEqualTo(1));
+      expect(paths.skip(calls), isNot(contains('/api')));
     });
   });
 }

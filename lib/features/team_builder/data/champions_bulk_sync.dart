@@ -79,6 +79,20 @@ class ChampionsBulkSync {
   /// Cuántas combinaciones de Pokémon y formato faltan o están vencidas.
   Future<int> pendingCount() async => (await _pendingUsage()).length;
 
+  /// Pide el uso de un solo Pokémon (unos 15 KB) para saber si Champions
+  /// responde cuando no hay nada que descargar. El resultado lo registra
+  /// `ChampionsHealth`; un fallo no se propaga (la fila `champions-usage:*`
+  /// queda fallida y la reintenta el planificador).
+  Future<void> probe() async {
+    final pool = await _local.poolShowdownIds();
+    if (pool.isEmpty) return;
+    try {
+      await _usageSync.sync(pool.first, TeamFormat.singles, force: true);
+    } on Failure {
+      // Ya quedó en `sync_metadata` y en `ChampionsHealth`.
+    }
+  }
+
   /// Ejecuta una pasada: índice y luego el uso pendiente hasta terminar, llegar
   /// al tope por hora o que `canContinue` diga que no.
   Future<ChampionsBulkResult> run() =>

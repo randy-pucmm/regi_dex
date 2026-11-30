@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/connectivity/champions_health.dart';
 import '../core/connectivity/service_status.dart';
 import '../core/database/app_database.dart';
 import '../core/sync/background_policy.dart';
@@ -104,7 +105,13 @@ Future<void> _run(
   try {
     final bulk = ref.read(championsBulkSyncProvider);
     final indexIsFresh = await ref.read(championsSyncProvider).isFresh();
-    if (!ref.mounted || (indexIsFresh && await bulk.pendingCount() == 0)) {
+    if (!ref.mounted) return;
+    if (indexIsFresh && await bulk.pendingCount() == 0) {
+      // Todo está en local y no hay nada que pedir: sin una llamada, el
+      // indicador se quedaría en «Sin consultar» (o en el fallo anterior).
+      if (ref.read(championsHealthProvider).current != ApiHealth.ok) {
+        await bulk.probe();
+      }
       return;
     }
     final result = await bulk.run();
