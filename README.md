@@ -433,7 +433,7 @@ flutter run --profile -d <id del teléfono>
 
 `flutter run` imprime la dirección de DevTools. Con la app abierta en el teléfono:
 
-1. Inicio → Ajustes → **Borrar caché de imágenes**. Vuelve a la pantalla de Inicio.
+1. Inicio → Ajustes → **Borrar caché de imágenes** (debajo del botón se ve cuántos MB hay en caché) → **Borrar** en la ventana de confirmación. Vuelve a la pantalla de Inicio.
 2. Toca el LED y elige **Sincronizar ahora**: el LED pasa a ↻ y arranca la pasada del catálogo y de las imágenes (unas 7 llamadas del presupuesto de PokéAPI; no repetirlo más de unas 8 veces por hora). Si «Simular API caída» está activo, desactívalo.
 3. En DevTools abre **Performance** y deja grabando el gráfico de frames mientras la sync está en curso.
 4. **Escenario A, desplazamiento.** Catálogo: desplazar la lista completa de arriba abajo con el dedo (varias pasadas rápidas).
