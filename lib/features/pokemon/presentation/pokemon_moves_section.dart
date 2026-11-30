@@ -8,13 +8,7 @@ import '../../../ui/tokens/contrast.dart';
 import '../../../ui/tokens/regi_colors.dart';
 import '../domain/pokemon_move.dart';
 import '../../../l10n/l10n.dart';
-
-String moveCategoryLabel(MoveCategory category, AppLocalizations l10n) =>
-    switch (category) {
-      MoveCategory.status => l10n.categoryStatus,
-      MoveCategory.physical => l10n.categoryPhysical,
-      MoveCategory.special => l10n.categorySpecial,
-    };
+import 'move_info_dialog.dart';
 
 class PokemonMovesSection extends ConsumerStatefulWidget {
   const PokemonMovesSection({super.key, required this.pokemonId});

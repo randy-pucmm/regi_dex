@@ -17,6 +17,7 @@ import 'nature_label.dart';
 import 'team_draft.dart';
 import '../../../l10n/l10n.dart';
 import 'team_texts.dart';
+import '../../pokemon/presentation/move_info_dialog.dart';
 
 /// Resumen de un miembro (RF-TB-03), en tres secciones separadas: especie,
 /// apodo, tipos, objeto y habilidad; movimientos; y estadísticas finales con

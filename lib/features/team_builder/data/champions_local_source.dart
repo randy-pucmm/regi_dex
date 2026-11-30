@@ -2,6 +2,7 @@ import '../../../core/database/app_database.dart';
 import '../../pokemon/domain/pokemon_move.dart' show MoveCategory;
 import '../domain/champions_info.dart';
 import '../domain/champions_pokemon.dart';
+import '../../pokemon/domain/move_info.dart';
 import '../domain/move_info.dart';
 import '../domain/team_format.dart';
 import '../domain/usage_suggestions.dart';

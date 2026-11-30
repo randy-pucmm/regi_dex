@@ -7,7 +7,7 @@ import 'package:regi_dex/features/team_builder/data/champions_local_source.dart'
 import '../../../core/database/database_test_helpers.dart';
 
 import 'package:flutter/widgets.dart' show Locale;
-import 'package:regi_dex/features/team_builder/presentation/team_texts.dart';
+import 'package:regi_dex/features/pokemon/presentation/move_info_dialog.dart';
 import 'package:regi_dex/l10n/l10n.dart';
 
 final _es = lookupAppLocalizations(const Locale('es'));

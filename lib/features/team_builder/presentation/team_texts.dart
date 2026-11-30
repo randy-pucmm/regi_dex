@@ -1,8 +1,5 @@
 import '../../../l10n/l10n.dart';
-import '../../pokemon/presentation/pokemon_moves_section.dart'
-    show moveCategoryLabel;
 import '../domain/battle_stat.dart';
-import '../domain/move_info.dart';
 import '../domain/showdown_codec.dart';
 import '../domain/team.dart';
 import '../domain/team_format.dart';
@@ -29,19 +26,6 @@ String genderLabel(MemberGender gender, AppLocalizations l10n) =>
       MemberGender.male => l10n.genderMale,
       MemberGender.female => l10n.genderFemale,
     };
-
-/// Nombre del tipo del movimiento en el idioma elegido.
-String? moveTypeLabel(MoveInfo? info, AppLocalizations l10n) {
-  final label = info?.typeLabel;
-  return label == null ? null : l10n.pick(info?.typeKey ?? label, label);
-}
-
-/// `Físico · Pot. 90 · Prec. 100`; vacío si no hay datos.
-String moveSummary(MoveInfo info, AppLocalizations l10n) => [
-  if (info.category != null) moveCategoryLabel(info.category!, l10n),
-  if (info.power != null) l10n.movePower(info.power!),
-  if (info.accuracy != null) l10n.moveAccuracy(info.accuracy!),
-].join(' · ');
 
 /// Qué regla se incumple, sin el prefijo del miembro (RF-TB-06).
 String teamIssueDetail(TeamIssue issue, AppLocalizations l10n) =>

@@ -1,33 +1,5 @@
-import '../../pokemon/domain/pokemon_move.dart' show MoveCategory;
+import '../../pokemon/domain/move_info.dart';
 import 'name_key.dart';
-
-/// Datos de un movimiento que Champions no publica (tipo, categoría, potencia,
-/// precisión y PP): salen de PokéAPI, ya guardada en la base.
-class MoveInfo {
-  const MoveInfo({
-    this.typeKey,
-    this.typeLabel,
-    this.category,
-    this.power,
-    this.accuracy,
-    this.pp,
-    this.priority,
-  });
-
-  /// Clave del tipo en PokéAPI (`fire`), o null si no se conoce.
-  final String? typeKey;
-
-  /// Nombre del tipo para mostrar (`Fuego`).
-  final String? typeLabel;
-  final MoveCategory? category;
-  final int? power;
-  final int? accuracy;
-  final int? pp;
-
-  /// Prioridad del movimiento (0 normal, positiva ataca antes); null si no se
-  /// conoce.
-  final int? priority;
-}
 
 /// Los movimientos de PokéAPI por nombre, para completar los de Champions.
 class MoveInfoIndex {
