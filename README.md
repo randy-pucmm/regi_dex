@@ -49,7 +49,7 @@ Dónde está cada entregable del avance y cómo se comprueba.
 | Documento | Contenido |
 |---|---|
 | [Especificación de Requisitos (SRS)](docs/SRS_RegiDex.pdf) | Alcance, requisitos funcionales y no funcionales, casos de uso, criterios de aceptación y trazabilidad. |
-| [Documento de Arquitectura](docs/Arquitectura_RegiDex.pdf) | Offline-First, persistencia y sincronización, GraphQL, conectividad, sistema de diseño Regi, **ADRs** y los 18 diagramas del proyecto (secuencias, modelo de datos, navegación…). |
+| [Documento de Arquitectura](docs/Arquitectura_RegiDex.pdf) | Offline-First, persistencia y sincronización, GraphQL, conectividad, sistema de diseño Regi, los **doce ADR**, las limitaciones conocidas y los 18 diagramas del proyecto, al día con lo implementado (secuencias, modelo de datos, navegación…). |
 | [Enunciado del Proyecto Final](docs/project/) | Requisitos oficiales de la asignatura. |
 
 ---
@@ -148,7 +148,8 @@ lib/
 ├── main.dart                  # runApp(ProviderScope(RegiDexApp)); no espera a la red
 ├── app/                       # arranque, inyección de dependencias y router
 │   ├── app.dart               # MaterialApp.router con el tema Regi; mantiene vivos el monitor y la sync automática
-│   ├── app_shell.dart         # carcasa común con el LED, presente en todas las pantallas
+│   ├── app_shell.dart         # carcasa común con el LED y la barra inferior, presente en todas las pantallas
+│   ├── shell_bar.dart         # ShellBarScope: las acciones que cada pantalla publica en la barra inferior
 │   ├── providers.dart         # providers raíz: BD, cliente GraphQL, presupuesto, monitor, coordinador, repositorio
 │   ├── catalog_auto_sync.dart # sincroniza el catálogo al abrir y al reconectar, si hace falta
 │   ├── sync_now.dart          # «Sincronizar ahora»: comprueba PokéAPI y sincroniza
@@ -165,10 +166,10 @@ lib/
 │   ├── pokemon/               # el catálogo, completo en las tres capas
 │   │   ├── domain/            # Pokemon, PokemonQuery, PokemonRepository y los casos de uso WatchPokemon y RefreshCatalog
 │   │   ├── data/              # CatalogSync, fuente remota, DTOs, mapeo a filas, content_hash y repositorio
-│   │   └── presentation/      # catalog_page, catalog_state (estados sellados) y pokemon_tile
+│   │   └── presentation/      # catálogo (barra, hojas de búsqueda y filtros, estados sellados), detalle con sus tres vistas, movimientos y Pokémon Card
 │   ├── settings/              # Ajustes: tema, modo, idioma, caché de imágenes y depuración
 │   └── favorites · trivia · team_builder · about   # favoritos, trivia, equipos y «Acerca de»
-├── ui/                        # sistema de diseño Regi: tokens, temas, carcasa Pokédex, LED, chips y barras
+├── ui/                        # sistema de diseño Regi: tokens, temas, carcasa Pokédex, LED, barra inferior, hojas, chips de tipo con icono y barras
 └── l10n/                      # app_es.arb · app_en.arb y el código generado
 test/                          # espejo de lib/, más test/architecture con las reglas de capas
 drift_schemas/                 # volcados del esquema de Drift (v1 a v7)
@@ -422,12 +423,17 @@ El Team Builder tiene sus propias pruebas al 200 %.
 - **Efectos de habilidades:** PokéAPI suele tenerlos solo en inglés; se muestran en inglés cuando no hay traducción.
 - **Pokémon Champions Battle Data** es un servicio comunitario sin SLA y no publica la regulación; las reglas se empaquetan en la app y se revisan manualmente.
 - **iOS** requiere macOS con Xcode para compilar; la demostración principal es en Android.
+- **Búsqueda por nombre:** usa el nombre en inglés de PokéAPI y recorre la tabla completa; con 1025 filas no se nota.
+- **Champions:** el índice pesa unos 18 MB; no trae el número de dex, así que el mapeo a PokéAPI es por nombre y alias, y la línea de SP del export Showdown (`EVs:`) es una suposición.
+- **Tema y orientación:** solo Claro y Oscuro (no hay «según el sistema») y la app solo funciona en vertical. Los acentos de cinco temas claros quedan entre 2.6:1 y 3.0:1 sobre la pantalla; se usan como énfasis y borde de foco, nunca para texto.
+- **No implementados:** filtro «Disponible en Champions» (RF-FIL-07), mapa de regiones (RF-COM-07), onboarding (RF-COM-08), análisis de cobertura de tipos del equipo (RF-TB-11) y *pull-to-refresh*.
+- **Datos:** `favorite.artwork_local_path` está declarada pero sin uso (las imágenes se fijan en una carpeta). La trivia necesita al menos 20 sprites en caché.
 
 ---
 
 ## Decisiones de arquitectura (ADR)
 
-Aquí van completos dos de los ADR, el 001 y el 005. El texto de los once (contexto, decisión, alternativas y consecuencias) está en el [documento de arquitectura](docs/Arquitectura_RegiDex.pdf) (§11).
+Aquí van completos dos de los ADR, el 001 y el 005. El texto de los doce (contexto, decisión, alternativas y consecuencias) está en el [documento de arquitectura](docs/Arquitectura_RegiDex.pdf) (§11).
 
 | ADR | Decisión | Responsable | Implementación |
 |---|---|---|---|
@@ -442,10 +448,15 @@ Aquí van completos dos de los ADR, el 001 y el 005. El texto de los once (conte
 | ADR-009 | Sistema de diseño Regi sobre Material 3 | Rafael | Implementado |
 | ADR-010 | Simulador de caída de API e inspector de BD | Rafael | Implementado |
 | ADR-011 | Internacionalización con ARB (es/en) | Rafael | Implementado |
+| ADR-012 | Barra inferior contextual con `ShellBarScope` | Randy | Implementado |
 
 Cambios posteriores a la redacción de los ADR (el texto completo sigue en el documento de arquitectura):
 
 - **ADR-004 (imágenes):** además de los sprites y el artwork de los favoritos, ahora se fijan los sprites de los seis Regis y los de los objetos de los equipos guardados. Los pines tienen un solo escritor (`pinnedUrls`), porque `PinnedImages.keep` borra lo que no esté en el conjunto. Los objetos se piden bajo demanda a los sprites de PokéAPI y siguen disponibles sin conexión si se vieron antes.
+- **ADR-006 (integridad):** una prueba con vectores de SHA-1 fija el formato canónico del `content_hash`, porque cambiarlo marcaría todo el catálogo como alterado.
+- **ADR-009 (temas):** los colores del modo oscuro son los de las formas *shiny*, y los valores de las tablas de paletas del documento de arquitectura son los de `lib/ui/tokens`.
+- **ADR-011 (idioma):** implementado con `l10n.yaml`, `app_es.arb` como plantilla, `context.l10n` y el ayudante `pick()` para los nombres de PokéAPI.
+- **ADR-012 (barra inferior):** nuevo. «Inicio» queda al centro y cada pantalla publica sus acciones a los lados; el catálogo usa «Buscar» y «Filtros» y el detalle, «Información», «Combate» y «Movimientos».
 - **ADR-008 (Champions):** la atribución «Battle data provided by Pokémon Champions Battle Data», su enlace y la fecha de los datos ya no van al pie de las vistas de equipos: están en **Acerca de** (icono ⓘ de Inicio), a un toque desde cualquier punto de partida, y en «Créditos y avisos» de este README.
 
 ### ADR-001 · Drift (SQLite) como fuente de verdad observable
