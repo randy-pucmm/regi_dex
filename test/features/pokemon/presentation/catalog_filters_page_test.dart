@@ -11,14 +11,16 @@ import 'package:regi_dex/core/sync/sync_status.dart';
 import 'package:regi_dex/features/pokemon/domain/catalog_filters.dart';
 import 'package:regi_dex/features/pokemon/domain/pokemon.dart';
 import 'package:regi_dex/features/pokemon/domain/pokemon_query.dart';
-import 'package:regi_dex/features/pokemon/presentation/catalog_filter_dialog.dart';
+import 'package:regi_dex/features/pokemon/presentation/catalog_filter_sheet.dart';
 import 'package:regi_dex/features/pokemon/presentation/catalog_page.dart';
 import 'package:regi_dex/features/pokemon/presentation/pokemon_tile.dart';
+import 'package:regi_dex/ui/components/pokedex_shell.dart';
 import 'package:regi_dex/ui/components/type_chip.dart';
 import 'package:regi_dex/ui/themes/regi_themes.dart';
 import 'package:regi_dex/ui/tokens/regi_palette.dart';
 
 import '../../../helpers/fake_image_cache.dart';
+import '../../../helpers/shell_bar_host.dart';
 import '../../../helpers/ui_test_helpers.dart';
 import '../fake_pokemon_repository.dart';
 
@@ -120,7 +122,7 @@ Future<_Repo> _open(
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('es'),
         theme: RegiThemes.build(RegiVariant.regirock, Brightness.light),
-        home: const Scaffold(body: CatalogPage()),
+        home: shellBarFrame(const CatalogPage(), nested: true),
       ),
     ),
   );
@@ -128,8 +130,11 @@ Future<_Repo> _open(
   return repo;
 }
 
+/// El botón «Filtros» de la barra inferior.
+Finder get _filtersButton => find.widgetWithText(ShellBarButton, 'Filtros');
+
 Future<void> _openFilters(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('Filtros y orden'));
+  await tester.tap(_filtersButton);
   await tester.pumpAndSettle();
 }
 
@@ -142,18 +147,21 @@ Future<void> _closeFilters(WidgetTester tester) async {
 
 /// Lo que hay dentro del panel, sin contar la lista de detrás.
 Finder _inPanel(Finder finder) =>
-    find.descendant(of: find.byType(CatalogFilterDialog), matching: finder);
+    find.descendant(of: find.byType(CatalogFilterPanel), matching: finder);
 
 void main() {
   group('botón de filtros', () {
-    testWidgets('aparece junto al buscador, sin insignia al inicio', (
+    testWidgets('está en la barra inferior, sin insignia al inicio', (
       tester,
     ) async {
       await _open(tester);
 
-      expect(find.byTooltip('Filtros y orden'), findsOneWidget);
-      expect(find.byType(Badge), findsOneWidget);
-      expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isFalse);
+      expect(_filtersButton, findsOneWidget);
+      expect(tester.widget<ShellBarButton>(_filtersButton).badge, 0);
+      expect(
+        tester.widget<ShellBarButton>(_filtersButton).onPressed,
+        isNotNull,
+      );
     });
 
     testWidgets('la insignia cuenta las categorías con filtro y el orden', (
@@ -168,9 +176,23 @@ void main() {
         ),
       );
 
-      final badge = tester.widget<Badge>(find.byType(Badge));
-      expect(badge.isLabelVisible, isTrue);
-      expect((badge.label! as Text).data, '3');
+      expect(tester.widget<ShellBarButton>(_filtersButton).badge, 3);
+      expect(
+        find.descendant(of: _filtersButton, matching: find.text('3')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('con la hoja abierta la insignia de la barra se actualiza', (
+      tester,
+    ) async {
+      await _open(tester);
+      await _openFilters(tester);
+
+      await tester.tap(find.widgetWithText(TypeChip, 'ROCA'));
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<ShellBarButton>(_filtersButton).badge, 1);
     });
 
     testWidgets('abre el panel de filtros y orden', (tester) async {
@@ -192,7 +214,7 @@ void main() {
 
       await _closeFilters(tester);
 
-      expect(find.byType(CatalogFilterDialog), findsNothing);
+      expect(find.byType(CatalogFilterPanel), findsNothing);
     });
   });
 
@@ -432,11 +454,15 @@ void main() {
           descending: true,
         ),
       );
+      expect(find.widgetWithText(InputChip, 'reg'), findsOneWidget);
+      expect(find.widgetWithText(InputChip, 'Roca'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(ShellBarButton, 'Buscar'));
+      await tester.pumpAndSettle();
       expect(
-        tester.widget<TextField>(find.byType(TextField).first).controller!.text,
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
         'reg',
       );
-      expect(find.widgetWithText(InputChip, 'Roca'), findsOneWidget);
     });
 
     testWidgets('la lista no se pide antes de leer lo guardado', (
@@ -544,7 +570,7 @@ void main() {
     testWidgets('el botón de filtros mide al menos 48 dp', (tester) async {
       await _open(tester);
 
-      final size = tester.getSize(find.byTooltip('Filtros y orden'));
+      final size = tester.getSize(_filtersButton);
       expect(size.width, greaterThanOrEqualTo(48));
       expect(size.height, greaterThanOrEqualTo(48));
     });

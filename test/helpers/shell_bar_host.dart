@@ -7,10 +7,25 @@ import 'package:regi_dex/ui/components/pokedex_shell.dart';
 /// La pantalla [page] con la barra inferior de la carcasa, como en la app: las
 /// acciones que publica con `ShellBarScope` salen a los lados de «Inicio». Con
 /// [homeLocation], «Inicio» navega a esa ruta (hace falta un `GoRouter`).
-Widget shellBarFrame(Widget page, {String? homeLocation}) => Scaffold(
+///
+/// Con [nested], la pantalla vive en un Navigator propio, como en la carcasa de
+/// la app (`ShellRoute`): una hoja o ventana que sube por el navegador raíz no
+/// la deja de ser la ruta actual, así que sigue publicando en la barra.
+Widget shellBarFrame(
+  Widget page, {
+  String? homeLocation,
+  bool nested = false,
+}) => Scaffold(
   body: Column(
     children: [
-      Expanded(child: page),
+      Expanded(
+        child: nested
+            ? Navigator(
+                onGenerateRoute: (_) =>
+                    MaterialPageRoute<void>(builder: (_) => page),
+              )
+            : page,
+      ),
       TestBottomBar(homeLocation: homeLocation),
     ],
   ),

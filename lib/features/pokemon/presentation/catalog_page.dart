@@ -4,15 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/image_providers.dart';
 import '../../../app/providers.dart';
+import '../../../app/shell_bar.dart';
 import '../../../ui/components/hub_buttons.dart';
 import '../../../ui/themes/regi_theme.dart';
 import '../../../ui/tokens/regi_colors.dart';
 import '../domain/catalog_filters.dart';
 import '../domain/pokemon.dart';
 import '../domain/pokemon_query.dart';
-import 'catalog_filter_dialog.dart';
+import 'catalog_filter_sheet.dart';
 import 'catalog_search.dart';
-import 'catalog_search_field.dart';
+import 'catalog_search_sheet.dart';
 import 'catalog_state.dart';
 import 'pokemon_tile.dart';
 import '../../../l10n/l10n.dart';
@@ -31,39 +32,63 @@ class CatalogPage extends ConsumerWidget {
     final showTools =
         state is CatalogLoaded || state is CatalogNoResults || !query.isDefault;
     final availability = ref.watch(catalogAvailabilityProvider).value;
+    final l10n = context.l10n;
+    // Filtros y orden cambiados respecto a lo predeterminado: la insignia de
+    // «Filtros» en la barra inferior.
+    final active =
+        query.activeFilterCount +
+        (query.sort != PokemonSort.number || query.descending ? 1 : 0);
 
-    return Column(
-      children: [
-        if (showTools) const _Toolbar(key: ValueKey('catalog-toolbar')),
-        if (showTools && query.hasFilters) _ActiveFilters(query: query),
-        if (showTools && (availability?.isPartial ?? false))
-          _AvailabilityNotice(availability: availability!),
-        Expanded(
-          child: switch (state) {
-            CatalogLoaded(:final pokemon) => PokemonList(
-              pokemon: pokemon,
-              cacheManager: ref.watch(imageCacheManagerProvider),
-            ),
-            CatalogNoResults() => _noResults(context.l10n, state, ref),
-            CatalogLoading() => _Message(
-              title: context.l10n.catalogDownloadingTitle,
-              body: context.l10n.catalogDownloadingBody,
-            ),
-            CatalogEmpty() => _Message(
-              title: context.l10n.catalogEmptyTitle,
-              body: context.l10n.catalogEmptyBody,
-              actionLabel: context.l10n.retry,
-              onAction: retry,
-            ),
-            CatalogError() => _Message(
-              title: context.l10n.catalogErrorTitle,
-              body: context.l10n.catalogErrorBody,
-              actionLabel: context.l10n.retry,
-              onAction: retry,
-            ),
-          },
+    return ShellBarScope(
+      left: [
+        ShellBarAction(
+          icon: Icons.search,
+          label: l10n.searchAction,
+          onPressed: showTools ? () => showCatalogSearch(context) : null,
         ),
       ],
+      right: [
+        ShellBarAction(
+          icon: Icons.filter_list,
+          label: l10n.filtersAction,
+          badge: active,
+          semanticsLabel: l10n.filtersActive(active),
+          onPressed: showTools ? () => showCatalogFilters(context) : null,
+        ),
+      ],
+      child: Column(
+        children: [
+          if (showTools && (query.hasFilters || query.search.trim().isNotEmpty))
+            _ActiveFilters(query: query),
+          if (showTools && (availability?.isPartial ?? false))
+            _AvailabilityNotice(availability: availability!),
+          Expanded(
+            child: switch (state) {
+              CatalogLoaded(:final pokemon) => PokemonList(
+                pokemon: pokemon,
+                cacheManager: ref.watch(imageCacheManagerProvider),
+              ),
+              CatalogNoResults() => _noResults(context.l10n, state, ref),
+              CatalogLoading() => _Message(
+                title: context.l10n.catalogDownloadingTitle,
+                body: context.l10n.catalogDownloadingBody,
+              ),
+              CatalogEmpty() => _Message(
+                title: context.l10n.catalogEmptyTitle,
+                body: context.l10n.catalogEmptyBody,
+                actionLabel: context.l10n.retry,
+                onAction: retry,
+              ),
+              CatalogError() => _Message(
+                title: context.l10n.catalogErrorTitle,
+                body: context.l10n.catalogErrorBody,
+                actionLabel: context.l10n.retry,
+                onAction: retry,
+              ),
+            },
+          ),
+        ],
+      ),
     );
   }
 
@@ -103,69 +128,8 @@ class CatalogPage extends ConsumerWidget {
   }
 }
 
-/// Campo de búsqueda y botón de filtros y orden.
-class _Toolbar extends ConsumerWidget {
-  const _Toolbar({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final regi = RegiTheme.of(context);
-    final count = ref.watch(
-      catalogQueryProvider.select((q) => q.activeFilterCount),
-    );
-    final ordered = ref.watch(
-      catalogQueryProvider.select(
-        (q) => q.sort != PokemonSort.number || q.descending,
-      ),
-    );
-    final active = count + (ordered ? 1 : 0);
-    final label = context.l10n.filtersActive(active);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: Row(
-            spacing: 8,
-            children: [
-              const Expanded(
-                child: CatalogSearchField(key: ValueKey('catalog-search')),
-              ),
-              Semantics(
-                button: true,
-                label: label,
-                excludeSemantics: true,
-                onTap: () => showCatalogFilters(context),
-                child: IconButton(
-                  tooltip: context.l10n.filtersTitle,
-                  constraints: const BoxConstraints(
-                    minWidth: 56,
-                    minHeight: 56,
-                  ),
-                  style: IconButton.styleFrom(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      side: BorderSide(color: regi.frame, width: 1.5),
-                    ),
-                  ),
-                  onPressed: () => showCatalogFilters(context),
-                  icon: Badge(
-                    isLabelVisible: active > 0,
-                    label: Text('$active'),
-                    child: Icon(Icons.tune, color: regi.onScreen),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Un chip por cada filtro activo, con su ✕ para quitarlo, y «Limpiar filtros».
+/// Un chip con la búsqueda vigente y uno por cada filtro activo, cada uno con su
+/// ✕ para quitarlo, y «Limpiar filtros» cuando hay filtros.
 class _ActiveFilters extends ConsumerWidget {
   const _ActiveFilters({required this.query});
 
@@ -176,6 +140,7 @@ class _ActiveFilters extends ConsumerWidget {
     final options =
         ref.watch(filterOptionsProvider).value ?? FilterOptions.empty;
     final controller = ref.read(catalogQueryProvider.notifier);
+    final search = query.search.trim();
     final entries = <({FilterCategory category, FilterOption option})>[
       for (final (category, ids, all) in [
         (FilterCategory.types, query.types, options.types),
@@ -196,6 +161,13 @@ class _ActiveFilters extends ConsumerWidget {
             spacing: 6,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
+              if (search.isNotEmpty)
+                InputChip(
+                  avatar: const Icon(Icons.search, size: 18),
+                  label: Text(search),
+                  onDeleted: controller.clear,
+                  deleteButtonTooltipMessage: context.l10n.removeFilter(search),
+                ),
               for (final entry in entries)
                 InputChip(
                   label: Text(entry.option.label),
@@ -205,10 +177,11 @@ class _ActiveFilters extends ConsumerWidget {
                     entry.option.label,
                   ),
                 ),
-              TextButton(
-                onPressed: controller.clearFilters,
-                child: Text(context.l10n.clearFilters),
-              ),
+              if (query.hasFilters)
+                TextButton(
+                  onPressed: controller.clearFilters,
+                  child: Text(context.l10n.clearFilters),
+                ),
             ],
           ),
         ),
