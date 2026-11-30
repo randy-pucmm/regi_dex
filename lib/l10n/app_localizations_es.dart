@@ -448,6 +448,12 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get searchAction => 'Buscar';
+
+  @override
+  String get filtersAction => 'Filtros';
+
+  @override
   String get searchLabel => 'Nombre o número';
 
   @override
@@ -590,6 +596,21 @@ class AppLocalizationsEs extends AppLocalizations {
   String damageSemantics(String multiplier, String types) {
     return 'Daño $multiplier de $types';
   }
+
+  @override
+  String get detailTabInfo => 'Información';
+
+  @override
+  String get detailTabBattle => 'Combate';
+
+  @override
+  String get detailBattleStats => 'Estadísticas de combate';
+
+  @override
+  String get detailMatchups => 'Eficacias y debilidades';
+
+  @override
+  String get detailAbilities => 'Habilidades';
 
   @override
   String get moves => 'Movimientos';

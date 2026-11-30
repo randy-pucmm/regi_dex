@@ -854,6 +854,18 @@ abstract class AppLocalizations {
   /// **'Hay {count} coincidencias; escribe más para acotar.'**
   String tooManyMatches(int count);
 
+  /// No description provided for @searchAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar'**
+  String get searchAction;
+
+  /// No description provided for @filtersAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Filtros'**
+  String get filtersAction;
+
   /// No description provided for @searchLabel.
   ///
   /// In es, this message translates to:
@@ -1087,6 +1099,36 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Daño {multiplier} de {types}'**
   String damageSemantics(String multiplier, String types);
+
+  /// No description provided for @detailTabInfo.
+  ///
+  /// In es, this message translates to:
+  /// **'Información'**
+  String get detailTabInfo;
+
+  /// No description provided for @detailTabBattle.
+  ///
+  /// In es, this message translates to:
+  /// **'Combate'**
+  String get detailTabBattle;
+
+  /// No description provided for @detailBattleStats.
+  ///
+  /// In es, this message translates to:
+  /// **'Estadísticas de combate'**
+  String get detailBattleStats;
+
+  /// No description provided for @detailMatchups.
+  ///
+  /// In es, this message translates to:
+  /// **'Eficacias y debilidades'**
+  String get detailMatchups;
+
+  /// No description provided for @detailAbilities.
+  ///
+  /// In es, this message translates to:
+  /// **'Habilidades'**
+  String get detailAbilities;
 
   /// No description provided for @moves.
   ///

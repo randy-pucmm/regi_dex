@@ -298,6 +298,8 @@
       }
     }
   },
+  "searchAction": "Buscar",
+  "filtersAction": "Filtros",
   "searchLabel": "Nombre o número",
   "searchHint": "pika, 25 o #025",
   "clearSearch": "Borrar búsqueda",
@@ -418,6 +420,11 @@
       }
     }
   },
+  "detailTabInfo": "Información",
+  "detailTabBattle": "Combate",
+  "detailBattleStats": "Estadísticas de combate",
+  "detailMatchups": "Eficacias y debilidades",
+  "detailAbilities": "Habilidades",
   "moves": "Movimientos",
   "movesNeedConnection": "Los movimientos se descargan con conexión.",
   "noMoves": "Sin movimientos.",
