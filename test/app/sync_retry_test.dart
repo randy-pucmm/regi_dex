@@ -20,6 +20,10 @@ void main() {
     expect(isRetryable('detail:25'), isTrue);
     expect(isRetryable('images'), isTrue);
     expect(isRetryable('detail-bulk'), isTrue);
+    expect(isRetryable('images:artwork'), isTrue);
+    expect(isRetryable('champions'), isTrue);
+    expect(isRetryable('champions-bulk'), isTrue);
+    expect(isRetryable('champions-usage:Singles:garchomp'), isTrue);
     expect(isRetryable(CatalogSync.referenceKey), isFalse);
   });
 

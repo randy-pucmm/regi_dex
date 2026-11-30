@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:regi_dex/app/providers.dart';
+import 'package:regi_dex/core/connectivity/service_status.dart';
 import 'package:regi_dex/core/database/app_database.dart';
 import 'package:regi_dex/core/error/failure.dart';
 import 'package:regi_dex/features/pokemon/data/catalog_local_source.dart';
@@ -28,8 +31,10 @@ void main() {
   late FakePokemonRepository repository;
   late _FakeChecker checker;
   late ProviderContainer container;
+  late StreamController<ConnectivitySnapshot> connectivity;
 
   setUp(() async {
+    connectivity = StreamController<ConnectivitySnapshot>();
     db = createTestDatabase();
     repository = FakePokemonRepository();
     checker = _FakeChecker();
@@ -45,11 +50,14 @@ void main() {
         appDatabaseProvider.overrideWithValue(db),
         pokemonRepositoryProvider.overrideWithValue(repository),
         integrityCheckerProvider.overrideWithValue(checker),
+        serviceStatusProvider.overrideWith((ref) => connectivity.stream),
       ],
     );
+    container.listen(serviceStatusProvider, (_, _) {});
   });
   tearDown(() async {
     container.dispose();
+    await connectivity.close();
     await db.close();
   });
 
@@ -88,5 +96,54 @@ void main() {
 
     expect(ok, isFalse);
     expect(checker.opened, isEmpty);
+  });
+
+  group('sin conexión', () {
+    Future<void> emit(ServiceStatus status) async {
+      connectivity.add(ConnectivitySnapshot(status: status));
+      await pumpEventQueue();
+    }
+
+    test('no llama a la red ni gasta intentos y devuelve false', () async {
+      await setDetailAge(const Duration(days: 4));
+      await emit(ServiceStatus.offline);
+
+      final ok = await container.read(pokemonDetailRefreshProvider(25).future);
+
+      expect(ok, isFalse);
+      expect(repository.detailRequests, isEmpty);
+      expect(checker.opened, isEmpty);
+    });
+
+    test('si faltaba el detalle, lo baja solo al volver la conexión', () async {
+      await setDetailAge(const Duration(days: 4));
+      await emit(ServiceStatus.offline);
+      container.listen(pokemonDetailRefreshProvider(25), (_, _) {});
+      await pumpEventQueue();
+      expect(repository.detailRequests, isEmpty);
+
+      await emit(ServiceStatus.online);
+      await pumpEventQueue();
+
+      expect(repository.detailRequests, [25]);
+      expect(container.read(pokemonDetailRefreshProvider(25)).value, isTrue);
+    });
+
+    test('un detalle vigente no se vuelve a comparar al reconectar', () async {
+      await setDetailAge(const Duration(hours: 1));
+      await emit(ServiceStatus.online);
+      container.listen(pokemonDetailRefreshProvider(25), (_, _) {});
+      await pumpEventQueue();
+      expect(checker.opened, [25]);
+
+      await emit(ServiceStatus.offline);
+      await emit(ServiceStatus.online);
+      await pumpEventQueue();
+
+      expect(checker.opened, [25]);
+      expect(repository.detailRequests, [
+        25,
+      ], reason: 'solo la apertura inicial');
+    });
   });
 }

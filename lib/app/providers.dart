@@ -476,15 +476,32 @@ final pokemonMovesProvider = FutureProvider.family<MovePage, MovesRequest>(
       ),
 );
 
+/// El dispositivo no tiene interfaz de red (estado «Sin conexión»).
+final isOfflineProvider = Provider<bool>(
+  (ref) => ref.watch(
+    serviceStatusProvider.select(
+      (status) => status.value?.status == ServiceStatus.offline,
+    ),
+  ),
+);
+
 /// Descarga el detalle al abrir un Pokémon. Devuelve false si no se pudo: la
 /// pantalla sigue con lo local. Si el detalle estaba vigente y no hubo
 /// descarga, lo compara con el remoto sin esperar (OF-20); cuando sí se
-/// descargó, esa comparación ya la hizo la descarga.
+/// descargó, esa comparación ya la hizo la descarga. Sin conexión no llama a
+/// la red (no gasta intentos ni presupuesto) y, si faltaba el detalle, se
+/// vuelve a pedir solo cuando vuelve la conexión.
 final pokemonDetailRefreshProvider = FutureProvider.family<bool, int>((
   ref,
   id,
 ) async {
   final wasFresh = await ref.read(detailSyncProvider).isFresh(id);
+  // Solo lo que aún no se tiene se vuelve a pedir al reconectar: un detalle
+  // vigente no debe repetir la comparación con el remoto cada vez.
+  final offline = wasFresh
+      ? ref.read(isOfflineProvider)
+      : ref.watch(isOfflineProvider);
+  if (offline) return false;
   try {
     await ref.watch(syncPokemonDetailProvider)(id);
   } on Failure {
@@ -553,9 +570,11 @@ final championsInfoProvider = StreamProvider<ChampionsInfo?>(
 
 /// Actualiza el índice de Champions al abrir el Team Builder. Devuelve el
 /// fallo si no se pudo (la caché sigue sirviendo) o null si todo salió bien.
+/// Sin conexión no llama a la red: la descarga de fondo lo hará al volver.
 final championsRefreshProvider = FutureProvider.autoDispose<Failure?>((
   ref,
 ) async {
+  if (ref.read(isOfflineProvider)) return const NetworkFailure();
   try {
     await ref.watch(championsRepositoryProvider).refresh();
     return null;
@@ -579,6 +598,7 @@ final championsUsageProvider = StreamProvider.autoDispose
 /// lo hubo.
 final championsUsageRefreshProvider = FutureProvider.autoDispose
     .family<Failure?, UsageKey>((ref, key) async {
+      if (ref.read(isOfflineProvider)) return const NetworkFailure();
       try {
         await ref
             .watch(championsRepositoryProvider)

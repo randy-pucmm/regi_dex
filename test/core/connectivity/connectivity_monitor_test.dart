@@ -143,6 +143,72 @@ void main() {
     });
   });
 
+  group('recuperación desde «sin conexión»', () {
+    test('si la red vuelve sin avisar, la detecta en 15 s y verifica', () {
+      fakeAsync((async) {
+        final h = _Harness(network: NetworkKind.none);
+        h.start(async);
+        expect(h.status, ServiceStatus.offline);
+
+        h.networkSource.changeSilently(NetworkKind.wifi);
+        async.elapse(const Duration(seconds: 14));
+        expect(h.status, ServiceStatus.offline);
+        expect(h.checker.calls, 0);
+
+        async.elapse(const Duration(seconds: 1));
+        async.elapse(h.monitor.hysteresis);
+
+        expect(h.checker.calls, 1);
+        expect(h.status, ServiceStatus.online);
+        expect(h.monitor.current.networkKind, NetworkKind.wifi);
+        h.monitor.dispose();
+      });
+    });
+
+    test('mientras sigue sin red no gasta ninguna llamada', () {
+      fakeAsync((async) {
+        final h = _Harness(network: NetworkKind.none);
+        h.start(async);
+
+        async.elapse(const Duration(minutes: 5));
+
+        expect(h.checker.calls, 0);
+        expect(h.status, ServiceStatus.offline);
+        h.monitor.dispose();
+      });
+    });
+
+    test('si la red vuelve con aviso no espera al ciclo', () {
+      fakeAsync((async) {
+        final h = _Harness(network: NetworkKind.none);
+        h.start(async);
+
+        h.networkSource.change(NetworkKind.wifi);
+        async.flushMicrotasks();
+        async.elapse(h.monitor.hysteresis);
+
+        expect(h.checker.calls, 1);
+        expect(h.status, ServiceStatus.online);
+        h.monitor.dispose();
+      });
+    });
+
+    test('con la red presente no relee la red', () {
+      fakeAsync((async) {
+        final h = _Harness();
+        h.start(async);
+
+        h.networkSource.changeSilently(NetworkKind.none);
+        async.elapse(const Duration(minutes: 1));
+
+        // Sin aviso de la plataforma sigue «online»: el ping de 10 min lo
+        // confirmará, no el ciclo de recuperación.
+        expect(h.status, ServiceStatus.online);
+        h.monitor.dispose();
+      });
+    });
+  });
+
   group('histéresis de 1.5 s', () {
     test('un corte de red menor a 1.5 s no se muestra', () {
       fakeAsync((async) {

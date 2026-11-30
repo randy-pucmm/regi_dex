@@ -19,6 +19,10 @@ class FakeNetworkSource implements NetworkSource {
   @override
   Stream<NetworkState> get changes => _controller.stream;
 
+  /// Cambia la interfaz activa sin avisar a los oyentes (la plataforma que no
+  /// emite el cambio).
+  void changeSilently(NetworkKind kind) => _state = NetworkState(kind);
+
   /// Cambia la interfaz activa y avisa a los oyentes.
   void change(NetworkKind kind) {
     _state = NetworkState(kind);
