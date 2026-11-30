@@ -586,9 +586,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get evolutionOr => 'o';
 
   @override
-  String get damageTaken => 'Daño recibido';
-
-  @override
   String get matchupsNeedCatalog =>
       'Las debilidades se calculan al descargar el catálogo.';
 

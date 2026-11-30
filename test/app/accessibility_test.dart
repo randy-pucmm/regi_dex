@@ -105,6 +105,15 @@ void main() {
       Navigator.of(tester.element(find.byType(Dialog))).pop();
       await tester.pumpAndSettle();
 
+      for (final (button, view) in [
+        (es ? 'Combate' : 'Battle', 'Detalle: combate'),
+        (es ? 'Movimientos' : 'Moves', 'Detalle: movimientos'),
+      ]) {
+        await tester.tap(find.widgetWithText(ShellBarButton, button));
+        await tester.pumpAndSettle();
+        await _check(tester, view);
+      }
+
       router.go('/catalog');
       await tester.pumpAndSettle();
       await _check(tester, 'Catálogo con su barra');

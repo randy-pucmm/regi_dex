@@ -32,7 +32,7 @@ class PokemonMatchupsSection extends ConsumerWidget {
       spacing: 8,
       children: [
         Text(
-          context.l10n.damageTaken,
+          context.l10n.detailMatchups,
           style: text.titleSmall?.copyWith(color: regi.onShell),
         ),
         if (chart == null || chart.isEmpty)

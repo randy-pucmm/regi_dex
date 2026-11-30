@@ -1082,12 +1082,6 @@ abstract class AppLocalizations {
   /// **'o'**
   String get evolutionOr;
 
-  /// No description provided for @damageTaken.
-  ///
-  /// In es, this message translates to:
-  /// **'Daño recibido'**
-  String get damageTaken;
-
   /// No description provided for @matchupsNeedCatalog.
   ///
   /// In es, this message translates to:

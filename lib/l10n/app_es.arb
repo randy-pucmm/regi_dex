@@ -407,7 +407,6 @@
   "evolutionNight": "de noche",
   "evolutionLevelUp": "Subir de nivel",
   "evolutionOr": "o",
-  "damageTaken": "Daño recibido",
   "matchupsNeedCatalog": "Las debilidades se calculan al descargar el catálogo.",
   "damageSemantics": "Daño {multiplier} de {types}",
   "@damageSemantics": {

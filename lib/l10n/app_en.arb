@@ -164,7 +164,6 @@
   "evolutionNight": "at night",
   "evolutionLevelUp": "Level up",
   "evolutionOr": "or",
-  "damageTaken": "Damage taken",
   "matchupsNeedCatalog": "Weaknesses are calculated once the catalog is downloaded.",
   "damageSemantics": "{multiplier} damage from {types}",
   "detailTabInfo": "Info",

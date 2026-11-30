@@ -585,9 +585,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get evolutionOr => 'or';
 
   @override
-  String get damageTaken => 'Damage taken';
-
-  @override
   String get matchupsNeedCatalog =>
       'Weaknesses are calculated once the catalog is downloaded.';
 
