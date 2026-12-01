@@ -21,9 +21,11 @@ void main() {
     expect(isRetryable('images'), isTrue);
     expect(isRetryable('detail-bulk'), isTrue);
     expect(isRetryable('images:artwork'), isTrue);
-    expect(isRetryable('champions'), isTrue);
-    expect(isRetryable('champions-bulk'), isTrue);
-    expect(isRetryable('champions-usage:Singles:garchomp'), isTrue);
+    // Champions espera un rato largo por su cuenta: no entra en los reintentos
+    // rápidos con backoff.
+    expect(isRetryable('champions'), isFalse);
+    expect(isRetryable('champions-bulk'), isFalse);
+    expect(isRetryable('champions-usage:Singles:garchomp'), isFalse);
     expect(isRetryable(CatalogSync.referenceKey), isFalse);
   });
 

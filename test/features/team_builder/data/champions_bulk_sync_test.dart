@@ -6,6 +6,7 @@ import 'package:http/testing.dart';
 import 'package:regi_dex/core/connectivity/champions_health.dart';
 import 'package:regi_dex/core/database/app_database.dart';
 import 'package:regi_dex/core/error/failure.dart';
+import 'package:regi_dex/core/network/champions_config.dart';
 import 'package:regi_dex/core/sync/backoff_policy.dart';
 import 'package:regi_dex/core/sync/foreground_activity.dart';
 import 'package:regi_dex/core/sync/sync_coordinator.dart';
@@ -128,7 +129,28 @@ void main() {
   Future<ChampionsBulkResult> run(ChampionsBulkSync sync) =>
       time.run(() => sync.run());
 
-  test('baja el índice y el uso de cada Pokémon en los dos formatos', () async {
+  /// Guarda un equipo con estos miembros (lo único cuyo uso se baja de fondo).
+  Future<void> saveTeam(List<String> members) => db.teamDao.saveTeam(
+    team: TeamsCompanion.insert(
+      name: 'Equipo',
+      format: TeamFormat.singles.apiName,
+      regulation: 'M-B',
+      updatedAt: time.now,
+    ),
+    members: [
+      for (var i = 0; i < members.length; i++)
+        TeamMembersCompanion.insert(
+          teamId: 0,
+          slot: i + 1,
+          showdownId: members[i],
+          nature: 'jolly',
+        ),
+    ],
+    moves: const [],
+  );
+
+  test('baja el índice y el uso de los Pokémon de los equipos guardados en los dos formatos', () async {
+    await saveTeam(['alpha', 'beta', 'gamma']);
     final result = await run(bulk());
 
     expect(paths.first, '/api');
@@ -139,11 +161,12 @@ void main() {
     });
     expect(result.downloaded, 6);
     expect(result.pending, 0);
-    expect(pauses, everyElement(const Duration(seconds: 2)));
+    expect(pauses, everyElement(championsBackgroundPace));
     expect(pauses, hasLength(6));
   });
 
   test('no repite lo que ya está en local ni el índice vigente', () async {
+    await saveTeam(['alpha', 'beta', 'gamma']);
     await run(bulk());
     paths.clear();
 
@@ -155,6 +178,7 @@ void main() {
   });
 
   test('un uso de hace más de 7 días se vuelve a pedir', () async {
+    await saveTeam(['alpha', 'beta', 'gamma']);
     await run(bulk());
     paths.clear();
     time.advance(const Duration(days: 8));
@@ -166,35 +190,41 @@ void main() {
     expect(result.downloaded, 6);
   });
 
-  test('los miembros de equipos guardados van primero', () async {
-    await db.teamDao.saveTeam(
-      team: TeamsCompanion.insert(
-        name: 'Equipo',
-        format: TeamFormat.singles.apiName,
-        regulation: 'M-B',
-        updatedAt: time.now,
-      ),
-      members: [
-        TeamMembersCompanion.insert(
-          teamId: 0,
-          slot: 1,
-          showdownId: 'gamma',
-          nature: 'jolly',
-        ),
-      ],
-      moves: const [],
-    );
+  test('sin equipos guardados solo baja el índice', () async {
+    final result = await run(bulk());
 
-    await run(bulk());
+    expect(paths, ['/api']);
+    expect(result.downloaded, 0);
+    expect(result.pending, 0);
+  });
 
-    // Después del índice, gamma (del equipo) antes que alpha y beta.
-    expect(paths[1], startsWith('/api/battle/'));
-    expect(paths[1], endsWith('/gamma'));
-    expect(paths[2], endsWith('/gamma'));
-    expect(paths[3], endsWith('/alpha'));
+  test(
+    'solo pide el uso de los Pokémon de los equipos, no el de todo el índice',
+    () async {
+      await saveTeam(['gamma']);
+
+      final result = await run(bulk());
+
+      expect(paths, [
+        '/api',
+        '/api/battle/Singles/gamma',
+        '/api/battle/Doubles/gamma',
+      ]);
+      expect(result.downloaded, 2);
+    },
+  );
+
+  test('ignora a un miembro que ya no está en el índice', () async {
+    await saveTeam(['desaparecido']);
+
+    final result = await run(bulk());
+
+    expect(paths, ['/api']);
+    expect(result.pending, 0);
   });
 
   test('respeta el tope por hora y dice cuánto esperar', () async {
+    await saveTeam(['alpha', 'beta', 'gamma']);
     final result = await run(bulk(perHour: 4));
 
     expect(paths.skip(1), hasLength(4));
@@ -204,6 +234,7 @@ void main() {
   });
 
   test('el tope por hora se libera con el tiempo', () async {
+    await saveTeam(['alpha', 'beta', 'gamma']);
     final sync = bulk(perHour: 4);
     await run(sync);
     paths.clear();
@@ -219,6 +250,7 @@ void main() {
   test(
     'un 404 de un Pokémon sin datos se salta y sigue con el resto',
     () async {
+      await saveTeam(['alpha', 'beta', 'gamma']);
       final normal = handler;
       handler = (request) => request.url.path.endsWith('/beta')
           ? http.Response('', 404)
@@ -232,9 +264,40 @@ void main() {
     },
   );
 
+  test('no repite un 404 reciente en la pasada siguiente', () async {
+    await saveTeam(['beta']);
+    final normal = handler;
+    handler = (request) => request.url.path.endsWith('/beta')
+        ? http.Response('', 404)
+        : normal(request);
+    await run(bulk());
+    paths.clear();
+
+    final result = await run(bulk());
+
+    expect(paths, isEmpty);
+    expect(result.pending, 0);
+  });
+
+  test('vuelve a pedir un 404 pasados 7 días', () async {
+    await saveTeam(['beta']);
+    final normal = handler;
+    handler = (request) => request.url.path.endsWith('/beta')
+        ? http.Response('', 404)
+        : normal(request);
+    await run(bulk());
+    paths.clear();
+    time.advance(const Duration(days: 8));
+
+    await run(bulk());
+
+    expect(paths, contains('/api/battle/Singles/beta'));
+  });
+
   test(
     'un fallo de red corta la pasada, se registra y marca Champions caído',
     () async {
+      await saveTeam(['alpha', 'beta', 'gamma']);
       final normal = handler;
       handler = (request) => request.url.path.contains('/Doubles/')
           ? http.Response('', 503)
@@ -251,6 +314,7 @@ void main() {
   );
 
   test('si canContinue dice que no, solo actualiza el índice', () async {
+    await saveTeam(['alpha', 'beta', 'gamma']);
     final result = await run(bulk(canContinue: () => false));
 
     expect(paths, ['/api']);
@@ -259,6 +323,7 @@ void main() {
   });
 
   test('cede el paso mientras haya una llamada de primer plano', () async {
+    await saveTeam(['alpha', 'beta', 'gamma']);
     final foreground = ForegroundActivity();
     final release = foreground.track(
       () => Future<void>.delayed(const Duration(milliseconds: 30)),

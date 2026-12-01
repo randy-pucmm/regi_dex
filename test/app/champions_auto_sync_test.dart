@@ -78,16 +78,37 @@ void main() {
     late ProviderContainer container;
     late List<String> paths;
     late ChampionsHealth health;
+    var failEverything = false;
 
-    setUp(() {
+    setUp(() async {
+      failEverything = false;
       health = ChampionsHealth();
       db = createTestDatabase();
+      // Un equipo guardado con alpha: es lo único cuyo uso se baja de fondo.
+      await db.teamDao.saveTeam(
+        team: TeamsCompanion.insert(
+          name: 'Equipo',
+          format: 'Singles',
+          regulation: 'M-B',
+          updatedAt: DateTime(2026, 11, 30),
+        ),
+        members: [
+          TeamMembersCompanion.insert(
+            teamId: 0,
+            slot: 1,
+            showdownId: 'alpha',
+            nature: 'jolly',
+          ),
+        ],
+        moves: const [],
+      );
       connectivity = StreamController<ConnectivitySnapshot>();
       paths = [];
       final remote = ChampionsRemoteSource(
         endpoint: Uri.parse('https://champions.test'),
         client: MockClient((request) async {
           paths.add(request.url.path);
+          if (failEverything) return http.Response('', 503);
           if (request.url.path == '/api') {
             return http.Response.bytes(
               championsIndexBytes(
@@ -220,6 +241,27 @@ void main() {
 
         expect(health.current, ApiHealth.ok);
         expect(paths, ['/api/battle/Singles/alpha']);
+      },
+    );
+
+    test(
+      'tras un fallo no insiste: espera un rato largo y no reintenta enseguida',
+      () async {
+        failEverything = true;
+        await emit(ServiceStatus.online);
+        await settled();
+        final calls = paths.length;
+
+        // Con el backoff rápido de antes habría reintentado a los 2 s.
+        await Future<void>.delayed(const Duration(seconds: 3));
+
+        expect(
+          calls,
+          1,
+          reason: 'solo el índice: el primer fallo corta la pasada',
+        );
+        expect(paths, hasLength(calls));
+        expect(health.current, ApiHealth.down);
       },
     );
 

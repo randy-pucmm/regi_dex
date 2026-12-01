@@ -29,15 +29,16 @@ class ChampionsBulkResult {
   final Duration? waitFor;
 }
 
-/// Descarga masiva de Champions en segundo plano.
+/// Descarga en segundo plano de Champions, a ritmo bajo para no cargar al
+/// servicio.
 ///
-/// Uso: `bulk.run()`. Actualiza el índice (24 h) y después baja el uso de cada
-/// Pokémon en cada formato, una petición cada [pace] y como mucho
-/// [perHour] por hora: primero los miembros de los equipos guardados y luego el
-/// resto. Solo pide lo que falta o tiene más de [maxAge], así que lo que ya
-/// está en local no se repite. Cede el paso a lo que el usuario abre
-/// (`ForegroundActivity`). Un 404 de un Pokémon sin datos se salta; cualquier
-/// otro fallo corta la pasada y se propaga al coordinador (`sync_metadata`).
+/// Uso: `bulk.run()`. Actualiza el índice (24 h), que ya trae los datos de todos
+/// los Pokémon, y después baja el uso de los Pokémon de los equipos guardados en
+/// cada formato, una petición cada [pace] y como mucho [perHour] por hora. El
+/// uso del resto se pide al editar un miembro. Solo pide lo que falta o tiene
+/// más de [maxAge], y no repite un 404 reciente. Cede el paso a lo que el
+/// usuario abre (`ForegroundActivity`). El primer fallo (salvo un 404) corta la
+/// pasada y se propaga al coordinador (`sync_metadata`).
 class ChampionsBulkSync {
   ChampionsBulkSync({
     required this._sync,
@@ -144,22 +145,31 @@ class ChampionsBulkSync {
   }
 
   Future<List<(String, TeamFormat)>> _pendingUsage() async {
-    final pool = await _local.poolShowdownIds();
-    final saved = (await _local.savedTeamShowdownIds()).toSet();
-    final ordered = [
-      ...pool.where(saved.contains),
-      ...pool.where((id) => !saved.contains(id)),
+    final pool = (await _local.poolShowdownIds()).toSet();
+    final saved = [
+      for (final id in await _local.savedTeamShowdownIds())
+        if (pool.contains(id)) id,
     ];
-    final cutoff = clock.now().subtract(maxAge);
+    final now = clock.now();
+    final cutoff = now.subtract(maxAge);
     final pending = <(String, TeamFormat)>[];
-    for (final id in ordered) {
+    for (final id in saved) {
       for (final format in TeamFormat.values) {
-        final syncedAt = await _local.readUsageSyncedAt(
+        final entry = await _local.readUsageEntry(
           ChampionsUsageSync.resourceKey(id, format),
         );
-        if (syncedAt == null || syncedAt.isBefore(cutoff)) {
-          pending.add((id, format));
+        final syncedAt = entry?.lastSuccessAt;
+        if (syncedAt != null && !syncedAt.isBefore(cutoff)) continue;
+        // Un 404 reciente (el servicio no tiene datos de ese Pokémon) no se
+        // repite en cada arranque.
+        final attempt = entry?.lastAttemptAt;
+        if (entry?.status == SyncMetadataStatus.failed &&
+            (entry?.lastError ?? '').contains('HTTP 404') &&
+            attempt != null &&
+            !attempt.isBefore(cutoff)) {
+          continue;
         }
+        pending.add((id, format));
       }
     }
     return pending;

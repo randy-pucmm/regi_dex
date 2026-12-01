@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/connectivity/champions_health.dart';
 import '../core/connectivity/service_status.dart';
 import '../core/database/app_database.dart';
+import '../core/error/failure.dart';
+import '../core/network/champions_config.dart';
 import '../core/sync/background_policy.dart';
 import '../core/sync/sync_coordinator.dart';
 import '../features/team_builder/data/champions_bulk_sync.dart';
@@ -119,7 +121,17 @@ Future<void> _run(
     if (ref.mounted && wait != null && result.pending > 0) {
       wake(Timer(wait + const Duration(seconds: 5), () => again()));
     }
-  } catch (_) {
-    // El fallo ya queda en sync_metadata y lo reintenta syncRetryProvider.
+  } catch (error) {
+    // Un fallo corta la pasada y se espera un rato largo antes de volver a
+    // pedir: insistir sobre un servicio que no responde (o que limita) solo
+    // empeora las cosas. Al volver la red se comprueba antes (`evaluate`).
+    if (!ref.mounted) return;
+    final cooldown = switch (error) {
+      RateLimitFailure(:final retryAfter)
+          when retryAfter > championsFailureCooldown =>
+        retryAfter,
+      _ => championsFailureCooldown,
+    };
+    wake(Timer(cooldown, () => again(afterReconnect: true)));
   }
 }

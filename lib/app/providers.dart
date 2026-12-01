@@ -225,7 +225,9 @@ final championsHealthStatusProvider = StreamProvider<ApiHealth>(
 /// Llamadas REST a Champions Battle Data (sin presupuesto: caché de 24 h).
 final championsRemoteSourceProvider = Provider<ChampionsRemoteSource>((ref) {
   final client = IOClient(
-    HttpClient()..connectionTimeout = defaultConnectTimeout,
+    HttpClient()
+      ..connectionTimeout = defaultConnectTimeout
+      ..userAgent = championsUserAgent,
   );
   ref.onDispose(client.close);
   return ChampionsRemoteSource(

@@ -126,6 +126,10 @@ class ChampionsLocalSource {
     return {for (final member in members) member.showdownId}.toList();
   }
 
+  /// Fila de `sync_metadata` del uso de [key] (Pokémon y formato), o null.
+  Future<SyncMetadataRow?> readUsageEntry(String key) =>
+      _db.syncMetadataDao.getEntry(key);
+
   /// Última vez que se descargó con éxito el uso de [key] (la clave de
   /// `sync_metadata` del Pokémon y formato), o null si nunca.
   Future<DateTime?> readUsageSyncedAt(String key) async =>
