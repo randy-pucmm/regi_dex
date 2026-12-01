@@ -167,6 +167,29 @@ void main() {
     expect(colorOf('Sin respuesta'), regi.ledColor(LedState.down));
   });
 
+  testWidgets('con el desplegable abierto sigue los cambios del estado', (
+    tester,
+  ) async {
+    reduceMotion(tester);
+    StatusDetails details(String champions) => StatusDetails(
+      title: 'En línea',
+      subtitle: 'Datos remotos',
+      message: 'Todo bien.',
+      rows: [StatusRow('Champions', champions)],
+      onSyncNow: () {},
+    );
+    await tester.pumpWidget(_host(details('Sin consultar')));
+    await _open(tester);
+    expect(find.text('Sin consultar'), findsOneWidget);
+
+    // Champions responde con el desplegable abierto.
+    await tester.pumpWidget(_host(details('Disponible')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Disponible'), findsOneWidget);
+    expect(find.text('Sin consultar'), findsNothing);
+  });
+
   testWidgets('se despliega hacia abajo con animación', (tester) async {
     await tester.pumpWidget(_host(_details()));
     await tester.tap(find.byType(StatusLed));
