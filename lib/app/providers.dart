@@ -10,6 +10,7 @@ import '../core/connectivity/budgeted_health_checker.dart';
 import '../core/connectivity/connectivity_monitor.dart';
 import '../core/connectivity/health_checker.dart';
 import '../core/connectivity/network_source.dart';
+import '../core/connectivity/champions_health.dart';
 import '../core/connectivity/service_status.dart';
 import '../core/database/app_database.dart';
 import '../core/error/failure.dart';
@@ -19,9 +20,11 @@ import '../core/network/operation_loader.dart';
 import '../core/network/poke_api_client.dart';
 import '../core/network/poke_api_config.dart';
 import '../core/sync/api_budget.dart';
+import '../core/sync/foreground_activity.dart';
 import '../core/sync/sync_coordinator.dart';
 import '../core/sync/sync_status.dart';
 import '../features/pokemon/data/catalog_local_source.dart';
+import '../features/pokemon/data/artwork_sync.dart';
 import '../features/pokemon/data/catalog_sync.dart';
 import '../features/pokemon/data/detail_sync.dart';
 import '../features/pokemon/data/image_sync.dart';
@@ -111,7 +114,16 @@ final networkSourceProvider = Provider<NetworkSource>(
 
 /// Presupuesto de llamadas a PokéAPI (90 por ventana móvil de 60 min).
 final apiBudgetProvider = Provider<ApiBudget>(
-  (ref) => ApiBudget(log: ref.watch(appDatabaseProvider).apiCallLogDao),
+  (ref) => ApiBudget(
+    log: ref.watch(appDatabaseProvider).apiCallLogDao,
+    activity: ref.watch(foregroundActivityProvider),
+  ),
+);
+
+/// Llamadas de primer plano en curso (lo que el usuario abrió): las descargas
+/// masivas de fondo ceden el paso mientras haya alguna.
+final foregroundActivityProvider = Provider<ForegroundActivity>(
+  (ref) => ForegroundActivity(),
 );
 
 /// Health-check contra PokéAPI, dentro del presupuesto de llamadas.
@@ -198,15 +210,30 @@ final championsEndpointProvider = Provider<Uri>(
   ),
 );
 
+/// Salud de Champions según sus llamadas reales, para el indicador global.
+final championsHealthProvider = Provider<ChampionsHealth>((ref) {
+  final health = ChampionsHealth();
+  ref.onDispose(health.dispose);
+  return health;
+});
+
+/// Estado de Champions como flujo para el indicador global.
+final championsHealthStatusProvider = StreamProvider<ApiHealth>(
+  (ref) => ref.watch(championsHealthProvider).changes,
+);
+
 /// Llamadas REST a Champions Battle Data (sin presupuesto: caché de 24 h).
 final championsRemoteSourceProvider = Provider<ChampionsRemoteSource>((ref) {
   final client = IOClient(
-    HttpClient()..connectionTimeout = defaultConnectTimeout,
+    HttpClient()
+      ..connectionTimeout = defaultConnectTimeout
+      ..userAgent = championsUserAgent,
   );
   ref.onDispose(client.close);
   return ChampionsRemoteSource(
     endpoint: ref.watch(championsEndpointProvider),
     client: client,
+    health: ref.watch(championsHealthProvider),
   );
 });
 
@@ -243,6 +270,7 @@ final championsRepositoryProvider = Provider<ChampionsRepository>(
     local: ref.watch(championsLocalSourceProvider),
     sync: ref.watch(championsSyncProvider),
     usageSync: ref.watch(championsUsageSyncProvider),
+    activity: ref.watch(foregroundActivityProvider),
   ),
 );
 
@@ -261,6 +289,34 @@ final imagePrefetcherProvider = Provider<ImagePrefetcher>((ref) {
 /// Avance de la descarga de imágenes en segundo plano.
 final imageProgressProvider = StreamProvider<ImagePrefetchProgress>(
   (ref) => ref.watch(imagePrefetcherProvider).progress,
+);
+
+/// Descarga de artworks a la caché de disco: aparte de los sprites y con menos
+/// descargas a la vez (son más pesados y no deben quitarle ancho de banda a lo
+/// que el usuario está viendo).
+final artworkPrefetcherProvider = Provider<ImagePrefetcher>((ref) {
+  final prefetcher = ImagePrefetcher(
+    isCached: (url) async =>
+        await ref.read(imageCacheManagerProvider).getFileFromCache(url) != null,
+    download: (url) => ref.read(imageCacheManagerProvider).getSingleFile(url),
+    concurrency: 3,
+  );
+  ref.onDispose(prefetcher.dispose);
+  return prefetcher;
+});
+
+/// Avance de la descarga de artworks en segundo plano.
+final artworkProgressProvider = StreamProvider<ImagePrefetchProgress>(
+  (ref) => ref.watch(artworkPrefetcherProvider).progress,
+);
+
+/// Descarga en segundo plano de los artworks del catálogo.
+final artworkSyncProvider = Provider<ArtworkSync>(
+  (ref) => ArtworkSync(
+    catalog: ref.watch(appDatabaseProvider).catalogDao,
+    prefetcher: ref.watch(artworkPrefetcherProvider),
+    coordinator: ref.watch(syncCoordinatorProvider),
+  ),
 );
 
 /// Descarga en segundo plano de los sprites del catálogo (no gasta el
@@ -422,15 +478,32 @@ final pokemonMovesProvider = FutureProvider.family<MovePage, MovesRequest>(
       ),
 );
 
+/// El dispositivo no tiene interfaz de red (estado «Sin conexión»).
+final isOfflineProvider = Provider<bool>(
+  (ref) => ref.watch(
+    serviceStatusProvider.select(
+      (status) => status.value?.status == ServiceStatus.offline,
+    ),
+  ),
+);
+
 /// Descarga el detalle al abrir un Pokémon. Devuelve false si no se pudo: la
 /// pantalla sigue con lo local. Si el detalle estaba vigente y no hubo
 /// descarga, lo compara con el remoto sin esperar (OF-20); cuando sí se
-/// descargó, esa comparación ya la hizo la descarga.
+/// descargó, esa comparación ya la hizo la descarga. Sin conexión no llama a
+/// la red (no gasta intentos ni presupuesto) y, si faltaba el detalle, se
+/// vuelve a pedir solo cuando vuelve la conexión.
 final pokemonDetailRefreshProvider = FutureProvider.family<bool, int>((
   ref,
   id,
 ) async {
   final wasFresh = await ref.read(detailSyncProvider).isFresh(id);
+  // Solo lo que aún no se tiene se vuelve a pedir al reconectar: un detalle
+  // vigente no debe repetir la comparación con el remoto cada vez.
+  final offline = wasFresh
+      ? ref.read(isOfflineProvider)
+      : ref.watch(isOfflineProvider);
+  if (offline) return false;
   try {
     await ref.watch(syncPokemonDetailProvider)(id);
   } on Failure {
@@ -499,9 +572,11 @@ final championsInfoProvider = StreamProvider<ChampionsInfo?>(
 
 /// Actualiza el índice de Champions al abrir el Team Builder. Devuelve el
 /// fallo si no se pudo (la caché sigue sirviendo) o null si todo salió bien.
+/// Sin conexión no llama a la red: la descarga de fondo lo hará al volver.
 final championsRefreshProvider = FutureProvider.autoDispose<Failure?>((
   ref,
 ) async {
+  if (ref.read(isOfflineProvider)) return const NetworkFailure();
   try {
     await ref.watch(championsRepositoryProvider).refresh();
     return null;
@@ -525,6 +600,7 @@ final championsUsageProvider = StreamProvider.autoDispose
 /// lo hubo.
 final championsUsageRefreshProvider = FutureProvider.autoDispose
     .family<Failure?, UsageKey>((ref, key) async {
+      if (ref.read(isOfflineProvider)) return const NetworkFailure();
       try {
         await ref
             .watch(championsRepositoryProvider)

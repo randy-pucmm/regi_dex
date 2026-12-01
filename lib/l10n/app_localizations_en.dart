@@ -89,6 +89,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsClearImagesAction => 'Clear';
 
   @override
+  String get settingsMobileData => 'Mobile data in the background';
+
+  @override
+  String get settingsBgSprites => 'Sprites in the background';
+
+  @override
+  String get settingsBgArtworks => 'Artworks in the background';
+
+  @override
+  String get settingsBgPokemonData => 'Pokémon data in the background';
+
+  @override
   String get settingsDebug => 'Debug';
 
   @override
@@ -107,6 +119,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get statusDown => 'Service unavailable';
+
+  @override
+  String get statusPartial => 'Partial service';
 
   @override
   String get statusVerifying => 'Checking';
@@ -132,6 +147,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get subtitleDown => 'Network up, API not responding · local data';
+
+  @override
+  String get subtitlePartialChampions =>
+      'PokéAPI online · Champions not responding';
+
+  @override
+  String get subtitlePartialPokeApi =>
+      'Champions online · PokéAPI not responding';
 
   @override
   String get subtitleVerifying => 'Checking the connection · local data';
@@ -164,6 +187,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rowData => 'Data';
+
+  @override
+  String get rowChampions => 'Champions';
+
+  @override
+  String get championsUnknown => 'Not checked yet';
+
+  @override
+  String get messagePartial =>
+      'One of the two data sources is not responding and the other works fine. You still see the saved data and the app retries on its own.';
 
   @override
   String get rowImages => 'Images';
@@ -218,6 +251,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get apiSemanticsDown => 'API: not responding';
+
+  @override
+  String get apiSemanticsPartial =>
+      'API: one of the two sources is not responding';
 
   @override
   String get apiSemanticsVerifying => 'API: checking';

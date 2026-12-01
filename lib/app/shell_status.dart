@@ -2,6 +2,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/connectivity/champions_health.dart';
 import '../core/connectivity/service_status.dart';
 import '../core/database/app_database.dart';
 import '../core/error/failure.dart';
@@ -62,11 +63,26 @@ final shellStatusProvider = Provider<ShellStatus>((ref) {
     sync: ref.watch(syncStatusProvider).value ?? SyncStatus.inactiva,
     lastSyncAt: ref.watch(lastSyncAtProvider).value,
     now: clock.now(),
-    images:
-        ref.watch(imageProgressProvider).value ?? ImagePrefetchProgress.idle,
+    images: _runningProgress(
+      ref.watch(imageProgressProvider).value,
+      ref.watch(artworkProgressProvider).value,
+    ),
     l10n: ref.watch(l10nProvider),
+    champions:
+        ref.watch(championsHealthStatusProvider).value ?? ApiHealth.unknown,
+    championsFailure: ref.watch(championsHealthProvider).lastFailure,
   );
 });
+
+/// El avance de la descarga que esté en curso (sprites o artworks).
+ImagePrefetchProgress _runningProgress(
+  ImagePrefetchProgress? sprites,
+  ImagePrefetchProgress? artworks,
+) {
+  if (sprites != null && sprites.isRunning) return sprites;
+  if (artworks != null && artworks.isRunning) return artworks;
+  return ImagePrefetchProgress.idle;
+}
 
 /// Un indicador de la cabecera; sin [tone] va en el color neutro de la carcasa.
 @immutable
@@ -129,19 +145,36 @@ ShellStatus buildShellStatus({
   required DateTime now,
   required AppLocalizations l10n,
   ImagePrefetchProgress images = ImagePrefetchProgress.idle,
+  ApiHealth champions = ApiHealth.unknown,
+  Failure? championsFailure,
 }) {
   final stable = connectivity.status;
   final verifying = stable == ServiceStatus.verificando;
   final syncing =
-      stable == ServiceStatus.online && sync == SyncStatus.sincronizando;
+      stable == ServiceStatus.online &&
+      (sync == SyncStatus.sincronizando || images.isRunning);
   final hasNetwork = stable != ServiceStatus.offline;
   final at = lastSyncAt == null ? null : _hhmm(lastSyncAt);
 
+  // Una sola API falla y la otra responde bien: amarillo («parcial»). Con las
+  // dos caídas, o con PokéAPI caída y Champions sin consultar, sigue en rojo.
+  // Mientras se descarga manda «Sincronizando», pero el desglose sigue
+  // diciendo cuál falla.
+  final pokeApiDown = stable == ServiceStatus.servicioNoDisponible;
+  final championsDown = champions == ApiHealth.down;
+  final partialChampions =
+      stable == ServiceStatus.online && championsDown && !syncing;
+  final partialPokeApi = pokeApiDown && champions == ApiHealth.ok;
+
   final led = switch (stable) {
     ServiceStatus.verificando => LedState.sync,
-    ServiceStatus.online => syncing ? LedState.sync : LedState.online,
+    ServiceStatus.online =>
+      syncing
+          ? LedState.sync
+          : (partialChampions ? LedState.partial : LedState.online),
     ServiceStatus.offline => LedState.offline,
-    ServiceStatus.servicioNoDisponible => LedState.down,
+    ServiceStatus.servicioNoDisponible =>
+      partialPokeApi ? LedState.partial : LedState.down,
   };
 
   final (title, subtitle) = switch (led) {
@@ -154,6 +187,10 @@ ShellStatus buildShellStatus({
       at == null ? l10n.subtitleOfflineNever : l10n.subtitleOffline(at),
     ),
     LedState.down => (l10n.statusDown, l10n.subtitleDown),
+    LedState.partial => (
+      l10n.statusPartial,
+      pokeApiDown ? l10n.subtitlePartialPokeApi : l10n.subtitlePartialChampions,
+    ),
     LedState.sync when verifying => (
       l10n.statusVerifying,
       l10n.subtitleVerifying,
@@ -165,21 +202,52 @@ ShellStatus buildShellStatus({
     LedState.online => l10n.messageOnline,
     LedState.offline => l10n.messageOffline,
     LedState.down => l10n.messageDown,
+    LedState.partial => l10n.messagePartial,
     LedState.sync when verifying => l10n.messageVerifying,
     LedState.sync => l10n.messageSyncing,
   };
 
   final rows = [
     StatusRow(l10n.rowNetwork, _networkText(l10n, connectivity, hasNetwork)),
-    StatusRow('PokéAPI', switch (led) {
-      LedState.online => l10n.apiAvailable,
-      LedState.offline => l10n.statusOffline,
-      LedState.down => _failureText(l10n, connectivity.lastFailure),
-      LedState.sync when verifying => l10n.statusVerifying,
-      LedState.sync => l10n.apiAvailable,
-    }),
+    StatusRow(
+      'PokéAPI',
+      switch (stable) {
+        ServiceStatus.offline => l10n.statusOffline,
+        ServiceStatus.verificando => l10n.statusVerifying,
+        ServiceStatus.online => l10n.apiAvailable,
+        ServiceStatus.servicioNoDisponible => _failureText(
+          l10n,
+          connectivity.lastFailure,
+        ),
+      },
+      tone: switch (stable) {
+        ServiceStatus.online => LedState.online,
+        ServiceStatus.servicioNoDisponible => LedState.down,
+        _ => null,
+      },
+    ),
+    StatusRow(
+      l10n.rowChampions,
+      switch (stable) {
+        ServiceStatus.offline => l10n.statusOffline,
+        ServiceStatus.verificando => l10n.statusVerifying,
+        _ => switch (champions) {
+          ApiHealth.unknown => l10n.championsUnknown,
+          ApiHealth.ok => l10n.apiAvailable,
+          ApiHealth.down => _failureText(l10n, championsFailure),
+        },
+      },
+      tone:
+          stable == ServiceStatus.offline || stable == ServiceStatus.verificando
+          ? null
+          : switch (champions) {
+              ApiHealth.ok => LedState.online,
+              ApiHealth.down => LedState.down,
+              ApiHealth.unknown => null,
+            },
+    ),
     StatusRow(l10n.rowData, switch (led) {
-      LedState.online =>
+      LedState.online || LedState.partial =>
         at == null ? l10n.dataRemoteStale : l10n.dataRemote(at),
       LedState.sync => l10n.dataUpdating,
       LedState.offline ||
@@ -205,6 +273,12 @@ ShellStatus buildShellStatus({
         tone: LedState.online,
         semantics: l10n.apiSemanticsAvailable,
       ),
+      LedState.partial => IndicatorSpec(
+        label: 'API',
+        glyph: IndicatorGlyph.target,
+        tone: LedState.partial,
+        semantics: l10n.apiSemanticsPartial,
+      ),
       LedState.offline => IndicatorSpec(
         label: 'API',
         glyph: IndicatorGlyph.hollow,
@@ -227,7 +301,7 @@ ShellStatus buildShellStatus({
       ),
     },
     switch (led) {
-      LedState.online => IndicatorSpec(
+      LedState.online || LedState.partial => IndicatorSpec(
         label: l10n.indicatorData,
         glyph: IndicatorGlyph.solid,
         tone: LedState.online,
@@ -255,7 +329,10 @@ ShellStatus buildShellStatus({
     indicators: indicators,
     message: message,
     rows: rows,
-    canSyncNow: led == LedState.online || led == LedState.down,
+    canSyncNow:
+        led == LedState.online ||
+        led == LedState.down ||
+        led == LedState.partial,
     semanticsLabel: l10n.connectionSemantics(title, subtitle),
   );
 }

@@ -9,6 +9,7 @@ import 'package:regi_dex/core/connectivity/service_status.dart';
 import 'package:regi_dex/core/database/app_database.dart';
 import 'package:regi_dex/core/images/image_prefetcher.dart';
 import 'package:regi_dex/core/sync/sync_coordinator.dart';
+import 'package:regi_dex/features/settings/presentation/background_sync_controller.dart';
 import 'package:regi_dex/features/pokemon/data/catalog_local_source.dart';
 import 'package:regi_dex/features/pokemon/data/pokemon_mapper.dart';
 
@@ -171,5 +172,40 @@ void main() {
         expect(downloaded, hasLength(3));
       },
     );
+
+    test('con el interruptor de sprites apagado no descarga', () async {
+      container.read(backgroundSyncProvider.notifier).setSprites(false);
+      await completeCatalog();
+      await emit(ServiceStatus.online);
+
+      expect(downloaded, isEmpty);
+
+      container.read(backgroundSyncProvider.notifier).setSprites(true);
+      await pumpEventQueue(times: 50);
+
+      expect(downloaded, hasLength(3));
+    });
+
+    test('con datos móviles apagados espera al Wi-Fi', () async {
+      await completeCatalog();
+      connectivity.add(
+        const ConnectivitySnapshot(
+          status: ServiceStatus.online,
+          networkKind: NetworkKind.mobile,
+        ),
+      );
+      await pumpEventQueue(times: 50);
+      expect(downloaded, isEmpty);
+
+      connectivity.add(
+        const ConnectivitySnapshot(
+          status: ServiceStatus.online,
+          networkKind: NetworkKind.wifi,
+        ),
+      );
+      await pumpEventQueue(times: 50);
+
+      expect(downloaded, hasLength(3));
+    });
   });
 }

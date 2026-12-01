@@ -248,6 +248,30 @@ abstract class AppLocalizations {
   /// **'Borrar'**
   String get settingsClearImagesAction;
 
+  /// No description provided for @settingsMobileData.
+  ///
+  /// In es, this message translates to:
+  /// **'Datos móviles en segundo plano'**
+  String get settingsMobileData;
+
+  /// No description provided for @settingsBgSprites.
+  ///
+  /// In es, this message translates to:
+  /// **'Sprites en segundo plano'**
+  String get settingsBgSprites;
+
+  /// No description provided for @settingsBgArtworks.
+  ///
+  /// In es, this message translates to:
+  /// **'Artworks en segundo plano'**
+  String get settingsBgArtworks;
+
+  /// No description provided for @settingsBgPokemonData.
+  ///
+  /// In es, this message translates to:
+  /// **'Datos de Pokémon en segundo plano'**
+  String get settingsBgPokemonData;
+
   /// No description provided for @settingsDebug.
   ///
   /// In es, this message translates to:
@@ -283,6 +307,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Servicio no disponible'**
   String get statusDown;
+
+  /// No description provided for @statusPartial.
+  ///
+  /// In es, this message translates to:
+  /// **'Servicio parcial'**
+  String get statusPartial;
 
   /// No description provided for @statusVerifying.
   ///
@@ -325,6 +355,18 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Red activa, API sin respuesta · datos locales'**
   String get subtitleDown;
+
+  /// No description provided for @subtitlePartialChampions.
+  ///
+  /// In es, this message translates to:
+  /// **'PokéAPI en línea · Champions sin respuesta'**
+  String get subtitlePartialChampions;
+
+  /// No description provided for @subtitlePartialPokeApi.
+  ///
+  /// In es, this message translates to:
+  /// **'Champions en línea · PokéAPI sin respuesta'**
+  String get subtitlePartialPokeApi;
 
   /// No description provided for @subtitleVerifying.
   ///
@@ -379,6 +421,24 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Datos'**
   String get rowData;
+
+  /// No description provided for @rowChampions.
+  ///
+  /// In es, this message translates to:
+  /// **'Champions'**
+  String get rowChampions;
+
+  /// No description provided for @championsUnknown.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin consultar'**
+  String get championsUnknown;
+
+  /// No description provided for @messagePartial.
+  ///
+  /// In es, this message translates to:
+  /// **'Una de las dos fuentes de datos no responde y la otra funciona bien. Sigues viendo los datos guardados y la app reintenta sola, sin que hagas nada.'**
+  String get messagePartial;
 
   /// No description provided for @rowImages.
   ///
@@ -475,6 +535,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'API: sin respuesta'**
   String get apiSemanticsDown;
+
+  /// No description provided for @apiSemanticsPartial.
+  ///
+  /// In es, this message translates to:
+  /// **'API: una de las dos fuentes sin respuesta'**
+  String get apiSemanticsPartial;
 
   /// No description provided for @apiSemanticsVerifying.
   ///

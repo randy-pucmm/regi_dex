@@ -505,6 +505,10 @@ class _FailingReference implements PokemonRemoteSource {
   Future<Map<String, dynamic>> fetchDetail(int id) => _inner.fetchDetail(id);
 
   @override
+  Future<Map<String, dynamic>> fetchDetailBatch(List<int> ids) =>
+      _inner.fetchDetailBatch(ids);
+
+  @override
   Future<Map<String, dynamic>> searchPokemon({
     String? name,
     int? number,

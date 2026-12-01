@@ -15,12 +15,18 @@ import '../core/database/database_test_helpers.dart';
 import '../features/pokemon/fake_pokemon_repository.dart';
 
 void main() {
-  test('solo el catálogo y los detalles se reintentan solos', () {
+  test('solo el catálogo, los detalles y las imágenes se reintentan solos', () {
     expect(isRetryable(CatalogSync.resourceKey), isTrue);
     expect(isRetryable('detail:25'), isTrue);
     expect(isRetryable('images'), isTrue);
-    expect(isRetryable(CatalogSync.referenceKey), isFalse);
+    expect(isRetryable('detail-bulk'), isTrue);
+    expect(isRetryable('images:artwork'), isTrue);
+    // Champions espera un rato largo por su cuenta: no entra en los reintentos
+    // rápidos con backoff.
     expect(isRetryable('champions'), isFalse);
+    expect(isRetryable('champions-bulk'), isFalse);
+    expect(isRetryable('champions-usage:Singles:garchomp'), isFalse);
+    expect(isRetryable(CatalogSync.referenceKey), isFalse);
   });
 
   group('syncRetryProvider', () {

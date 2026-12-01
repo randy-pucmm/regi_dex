@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../themes/regi_theme.dart';
@@ -11,10 +12,14 @@ import '../../l10n/l10n.dart';
 
 @immutable
 class StatusRow {
-  const StatusRow(this.label, this.value);
+  const StatusRow(this.label, this.value, {this.tone});
 
   final String label;
   final String value;
+
+  /// Estado de lo que describe la fila; colorea el valor (verde, rojo…). Sin
+  /// él va en el color normal del texto.
+  final LedState? tone;
 }
 
 @immutable
@@ -42,13 +47,15 @@ class StatusDetails {
   final VoidCallback? onSyncNow;
 }
 
+/// Lo que muestra el desplegable: el estado del LED y su detalle.
+typedef StatusSnapshot = ({LedState state, StatusDetails details});
+
 /// Despliega el estado como un menú justo debajo de [anchor] (el LED). Se
 /// recoge tocando fuera, con «atrás» o con «Sincronizar ahora».
 Future<void> showStatusPopover({
   required BuildContext context,
   required Rect anchor,
-  required LedState state,
-  required StatusDetails details,
+  required ValueListenable<StatusSnapshot> status,
 }) {
   return showGeneralDialog<void>(
     context: context,
@@ -60,11 +67,15 @@ Future<void> showStatusPopover({
         : const Duration(milliseconds: 220),
     // La animación la hace el propio panel, no la ruta.
     transitionBuilder: (context, animation, _, child) => child,
-    pageBuilder: (context, animation, _) => _PopoverLayout(
-      anchor: anchor,
-      state: state,
-      details: details,
-      animation: animation,
+    // Se reconstruye cuando cambia el estado con el desplegable abierto.
+    pageBuilder: (context, animation, _) => ValueListenableBuilder(
+      valueListenable: status,
+      builder: (context, snapshot, _) => _PopoverLayout(
+        anchor: anchor,
+        state: snapshot.state,
+        details: snapshot.details,
+        animation: animation,
+      ),
     ),
   );
 }
@@ -223,21 +234,15 @@ class _Panel extends StatelessWidget {
                 const SizedBox(height: 8),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 240),
-                      child: HexButton(
-                        label: context.l10n.syncNow,
-                        color: tone,
-                        onPressed: details.onSyncNow == null
-                            ? null
-                            : () {
-                                Navigator.of(context).pop();
-                                details.onSyncNow!();
-                              },
-                      ),
-                    ),
+                  child: HexButton(
+                    label: context.l10n.syncNow,
+                    color: tone,
+                    onPressed: details.onSyncNow == null
+                        ? null
+                        : () {
+                            Navigator.of(context).pop();
+                            details.onSyncNow!();
+                          },
                   ),
                 ),
               ],
@@ -282,7 +287,12 @@ class _Rows extends StatelessWidget {
                   excludeSemantics: true,
                   child: Text(
                     row.value,
-                    style: text.bodyMedium?.copyWith(color: RegiInk.onShell),
+                    style: text.bodyMedium?.copyWith(
+                      color: row.tone == null
+                          ? RegiInk.onShell
+                          : RegiTheme.of(context).ledColor(row.tone!),
+                      fontWeight: row.tone == null ? null : FontWeight.w600,
+                    ),
                   ),
                 ),
               ),

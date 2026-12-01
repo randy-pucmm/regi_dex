@@ -19,7 +19,9 @@ import 'service_status.dart';
 /// (IND-06); mientras se verifica se conserva el último estado estable. Si el
 /// presupuesto de llamadas bloquea una verificación con el servicio caído (tras
 /// un 429 queda en pausa), la repite al terminar la pausa en vez de esperar al
-/// ping de los 10 minutos.
+/// ping de los 10 minutos. Mientras no hay interfaz de red (sin conexión) vuelve
+/// a leerla cada [recoveryInterval], por si la plataforma no avisa al volver la
+/// conexión; no gasta ninguna llamada hasta que la red reaparece.
 ///
 /// Uso: crear, llamar a [start] y observar [snapshots]; [dispose] al terminar.
 class ConnectivityMonitor {
@@ -30,6 +32,7 @@ class ConnectivityMonitor {
     BackoffPolicy? backoff,
     this.hysteresis = const Duration(milliseconds: 1500),
     this.idleInterval = const Duration(minutes: 10),
+    this.recoveryInterval = const Duration(seconds: 15),
     void Function(String message)? log,
   }) : _networkSource = network,
        _backoff = backoff ?? BackoffPolicy(),
@@ -42,6 +45,9 @@ class ConnectivityMonitor {
 
   /// Tiempo sin tráfico tras el cual se envía un ping.
   final Duration idleInterval;
+
+  /// Cada cuánto se vuelve a leer la red mientras no hay interfaz.
+  final Duration recoveryInterval;
 
   /// Holgura sobre la espera que pide el presupuesto, para que al repetir la
   /// verificación ya haya cupo.
@@ -59,6 +65,7 @@ class ConnectivityMonitor {
   Timer? _pendingTimer;
   Timer? _retryTimer;
   Timer? _idleTimer;
+  Timer? _recoveryTimer;
   Future<void>? _inFlight;
 
   var _network = const NetworkState(NetworkKind.none);
@@ -112,6 +119,7 @@ class ConnectivityMonitor {
     _networkSub = _networkSource.changes.listen(_onNetworkChanged);
     _callsSub = _calls.listen(_onCall);
     _armIdleTimer();
+    _recoveryTimer = Timer.periodic(recoveryInterval, (_) => _recover());
     if (_network.hasInterface) {
       await _runCheck();
     } else {
@@ -138,7 +146,20 @@ class ConnectivityMonitor {
     _pendingTimer?.cancel();
     _retryTimer?.cancel();
     _idleTimer?.cancel();
+    _recoveryTimer?.cancel();
     unawaited(_controller.close());
+  }
+
+  /// Sin interfaz de red, vuelve a leer la red por si volvió sin avisar y, si
+  /// es así, sigue el mismo camino que un cambio de red (health-check incluido).
+  Future<void> _recover() async {
+    if (_disposed || _network.hasInterface) return;
+    try {
+      final state = await _networkSource.current();
+      if (!_disposed && state.hasInterface) _onNetworkChanged(state);
+    } catch (_) {
+      // Sin dato de la plataforma, se vuelve a intentar en el próximo ciclo.
+    }
   }
 
   void _onNetworkChanged(NetworkState state) {

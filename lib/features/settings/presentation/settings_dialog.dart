@@ -14,6 +14,7 @@ import '../../../ui/tokens/regi_palette.dart';
 import '../../../ui/tokens/regi_sprites.dart';
 import '../debug/api_outage.dart';
 import 'appearance_controller.dart';
+import 'background_sync_controller.dart';
 import '../../../l10n/l10n.dart';
 
 /// Ajustes en una ventana bajo la cabecera, para ver el cambio de tema en vivo.
@@ -27,6 +28,8 @@ class SettingsDialog extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final appearance = ref.watch(appearanceProvider);
     final controller = ref.read(appearanceProvider.notifier);
+    final background = ref.watch(backgroundSyncProvider);
+    final backgroundController = ref.read(backgroundSyncProvider.notifier);
     final top = MediaQuery.paddingOf(context).top + _headerHeight;
 
     return RegiDialog(
@@ -134,6 +137,38 @@ class SettingsDialog extends ConsumerWidget {
           const SizedBox(height: 22),
           _SectionLabel(context.l10n.settingsData),
           const SizedBox(height: 10),
+          // Interruptores de las descargas en segundo plano.
+          for (final (label, value, onChanged) in [
+            (
+              context.l10n.settingsMobileData,
+              background.allowMobileData,
+              backgroundController.setAllowMobileData,
+            ),
+            (
+              context.l10n.settingsBgSprites,
+              background.sprites,
+              backgroundController.setSprites,
+            ),
+            (
+              context.l10n.settingsBgArtworks,
+              background.artworks,
+              backgroundController.setArtworks,
+            ),
+            (
+              context.l10n.settingsBgPokemonData,
+              background.pokemonData,
+              backgroundController.setPokemonData,
+            ),
+          ]) ...[
+            HexChoice(
+              label: label,
+              multiple: true,
+              selected: value,
+              onPressed: () => onChanged(!value),
+            ),
+            const SizedBox(height: 8),
+          ],
+          const SizedBox(height: 6),
           HexChoice(
             label: context.l10n.settingsClearImages,
             onPressed: () => _clearImages(context, ref),

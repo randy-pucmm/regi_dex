@@ -49,6 +49,30 @@ class ApiCallLogDao extends DatabaseAccessor<AppDatabase>
         .getSingle();
   }
 
+  /// Cantidad de llamadas desde [since] cuya operación empieza por [prefix]
+  /// (las de segundo plano llevan `bg:`).
+  Future<int> countSinceWithPrefix(DateTime since, String prefix) {
+    final count = apiCallLogs.id.count();
+    return (selectOnly(apiCallLogs)
+          ..addColumns([count])
+          ..where(
+            apiCallLogs.calledAt.isBiggerOrEqualValue(since) &
+                apiCallLogs.operation.like('$prefix%'),
+          ))
+        .map((row) => row.read(count)!)
+        .getSingle();
+  }
+
+  /// Instantes de las llamadas desde [since], de la más antigua a la más
+  /// reciente; con [prefix] solo las que empiezan por él.
+  Future<List<DateTime>> callTimesSince(DateTime since, {String? prefix}) {
+    final query = select(apiCallLogs)
+      ..where((l) => l.calledAt.isBiggerOrEqualValue(since))
+      ..orderBy([(l) => OrderingTerm.asc(l.calledAt)]);
+    if (prefix != null) query.where((l) => l.operation.like('$prefix%'));
+    return query.map((row) => row.calledAt).get();
+  }
+
   /// Borra las llamadas anteriores a [cutoff] y devuelve cuántas eran.
   Future<int> purgeBefore(DateTime cutoff) => (delete(
     apiCallLogs,

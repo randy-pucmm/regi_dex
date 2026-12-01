@@ -89,6 +89,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsClearImagesAction => 'Borrar';
 
   @override
+  String get settingsMobileData => 'Datos móviles en segundo plano';
+
+  @override
+  String get settingsBgSprites => 'Sprites en segundo plano';
+
+  @override
+  String get settingsBgArtworks => 'Artworks en segundo plano';
+
+  @override
+  String get settingsBgPokemonData => 'Datos de Pokémon en segundo plano';
+
+  @override
   String get settingsDebug => 'Depuración';
 
   @override
@@ -107,6 +119,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get statusDown => 'Servicio no disponible';
+
+  @override
+  String get statusPartial => 'Servicio parcial';
 
   @override
   String get statusVerifying => 'Verificando';
@@ -132,6 +147,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get subtitleDown => 'Red activa, API sin respuesta · datos locales';
+
+  @override
+  String get subtitlePartialChampions =>
+      'PokéAPI en línea · Champions sin respuesta';
+
+  @override
+  String get subtitlePartialPokeApi =>
+      'Champions en línea · PokéAPI sin respuesta';
 
   @override
   String get subtitleVerifying => 'Comprobando la conexión · datos locales';
@@ -164,6 +187,16 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get rowData => 'Datos';
+
+  @override
+  String get rowChampions => 'Champions';
+
+  @override
+  String get championsUnknown => 'Sin consultar';
+
+  @override
+  String get messagePartial =>
+      'Una de las dos fuentes de datos no responde y la otra funciona bien. Sigues viendo los datos guardados y la app reintenta sola, sin que hagas nada.';
 
   @override
   String get rowImages => 'Imágenes';
@@ -218,6 +251,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get apiSemanticsDown => 'API: sin respuesta';
+
+  @override
+  String get apiSemanticsPartial => 'API: una de las dos fuentes sin respuesta';
 
   @override
   String get apiSemanticsVerifying => 'API: verificando';

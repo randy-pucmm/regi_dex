@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:regi_dex/app/image_providers.dart';
 import 'package:regi_dex/app/providers.dart';
+import 'package:regi_dex/core/sync/background_policy.dart';
 import 'package:regi_dex/features/settings/debug/api_outage.dart';
+import 'package:regi_dex/features/settings/presentation/background_sync_controller.dart';
 import 'package:regi_dex/features/settings/presentation/settings_dialog.dart';
 import 'package:regi_dex/ui/components/hex_choice.dart';
 
@@ -126,6 +128,41 @@ void main() {
           .read(apiOutageProvider),
       isFalse,
     );
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('los cuatro interruptores de Datos arrancan y se alternan', (
+    tester,
+  ) async {
+    await _pump(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(SettingsDialog)),
+    );
+
+    BackgroundSyncPrefs prefs() => container.read(backgroundSyncProvider);
+    expect(prefs(), const BackgroundSyncPrefs());
+    for (final label in [
+      'DATOS MÓVILES EN SEGUNDO PLANO',
+      'SPRITES EN SEGUNDO PLANO',
+      'ARTWORKS EN SEGUNDO PLANO',
+      'DATOS DE POKÉMON EN SEGUNDO PLANO',
+    ]) {
+      expect(find.text(label), findsOneWidget);
+    }
+
+    await tester.tap(find.text('DATOS MÓVILES EN SEGUNDO PLANO'));
+    await tester.tap(find.text('ARTWORKS EN SEGUNDO PLANO'));
+    await tester.pump();
+    expect(
+      prefs(),
+      const BackgroundSyncPrefs(allowMobileData: true, artworks: false),
+    );
+
+    await tester.tap(find.text('ARTWORKS EN SEGUNDO PLANO'));
+    await tester.pump();
+    expect(prefs().artworks, isTrue);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();

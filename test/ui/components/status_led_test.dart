@@ -4,6 +4,7 @@ import 'package:regi_dex/ui/components/hub_buttons.dart';
 import 'package:regi_dex/ui/components/shell_status_band.dart';
 import 'package:regi_dex/ui/components/status_led.dart';
 import 'package:regi_dex/ui/components/status_popover.dart';
+import 'package:regi_dex/ui/themes/regi_theme.dart';
 import 'package:regi_dex/ui/themes/regi_themes.dart';
 import 'package:regi_dex/ui/tokens/led_state.dart';
 import 'package:regi_dex/ui/tokens/regi_palette.dart';
@@ -121,6 +122,72 @@ void main() {
       lessThan(rowsTop),
       reason: 'la banda va antes del detalle',
     );
+  });
+
+  testWidgets('«Sincronizar ahora» ocupa todo el ancho del panel', (
+    tester,
+  ) async {
+    reduceMotion(tester);
+    await tester.pumpWidget(_host(_details(onSyncNow: () {})));
+    await _open(tester);
+
+    final panel = tester.getRect(find.byType(ShellStatusBand));
+    final button = tester.getRect(find.byType(HexButton));
+
+    // La banda y el botón tienen el mismo ancho: el botón ya no se acota.
+    expect(button.width, closeTo(panel.width, 14));
+    expect(button.width, greaterThan(240));
+    expect(button.center.dx, closeTo(panel.center.dx, 0.5));
+  });
+
+  testWidgets('el valor de una fila toma el color de su estado', (
+    tester,
+  ) async {
+    reduceMotion(tester);
+    await tester.pumpWidget(
+      _host(
+        StatusDetails(
+          title: 'Servicio parcial',
+          subtitle: 'PokéAPI en línea · Champions sin respuesta',
+          message: 'Una de las dos fuentes no responde.',
+          rows: const [
+            StatusRow('PokéAPI', 'Disponible', tone: LedState.online),
+            StatusRow('Champions', 'Sin respuesta', tone: LedState.down),
+          ],
+          onSyncNow: () {},
+        ),
+      ),
+    );
+    await _open(tester);
+
+    Color colorOf(String text) =>
+        tester.widget<Text>(find.text(text)).style!.color!;
+    final regi = RegiTheme.of(tester.element(find.text('Disponible')));
+    expect(colorOf('Disponible'), regi.ledColor(LedState.online));
+    expect(colorOf('Sin respuesta'), regi.ledColor(LedState.down));
+  });
+
+  testWidgets('con el desplegable abierto sigue los cambios del estado', (
+    tester,
+  ) async {
+    reduceMotion(tester);
+    StatusDetails details(String champions) => StatusDetails(
+      title: 'En línea',
+      subtitle: 'Datos remotos',
+      message: 'Todo bien.',
+      rows: [StatusRow('Champions', champions)],
+      onSyncNow: () {},
+    );
+    await tester.pumpWidget(_host(details('Sin consultar')));
+    await _open(tester);
+    expect(find.text('Sin consultar'), findsOneWidget);
+
+    // Champions responde con el desplegable abierto.
+    await tester.pumpWidget(_host(details('Disponible')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Disponible'), findsOneWidget);
+    expect(find.text('Sin consultar'), findsNothing);
   });
 
   testWidgets('se despliega hacia abajo con animación', (tester) async {

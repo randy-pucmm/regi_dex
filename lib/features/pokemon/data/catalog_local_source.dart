@@ -117,28 +117,52 @@ class CatalogLocalSource {
   /// (PS-07, todo o nada): si algo falla no queda nada del detalle. Reemplaza
   /// tipos, stats, habilidades, movimientos, variantes y cadena evolutiva, y
   /// completa los textos en español de la especie y de las habilidades.
-  Future<void> saveDetail(PokemonDetailRecord record) {
-    return _db.transaction(() async {
-      final dao = _db.catalogDao;
-      await dao.upsertSpecies(record.species);
-      await dao.replaceSpeciesEggGroups(
-        record.species.id.value,
-        record.eggGroupIds,
-      );
-      await dao.upsertAbilities(record.abilityRows);
-      await dao.upsertPokemon(
-        record.pokemon,
-        types: record.types,
-        stats: record.stats,
-        abilities: record.abilities,
-      );
-      await dao.replacePokemonMoves(record.pokemon.id.value, record.moves);
-      await dao.replaceSpeciesForms(record.species.id.value, record.forms);
-      final chainId = record.evolutionChainId;
-      if (chainId != null) {
-        await dao.replaceEvolutionChain(chainId, record.evolutions);
-      }
-    });
+  Future<void> saveDetail(PokemonDetailRecord record) =>
+      _db.transaction(() => _saveDetailRows(record));
+
+  /// Guarda el detalle de varios Pokémon en **una sola transacción**: todo el
+  /// lote o nada. Es la escritura de la descarga masiva.
+  Future<void> saveDetails(List<PokemonDetailRecord> records) =>
+      _db.transaction(() async {
+        for (final record in records) {
+          await _saveDetailRows(record);
+        }
+      });
+
+  Future<void> _saveDetailRows(PokemonDetailRecord record) async {
+    final dao = _db.catalogDao;
+    await dao.upsertSpecies(record.species);
+    await dao.replaceSpeciesEggGroups(
+      record.species.id.value,
+      record.eggGroupIds,
+    );
+    await dao.upsertAbilities(record.abilityRows);
+    await dao.upsertPokemon(
+      record.pokemon,
+      types: record.types,
+      stats: record.stats,
+      abilities: record.abilities,
+    );
+    await dao.replacePokemonMoves(record.pokemon.id.value, record.moves);
+    await dao.replaceSpeciesForms(record.species.id.value, record.forms);
+    final chainId = record.evolutionChainId;
+    if (chainId != null) {
+      await dao.replaceEvolutionChain(chainId, record.evolutions);
+    }
+  }
+
+  /// Ids de los Pokémon por defecto sin detalle o con detalle de hace
+  /// [maxAge] o más, con los favoritos primero y luego por número nacional.
+  /// Lo ya descargado y vigente no entra: no se repite.
+  Future<List<int>> pendingDetailIds(Duration maxAge) async {
+    final ids = await _db.catalogDao.idsNeedingDetail(
+      clock.now().subtract(maxAge),
+    );
+    final favorites = (await _db.favoriteDao.favoriteIds()).toSet();
+    return [
+      ...ids.where(favorites.contains),
+      ...ids.where((id) => !favorites.contains(id)),
+    ];
   }
 
   /// Guarda [records] en una sola transacción sin tocar ningún cursor: es para

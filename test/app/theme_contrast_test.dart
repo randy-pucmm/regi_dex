@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:regi_dex/app/app.dart';
 import 'package:regi_dex/app/favorite_pins.dart';
 import 'package:regi_dex/app/image_providers.dart';
+import 'package:regi_dex/app/champions_auto_sync.dart';
 import 'package:regi_dex/app/providers.dart';
 import 'package:regi_dex/app/static_image_auto_sync.dart';
 import 'package:regi_dex/app/router.dart';
@@ -58,6 +59,7 @@ void main() {
               imageCacheManagerProvider.overrideWithValue(FakeImageCache()),
               favoritePinsProvider.overrideWithValue(null),
               staticImageAutoSyncProvider.overrideWithValue(null),
+              championsAutoSyncProvider.overrideWithValue(null),
               favoriteIdsProvider.overrideWith((ref) => Stream.value({1})),
               syncStatusProvider.overrideWith(
                 (ref) => Stream.value(SyncStatus.inactiva),

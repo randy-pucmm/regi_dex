@@ -8,9 +8,9 @@ CachedImageEntry _entry(String key, int bytes, int minute) => CachedImageEntry(
 );
 
 void main() {
-  test('los límites son los del ADR-004: 150 MB y 1500 archivos', () {
-    expect(ImageCacheLimits.maxBytes, 150 * 1024 * 1024);
-    expect(ImageCacheLimits.maxFiles, 1500);
+  test('los límites son los del ADR-004: 300 MB y 2500 archivos', () {
+    expect(ImageCacheLimits.maxBytes, 300 * 1024 * 1024);
+    expect(ImageCacheLimits.maxFiles, 2500);
   });
 
   test('si todo cabe no expulsa nada', () {

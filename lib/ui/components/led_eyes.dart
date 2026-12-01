@@ -44,7 +44,7 @@ _Spec _specOf(LedState state, EyeGroup group, int index) {
       EyeGroup.middle => const _Spec(false, _Motion.blip, 4.2),
     },
     LedState.offline => _Spec(false, _Motion.standby, 4, index * .5),
-    LedState.down => switch (group) {
+    LedState.down || LedState.partial => switch (group) {
       EyeGroup.outer => const _Spec(true, _Motion.two, 2.4),
       EyeGroup.middle => const _Spec(true, _Motion.two, 2.4, -1.6),
       EyeGroup.center => const _Spec(false, _Motion.one, 2.4),

@@ -27,6 +27,13 @@ class BudgetedRemote implements PokemonRemoteSource {
       _budget.guard('GetPokemonDetail', () => _inner.fetchDetail(id));
 
   @override
+  Future<Map<String, dynamic>> fetchDetailBatch(List<int> ids) => _budget.guard(
+    'GetPokemonDetailsBatch',
+    () => _inner.fetchDetailBatch(ids),
+    lane: BudgetLane.background,
+  );
+
+  @override
   Future<Map<String, dynamic>> searchPokemon({
     String? name,
     int? number,
